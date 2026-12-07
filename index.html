@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
+    <meta name="robots" content="noindex, nofollow">
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Admin FAVU | Comando</title>
@@ -5779,6 +5780,7 @@ html body #t-horarios .excecoes-grade .excecao-card-cardapio { align-self: flex-
                 <li><a class="menu-link" onclick="switchTab('t-cats', this)"><i class="fas fa-tags"></i> Categorias</a></li>
                 <li><a class="menu-link" onclick="switchTab('t-avisos', this)"><i class="fas fa-bullhorn"></i> Comunicados</a></li>
                 <li><a class="menu-link" onclick="switchTab('t-cupons', this)"><i class="fas fa-ticket-alt"></i> Cupons</a></li>
+                <li><a class="menu-link" onclick="switchTab('t-estoque-prod', this); window.renderEstoque?.();"><i class="fas fa-boxes-stacked"></i> Estoque</a></li>
                 <li><a class="menu-link" onclick="switchTab('t-gastos', this)"><i class="fas fa-table"></i> Gastos</a></li>
                 <li><a class="menu-link" onclick="switchTab('t-horarios', this)"><i class="fas fa-calendar-alt"></i> Horários</a></li>
                 <li><a class="menu-link" onclick="switchTab('t-tema', this)"><i class="fas fa-paint-roller"></i> Layout</a></li>
@@ -5832,6 +5834,9 @@ html body #t-horarios .excecoes-grade .excecao-card-cardapio { align-self: flex-
                     </table>
                 </div>
             </div>
+
+            <!-- 2026-12-07: estoque de produção (doces e salgados) -->
+            <div id="t-estoque-prod" class="tab-pane"><div id="estoque-prod-conteudo"></div></div>
 
             <div id="t-pedidos" class="tab-pane active">
                 <div class="header-pedidos-moderno">
@@ -6014,13 +6019,9 @@ html body #t-horarios .excecoes-grade .excecao-card-cardapio { align-self: flex-
                      tema: o editor mostra os botões, textos, cores e imagens só daquela página. -->
                 <div class="buttons-area layout-topo-botoes"><button type="button" class="btn btn-primary" onclick="window.abrirEditorTema()"><i class="fas fa-plus"></i> Adicionar tema</button></div>
                 <div class="panel-card aba-titulo-card aba-titulo-centro"><h2 class="font-display">Layout</h2></div>
-                <div class="avisos-tabs layout-subabas">
-                    <button type="button" class="avisos-tab-btn active" data-sub-layout="inicio" onclick="window.trocarSubAbaLayout('inicio')">Página inicial</button>
-                    <button type="button" class="avisos-tab-btn" data-sub-layout="cardapio" onclick="window.trocarSubAbaLayout('cardapio')">Cardápio</button>
-                </div>
                 <section class="panel-card secao-aba" id="secao-temas">
                     <div class="secao-aba-cabecalho secao-aba-cabecalho-centro">
-                        <h2 class="font-display" id="titulo-temas-layout">Temas da página inicial</h2>
+                        <h2 class="font-display" id="titulo-temas-layout">Temas</h2>
                     </div>
                     <div id="lista-temas" class="temas-grid"></div>
                 </section>
@@ -6077,8 +6078,9 @@ html body #t-horarios .excecoes-grade .excecao-card-cardapio { align-self: flex-
                 </div>
                 <button type="button" id="fixed-summary-orc" onclick="window.abrirModalOrcamento()">
                     <div class="summary-content-orc">
-                        <div id="summary-text-orc"><span id="summary-total-orc">R$: 0,00</span><span id="summary-item-count-orc">/ 0 itens</span></div>
-                        <div id="summary-button-orc"><i class="fas fa-shopping-cart" style="font-size: 1.5rem;"></i></div>
+                        <div id="summary-button-orc"><i class="fas fa-shopping-bag"></i><span id="summary-badge-orc">0</span></div>
+                        <div id="summary-text-orc"><span id="summary-label-orc">Ver orçamento</span><span id="summary-item-count-orc">0 itens</span><span id="summary-estoque-orc"></span></div>
+                        <span id="summary-total-orc">R$ 0,00</span>
                     </div>
                 </button>
             </div>
@@ -6892,6 +6894,8 @@ html body #t-horarios .excecoes-grade .excecao-card-cardapio { align-self: flex-
 
                     <fieldset class="edit-itens-pedido-box">
                         <legend>Itens do Pedido</legend>
+                        <div class="itens-ped-topo"><span id="edit-itens-estoque-resumo" class="itens-est-resumo"></span><button type="button" id="btn-modo-itens-pedido" class="btn-modo-itens" onclick="window.alternarModoItensPedido()"><i class="fas fa-pen"></i> Editar itens</button></div>
+                        <div id="edit-itens-pedido-ver"></div>
                         <div id="edit-itens-pedido-list"></div>
 
                         <div class="edit-novos-itens-box">
@@ -12811,6 +12815,11 @@ html body #t-orcamentos #orc-cats-nav .categoria-btn-orc.cat-oculta-orc:not(.act
 
 /* Layout: sub-abas e editor do site */
 html body #t-tema .layout-subabas { display: flex; gap: 8px; margin: 0 0 18px; flex-wrap: wrap; }
+/* 2026-12-02: editor do tema com as partes do site agrupadas (página inicial / cardápio / tema) */
+#modal-editor-tema .tema-areas-grupos { display: flex; flex-direction: column; gap: 8px; margin-bottom: 10px; }
+#modal-editor-tema .tema-areas-grupo { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+#modal-editor-tema .tema-areas-rotulo { font-size: .72rem; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; color: #5B5E4E; min-width: 96px; }
+#modal-editor-tema .tema-areas-grupo .tema-areas { margin: 0 !important; flex: 1; }
 html body #t-tema .layout-subabas .prod-tab-btn { display: inline-flex; align-items: center; gap: 6px; }
 #t-tema .site-itens { display: flex; flex-direction: column; gap: 10px; }
 #t-tema .site-item { display: grid; grid-template-columns: auto 1fr auto; gap: 12px; align-items: start; padding: 12px; border: 1px solid rgba(224,159,65,0.3); border-radius: 12px; background: var(--favu-card); }
@@ -13184,7 +13193,7 @@ html body #t-orcamentos > .buttons-area { display: flex; justify-content: flex-e
 #modal-editor-tema .tema-sub-rotulo { font-family: 'Basic Choice', cursive; color: var(--favu-rust); font-size: 0.9rem; text-transform: uppercase; margin: 14px 0 6px; }
 </style>
 
-<script type="module" src="./admin.js?v=20261119-oficial-2"></script>
+<script type="module" src="./admin.js?v=20261207-estoque-1"></script>
 
 
     <div id="modal-gasto-item" class="modal">
@@ -13395,5 +13404,214 @@ html body #t-orcamentos > .buttons-area { display: flex; justify-content: flex-e
 
 </body>
 
+<style id="qtd-padrao">
+/* 2026-12-02: campo de quantidade igual ao do site (− 0 + numa pílula) em todo o painel */
+html body #t-orcamentos #orc-menu-container .quantidade-input-group, html body #t-orcamentos #orc-menu-container .resumo-item-input-group, html body #t-orcamentos .quantidade-input-group, html body #t-orcamentos .resumo-item-input-group, html body #modal-orcamento-pedido .quantidade-input-group, html body #modal-orcamento-pedido .resumo-item-input-group, html body #modal-orcamento-cliente .quantidade-input-group, html body #modal-orcamento-cliente .resumo-item-input-group, html body .quantidade-input-group, html body .resumo-item-input-group { display: inline-flex !important; align-items: center !important; justify-content: center !important; gap: 0 !important; background: #fff !important; border: 1px solid rgba(29, 40, 20, .15) !important; border-radius: 999px !important; padding: 2px !important; width: auto !important; margin: 0 auto !important; }
+html body #t-orcamentos #orc-menu-container .qtd-btn-table, html body #t-orcamentos #orc-menu-container .resumo-qtd-btn, html body #t-orcamentos .qtd-btn-table, html body #t-orcamentos .resumo-qtd-btn, html body #modal-orcamento-pedido .qtd-btn-table, html body #modal-orcamento-pedido .resumo-qtd-btn, html body #modal-orcamento-cliente .qtd-btn-table, html body #modal-orcamento-cliente .resumo-qtd-btn, html body .qtd-btn-table, html body .resumo-qtd-btn { width: 32px !important; height: 32px !important; min-width: 32px !important; padding: 0 !important; margin: 0 !important; border: none !important; background: none !important; border-radius: 50% !important; font-size: 0 !important; line-height: 1 !important; display: flex !important; align-items: center !important; justify-content: center !important; color: var(--c-acc, var(--favu-rust, #E09F41)) !important; }
+html body #t-orcamentos #orc-menu-container .qtd-btn-table::before, html body #t-orcamentos #orc-menu-container .resumo-qtd-btn::before, html body #t-orcamentos .qtd-btn-table::before, html body #t-orcamentos .resumo-qtd-btn::before, html body #modal-orcamento-pedido .qtd-btn-table::before, html body #modal-orcamento-pedido .resumo-qtd-btn::before, html body #modal-orcamento-cliente .qtd-btn-table::before, html body #modal-orcamento-cliente .resumo-qtd-btn::before, html body .qtd-btn-table::before, html body .resumo-qtd-btn::before { font: 700 20px/1 Arial, Helvetica, sans-serif !important; display: block; }
+html body #t-orcamentos #orc-menu-container .qtd-btn-table:first-child::before, html body #t-orcamentos #orc-menu-container .resumo-qtd-btn:first-child::before, html body #t-orcamentos .qtd-btn-table:first-child::before, html body #t-orcamentos .resumo-qtd-btn:first-child::before, html body #modal-orcamento-pedido .qtd-btn-table:first-child::before, html body #modal-orcamento-pedido .resumo-qtd-btn:first-child::before, html body #modal-orcamento-cliente .qtd-btn-table:first-child::before, html body #modal-orcamento-cliente .resumo-qtd-btn:first-child::before, html body .qtd-btn-table:first-child::before, html body .resumo-qtd-btn:first-child::before { content: "\2212"; }
+html body #t-orcamentos #orc-menu-container .qtd-btn-table:last-child::before, html body #t-orcamentos #orc-menu-container .resumo-qtd-btn:last-child::before, html body #t-orcamentos .qtd-btn-table:last-child::before, html body #t-orcamentos .resumo-qtd-btn:last-child::before, html body #modal-orcamento-pedido .qtd-btn-table:last-child::before, html body #modal-orcamento-pedido .resumo-qtd-btn:last-child::before, html body #modal-orcamento-cliente .qtd-btn-table:last-child::before, html body #modal-orcamento-cliente .resumo-qtd-btn:last-child::before, html body .qtd-btn-table:last-child::before, html body .resumo-qtd-btn:last-child::before { content: "+"; }
+html body #t-orcamentos #orc-menu-container .quantidade-input-group input[type="number"], html body #t-orcamentos #orc-menu-container .resumo-item-input-group input[type="number"], html body #t-orcamentos .quantidade-input-group input[type="number"], html body #t-orcamentos .resumo-item-input-group input[type="number"], html body #modal-orcamento-pedido .quantidade-input-group input[type="number"], html body #modal-orcamento-pedido .resumo-item-input-group input[type="number"], html body #modal-orcamento-cliente .quantidade-input-group input[type="number"], html body #modal-orcamento-cliente .resumo-item-input-group input[type="number"], html body .quantidade-input-group input[type="number"], html body .resumo-item-input-group input[type="number"] { width: 34px !important; height: 32px !important; padding: 0 !important; margin: 0 !important; border: none !important; background: transparent !important; font-size: 1rem !important; text-align: center !important; border-radius: 0 !important; box-shadow: none !important; -moz-appearance: textfield; appearance: textfield; }
+html body #t-orcamentos #orc-menu-container .quantidade-input-group input[type="number"]::-webkit-inner-spin-button, html body #t-orcamentos #orc-menu-container .resumo-item-input-group input[type="number"]::-webkit-inner-spin-button, html body #t-orcamentos .quantidade-input-group input[type="number"]::-webkit-inner-spin-button, html body #t-orcamentos .resumo-item-input-group input[type="number"]::-webkit-inner-spin-button, html body #modal-orcamento-pedido .quantidade-input-group input[type="number"]::-webkit-inner-spin-button, html body #modal-orcamento-pedido .resumo-item-input-group input[type="number"]::-webkit-inner-spin-button, html body #modal-orcamento-cliente .quantidade-input-group input[type="number"]::-webkit-inner-spin-button, html body #modal-orcamento-cliente .resumo-item-input-group input[type="number"]::-webkit-inner-spin-button, html body .quantidade-input-group input[type="number"]::-webkit-inner-spin-button, html body .resumo-item-input-group input[type="number"]::-webkit-inner-spin-button, html body #t-orcamentos #orc-menu-container .quantidade-input-group input[type="number"]::-webkit-outer-spin-button, html body #t-orcamentos #orc-menu-container .resumo-item-input-group input[type="number"]::-webkit-outer-spin-button, html body #t-orcamentos .quantidade-input-group input[type="number"]::-webkit-outer-spin-button, html body #t-orcamentos .resumo-item-input-group input[type="number"]::-webkit-outer-spin-button, html body #modal-orcamento-pedido .quantidade-input-group input[type="number"]::-webkit-outer-spin-button, html body #modal-orcamento-pedido .resumo-item-input-group input[type="number"]::-webkit-outer-spin-button, html body #modal-orcamento-cliente .quantidade-input-group input[type="number"]::-webkit-outer-spin-button, html body #modal-orcamento-cliente .resumo-item-input-group input[type="number"]::-webkit-outer-spin-button, html body .quantidade-input-group input[type="number"]::-webkit-outer-spin-button, html body .resumo-item-input-group input[type="number"]::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+</style>
+<style id="orcamento-igual-cardapio-2">
+/* 2026-12-02: simulador de orçamentos igual ao cardápio dos clientes */
+html body #t-orcamentos #orc-menu-container .item-com-mini { display: flex; align-items: center; gap: 14px; text-align: left; }
+html body #t-orcamentos #orc-menu-container .item-textos { display: flex; flex-direction: column; min-width: 0; }
+html body #t-orcamentos #orc-menu-container .mini-foto { width: 88px; height: 88px; flex: 0 0 88px; border-radius: 12px; background: #efe6d6 center / cover no-repeat; box-shadow: 0 1px 4px rgba(0,0,0,.14); }
+html body #t-orcamentos #orc-menu-container .mini-foto:not(.pronta):not(.sem-foto) { background-image: linear-gradient(90deg, #efe6d6 0%, #f8f2e8 50%, #efe6d6 100%) !important; background-size: 200% 100% !important; animation: miniCarregandoOrc 1.1s linear infinite; }
+html body #t-orcamentos #orc-menu-container .mini-foto.sem-foto { display: none; }
+@keyframes miniCarregandoOrc { to { background-position: -200% 0; } }
+html body #t-orcamentos #orc-menu-container .item-descricao-lista { font-family: -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif !important; font-style: italic; font-size: .85rem !important; line-height: 1.4; color: #46493A !important; text-transform: none !important; margin-top: 4px; font-weight: normal !important; text-align: left; }
+html body #t-orcamentos #orc-menu-container .cab-item-mobile { display: none; }
+html body #t-orcamentos #orc-menu-container .col-icon:empty { padding: 0 !important; }
+@media (min-width: 601px) { html body #t-orcamentos #orc-menu-container tr.tem-qtd td:not(.item-group-cell) { background: rgba(224, 159, 65, .10) !important; } }
+@media (max-width: 600px) {
+    html body #t-orcamentos #orc-menu-container .table-card-orc, html body #t-orcamentos #orc-menu-container .table-card { background: transparent !important; box-shadow: none !important; border: none !important; padding: 0 !important; overflow: visible !important; }
+    html body #t-orcamentos #orc-menu-container table.orc-table, html body #t-orcamentos #orc-menu-container table.orc-table tbody { display: block !important; width: 100% !important; }
+    html body #t-orcamentos #orc-menu-container table.orc-table thead { display: none !important; }
+    html body #t-orcamentos #orc-menu-container table.orc-table tbody tr { display: grid !important; grid-template-columns: repeat(3, minmax(0, 1fr)) !important; grid-template-areas: "nome nome nome" "sec unid qtd" !important; column-gap: 8px; align-items: center; background: var(--favu-card, #FFF5EB) !important; padding: 4px 14px !important; border: none !important; border-top: 1px dashed rgba(224, 159, 65, .35) !important; }
+    html body #t-orcamentos #orc-menu-container table.orc-table tbody tr.grupo-inicio { margin-top: 14px; border-top: none !important; border-radius: 18px 18px 0 0; padding-top: 14px !important; }
+    html body #t-orcamentos #orc-menu-container table.orc-table tbody tr.group-separator { border-bottom: none !important; border-radius: 0 0 18px 18px; padding-bottom: 12px !important; box-shadow: 0 8px 14px -10px rgba(29, 40, 20, .25); }
+    html body #t-orcamentos #orc-menu-container table.orc-table tbody tr.grupo-inicio.group-separator { border-radius: 18px; }
+    html body #t-orcamentos #orc-menu-container table.orc-table tbody td { padding: 8px 0 !important; width: auto !important; border: none !important; background: transparent !important; }
+    html body #t-orcamentos #orc-menu-container table.orc-table tbody td.col-icon { display: none !important; }
+    html body #t-orcamentos #orc-menu-container table.orc-table tbody td.col-item { grid-area: nome; grid-column: 1 / -1; padding: 0 !important; text-align: center !important; }
+    html body #t-orcamentos #orc-menu-container table.orc-table tbody td.col-item .item-nome-texto { text-align: center !important; font-size: clamp(1.4rem, 6.4vw, 1.85rem) !important; line-height: 1.15 !important; }
+    html body #t-orcamentos #orc-menu-container .item-com-mini { flex-direction: column; align-items: center; gap: 10px; }
+    html body #t-orcamentos #orc-menu-container .item-com-mini .item-textos { display: contents; }
+    html body #t-orcamentos #orc-menu-container .item-com-mini .item-nome-texto { order: 1; }
+    html body #t-orcamentos #orc-menu-container .item-com-mini .mini-foto { order: 2; width: 200px; height: 200px; max-width: 70vw; max-height: 70vw; flex: none; border-radius: 16px; box-shadow: 0 2px 8px rgba(0,0,0,.15); }
+    html body #t-orcamentos #orc-menu-container .item-com-mini .item-descricao-lista { order: 3; }
+    html body #t-orcamentos #orc-menu-container table.orc-table tbody td.col-item .item-descricao-lista { text-align: center !important; font-size: clamp(.85rem, 3.6vw, 1rem) !important; margin: 8px auto 0; max-width: 34em; }
+    html body #t-orcamentos #orc-menu-container .cab-item-mobile { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); column-gap: 8px; margin-top: 22px; padding-bottom: 6px; border-bottom: 2px solid rgba(29, 40, 20, .15); font-family: 'Basic Choice', cursive; font-size: clamp(.85rem, 3.6vw, 1.05rem); color: #1D2814; text-transform: uppercase; text-align: center; }
+    html body #t-orcamentos #orc-menu-container table.orc-table tbody td.col-sec { grid-area: sec; }
+    html body #t-orcamentos #orc-menu-container table.orc-table tbody td.col-unid { grid-area: unid; white-space: nowrap; }
+    html body #t-orcamentos #orc-menu-container table.orc-table tbody td.col-qtd { grid-area: qtd; }
+    html body #t-orcamentos #orc-menu-container table.orc-table tbody td.col-sec, html body #t-orcamentos #orc-menu-container table.orc-table tbody td.col-unid, html body #t-orcamentos #orc-menu-container table.orc-table tbody td.col-qtd { text-align: center !important; font-size: clamp(1rem, 4.3vw, 1.25rem) !important; line-height: 1.25; }
+    html body #t-orcamentos #orc-menu-container table.orc-table tbody td.col-sec .peso-mobile { display: block; font-size: clamp(.8rem, 3.4vw, 1rem) !important; }
+    html body #t-orcamentos #orc-menu-container table.orc-table tbody td.col-unid .moeda, html body #t-orcamentos #orc-menu-container table.orc-table tbody td.col-unid .valor { display: inline !important; font-size: inherit !important; font-weight: 600; margin: 0 !important; }
+    html body #t-orcamentos #orc-menu-container table.orc-table tbody td.col-unid .moeda { font-size: .85em !important; }
+}
+html body #t-orcamentos #orc-menu-container tr.tem-qtd .quantidade-input-group { border-color: var(--c-acc, #E09F41) !important; }
+html body #t-orcamentos #orc-menu-container tr.tem-qtd input.orc-qtd-input { font-weight: 700 !important; }
+/* barra do orçamento igual à do cardápio */
+html body #fixed-summary-orc { padding: 10px 14px 10px 10px !important; }
+html body #fixed-summary-orc .summary-content-orc { display: flex !important; align-items: center !important; gap: 12px !important; width: 100%; }
+html body #summary-button-orc { position: relative; flex: 0 0 auto; width: 44px; height: 44px; border-radius: 50%; background: rgba(255, 255, 255, .16); display: flex; align-items: center; justify-content: center; font-size: 1.25rem; color: #fff; }
+html body #summary-badge-orc { position: absolute; top: -4px; right: -6px; min-width: 22px; height: 22px; padding: 0 6px; border-radius: 999px; background: var(--c-acc, #E09F41); color: #fff; font: 700 .78rem/22px system-ui, sans-serif; text-align: center; box-shadow: 0 0 0 2px rgba(0,0,0,.15); }
+html body #summary-text-orc { flex: 1; display: flex; flex-direction: column; align-items: flex-start; text-align: left; }
+html body #summary-label-orc { font-family: 'Basic Choice', cursive; font-size: 1.2rem; line-height: 1.1; text-transform: uppercase; color: #fff; }
+html body #summary-item-count-orc { display: none !important; }
+html body #summary-total-orc { flex: 0 0 auto; font-family: 'Basic Choice', cursive !important; font-size: 1.35rem !important; white-space: nowrap; color: #fff; }
+html body #fixed-summary-orc.pulsar { animation: pulsarBarraOrc .35s ease; }
+@keyframes pulsarBarraOrc { 50% { scale: 1.04; } }
+@media (max-width: 600px) { html body #fixed-summary-orc { border-radius: 22px !important; } }
+</style>
+<style id="brinde-campanha">
+/* 2026-12-03: brinde da campanha (etiqueta no pedido e botão manual) */
+.card-brinde-tag { display: inline-flex; align-items: center; gap: 5px; margin: 0 0 6px 4px; padding: 2px 10px; border-radius: 20px; background: #E9F6EC; color: #1E7B3A; border: 1px solid #9ED3AE; font-family: var(--font-numbers); font-size: 0.72rem; font-weight: 700; text-transform: uppercase; }
+.card-brinde-tag small { font-size: .62rem; font-weight: 600; text-transform: none; opacity: .8; }
+.card-brinde-emoji { font-size: 1.05em; margin-right: 2px; cursor: help; }
+html body #t-pedidos .card-pedido-actions { grid-template-columns: repeat(4, 1fr) !important; }
+html body .card-pedido-actions .btn-card-brinde { background: #B9B5AA !important; }
+html body .card-pedido-actions .btn-card-brinde.ativo { background: #2E9E54 !important; }
+#modal-cardapios .btn-action.brinde-ativo { color: #2E9E54 !important; border-color: #2E9E54 !important; }
+#modal-brinde-cardapio .brinde-linha-ativo { display: flex; align-items: center; gap: 8px; font-weight: 600; cursor: pointer; }
+#modal-brinde-cardapio .brinde-linha-ativo input { width: 18px; height: 18px; }
+</style>
+<style id="estoque-producao">
+/* 2026-12-07: Estoque de produção */
+#t-estoque-prod { --est-verde: #2E9E54; --est-verde-c: #E6F4EA; --est-verm: #D93025; --est-verm-c: #FDE7E5; --est-amar-c: #FFF4DC; --est-linha: #EAD9BD; }
+#t-estoque-prod .est-cab { display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap; }
+#t-estoque-prod .est-cab h2 { margin: 0; font-size: 1.8rem; color: var(--favu-green, #1D2814); }
+#t-estoque-prod .est-cab small { color: #5B5E4E; font-family: var(--font-numbers); }
+#t-estoque-prod .est-cab-bts { display: flex; gap: 10px; flex-wrap: wrap; }
+#t-estoque-prod .est-cab-bts .btn { display: inline-flex; align-items: center; gap: 8px; width: auto; }
+#t-estoque-prod .est-resumos { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin: 0 0 18px; }
+#t-estoque-prod .est-resumo { background: #fff; border-radius: 16px; padding: 14px 16px; box-shadow: 0 2px 10px rgba(29,40,20,.05); }
+#t-estoque-prod .est-resumo span { display: block; font-family: var(--font-numbers); font-size: .72rem; font-weight: 700; color: #5B5E4E; text-transform: uppercase; letter-spacing: .04em; }
+#t-estoque-prod .est-resumo b { display: block; font-family: 'Basic Choice', cursive; font-size: 1.9rem; margin-top: 2px; color: #1D2814; font-weight: normal; }
+#t-estoque-prod .est-resumo.alerta { background: var(--est-verm-c); } #t-estoque-prod .est-resumo.alerta b { color: var(--est-verm); }
+#t-estoque-prod .est-resumo.tudo-ok b { color: var(--est-verde); }
+#t-estoque-prod .est-duas { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 16px; align-items: start; }
+#t-estoque-prod .panel-card { margin-bottom: 16px; }
+.est-filtros { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-bottom: 12px; }
+.est-filtro { padding: 8px 15px; border-radius: 999px; background: #fff; border: 1px solid var(--est-linha, #EAD9BD); font-family: 'Basic Choice', cursive; font-size: .85rem; text-transform: uppercase; cursor: pointer; color: #1D2814; }
+.est-filtro.on { background: var(--favu-rust, #E09F41); border-color: var(--favu-rust, #E09F41); color: #fff; }
+.est-filtros.pequeno .est-filtro { padding: 6px 12px; font-size: .75rem; }
+#t-estoque-prod .est-busca { margin-left: auto; max-width: 220px; height: 38px; border-radius: 999px; border: 1px solid var(--est-linha); padding: 0 14px; font-family: var(--font-numbers); }
+#t-estoque-prod .est-cab-tab, #t-estoque-prod .est-linha { display: grid; grid-template-columns: minmax(0, 1.6fr) 1fr 1fr 1fr 44px; gap: 8px; align-items: center; }
+#t-estoque-prod .est-cab-tab { font-family: 'Basic Choice', cursive; font-size: .78rem; text-transform: uppercase; text-align: center; padding: 8px 6px; border-bottom: 2px solid var(--est-linha); }
+#t-estoque-prod .est-cab-tab span:first-child { text-align: left; }
+#t-estoque-prod .est-grupo { background: #FFF5EB; font-family: 'Basic Choice', cursive; font-size: .85rem; text-transform: uppercase; color: var(--favu-rust, #C9572F); padding: 9px 12px; margin-top: 6px; border-radius: 10px; }
+#t-estoque-prod .est-linha { padding: 11px 6px; border-bottom: 1px dashed var(--est-linha); font-family: var(--font-numbers); }
+#t-estoque-prod .est-c-nome b { display: block; font-size: .98rem; }
+#t-estoque-prod .est-c-nome small, #t-estoque-prod .est-c-num small { display: block; font-size: .74rem; color: #5B5E4E; }
+#t-estoque-prod .est-c-num, #t-estoque-prod .est-c-disp { text-align: center; font-size: .95rem; }
+#t-estoque-prod .est-rot { display: none; }
+.est-st { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-width: 88px; padding: 5px 11px; border-radius: 999px; font-weight: 800; font-size: .86rem; font-style: normal; white-space: nowrap; }
+.est-st.ok { background: #E6F4EA; color: #2E9E54; } .est-st.falta { background: #FDE7E5; color: #D93025; } .est-st.zero { background: #FFF4DC; color: #B7791F; } .est-st.sem { background: #F1EEE8; color: #8C877C; font-weight: 600; min-width: 0; }
+.est-mais { border: none; background: #F3EBDD; width: 36px; height: 36px; border-radius: 10px; color: #5B5E4E; cursor: pointer; }
+.est-menu { position: absolute; z-index: 99999; background: #fff; border-radius: 14px; box-shadow: 0 10px 30px rgba(0,0,0,.22); overflow: hidden; min-width: 250px; }
+.est-menu button { display: flex; align-items: center; gap: 10px; width: 100%; border: none; background: #fff; padding: 12px 14px; font-family: var(--font-numbers); font-size: .92rem; text-align: left; cursor: pointer; border-top: 1px solid #F2EADC; color: #1D2814; }
+.est-menu button:first-child { border-top: none; } .est-menu button:hover { background: #FFF4E2; }
+.est-menu button i { width: 18px; color: #5B5E4E; } .est-menu button.del, .est-menu button.del i { color: #D93025; }
+#t-estoque-prod .est-hist h3 { margin: 0 0 8px; font-size: 1.15rem; }
+.est-lanc { display: flex; align-items: center; gap: 10px; padding: 10px 0; border-bottom: 1px dashed #EAD9BD; font-family: var(--font-numbers); font-size: .88rem; }
+.est-lanc > i { width: 32px; height: 32px; border-radius: 10px; display: flex; align-items: center; justify-content: center; flex: 0 0 32px; background: #F3EBDD; color: #5B5E4E; }
+.est-lanc > i.ent { background: #E6F4EA; color: #2E9E54; } .est-lanc > i.res { background: #FFF4DC; color: #B7791F; }
+.est-lanc b { display: block; } .est-lanc span { color: #5B5E4E; font-size: .76rem; }
+.est-lanc .q { margin-left: auto; font-weight: 800; white-space: nowrap; } .est-lanc .q.pos { color: #2E9E54; } .est-lanc .q.neg, .est-lanc em.neg, .est-hist-res b.neg { color: #D93025; font-style: normal; }
+.est-lanc-del { border: none; background: none; color: #B9B5AA; cursor: pointer; padding: 6px; } .est-lanc-del:hover { color: #D93025; }
+.est-hist-nota { display: block; margin-top: 10px; color: #8C877C; font-size: .76rem; line-height: 1.4; font-family: var(--font-numbers); }
+.est-nada { text-align: center; color: #8C877C; padding: 16px; font-family: var(--font-numbers); font-size: .9rem; }
+#t-estoque-prod .est-vazio { display: flex; flex-direction: column; align-items: center; gap: 8px; text-align: center; padding: 40px 20px; font-family: var(--font-numbers); color: #5B5E4E; }
+#t-estoque-prod .est-vazio > i { font-size: 2.4rem; color: var(--favu-rust, #E09F41); }
+#t-estoque-prod .est-vazio b { color: #1D2814; font-size: 1.05rem; }
+/* janelas */
+.modal-estoque .modal-body label { display: block; font-family: 'Basic Choice', cursive; text-transform: uppercase; font-size: .8rem; margin: 14px 0 6px; }
+.modal-estoque .modal-body input[type="text"], .modal-estoque .modal-body input[type="number"], .modal-estoque .modal-body input[type="date"], .modal-estoque .modal-body input[type="search"], .modal-estoque .modal-body select { width: 100%; height: 46px; border-radius: 12px; border: 1px solid #DDD5C6; padding: 0 12px; font-size: 1rem; background: #fff; box-sizing: border-box; margin: 0; }
+.est-linha2 { display: grid; grid-template-columns: 1fr 86px; gap: 8px; }
+.est-un { display: flex; align-items: center; justify-content: center; background: #EFE6D6; border-radius: 12px; font-weight: 700; font-family: var(--font-numbers); }
+.est-bts { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 18px; }
+.est-bts .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; width: 100%; }
+.est-bts .btn[disabled] { opacity: .5; cursor: not-allowed; }
+.est-pk-lista { margin-top: 10px; max-height: 46vh; overflow-y: auto; background: #fff; border: 1px solid #DDD5C6; border-radius: 14px; }
+.est-pk-cat { position: sticky; top: 0; background: #FBF3E6; font-family: 'Basic Choice', cursive; text-transform: uppercase; font-size: .76rem; color: #C9572F; padding: 7px 12px; display: flex; justify-content: space-between; gap: 8px; z-index: 1; }
+.est-pk-cat small { font-family: var(--font-numbers); text-transform: none; color: #5B5E4E; font-weight: 600; }
+.modal-estoque .est-pk-op { display: flex !important; align-items: center; gap: 10px; padding: 9px 12px; margin: 0 !important; border-top: 1px solid #F2EADC; font-family: var(--font-numbers) !important; text-transform: none !important; font-size: .92rem !important; cursor: pointer; }
+.est-pk-op input { width: 18px; height: 18px; accent-color: #E09F41; flex: 0 0 18px; }
+.est-pk-op.on { background: #FFF4E2; font-weight: 700; } .est-pk-op.des { color: #B3AEA4; cursor: default; }
+.est-pk-op em { margin-left: auto; font-style: normal; font-size: .74rem; color: #2E9E54; font-weight: 700; white-space: nowrap; }
+.modal-estoque .est-filtros.pequeno { margin: 10px 0 0; }
+.est-pk-sel { margin: 10px 0 0; font-size: .85rem; color: #5B5E4E; font-family: var(--font-numbers); }
+.est-item-cab { display: flex; align-items: center; gap: 12px; background: #fff; border: 1px solid #EAD9BD; border-radius: 14px; padding: 12px; font-family: var(--font-numbers); }
+.est-item-cab > i { width: 44px; height: 44px; border-radius: 10px; background: #FFF1DB; color: #E09F41; display: flex; align-items: center; justify-content: center; font-size: 1.2rem; }
+.est-item-cab b { display: block; } .est-item-cab small { color: #5B5E4E; }
+.est-tipos { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.est-tipos button { background: #fff; border: 2px solid #E3DBCC; border-radius: 14px; padding: 12px 10px; text-align: center; font-family: var(--font-numbers); font-size: .8rem; color: #5B5E4E; cursor: pointer; }
+.est-tipos button i { display: block; font-size: 1.3rem; margin-bottom: 6px; color: #B8B0A0; }
+.est-tipos button b { display: block; color: #1D2814; font-size: .92rem; margin-bottom: 2px; }
+.est-tipos button.on { border-color: #E09F41; background: #FFF4E2; } .est-tipos button.on i { color: #E09F41; }
+.est-exemplo { margin-top: 10px; background: #fff; border: 1px dashed #D8CDBA; border-radius: 12px; padding: 10px 12px; font-size: .85rem; color: #5B5E4E; font-family: var(--font-numbers); }
+.est-calc { margin-top: 14px; background: #fff; border: 2px solid #2E9E54; border-radius: 16px; padding: 14px 16px; display: grid; grid-template-columns: auto 1fr; gap: 6px 14px; align-items: center; font-family: var(--font-numbers); }
+.est-calc .big { font-family: 'Basic Choice', cursive; font-size: 2.3rem; color: #2E9E54; line-height: 1; }
+.est-calc .txt { font-size: .85rem; color: #5B5E4E; } .est-calc .txt b { color: #1D2814; }
+.est-calc .depois { grid-column: 1 / -1; font-size: .78rem; color: #5B5E4E; border-top: 1px dashed #E3DBCC; padding-top: 8px; }
+.est-mudanca { margin-top: 12px; background: #E6F4EA; border-radius: 12px; padding: 10px 12px; font-size: .86rem; line-height: 1.45; font-family: var(--font-numbers); }
+.est-mudanca b { color: #2E9E54; }
+.est-nota { font-size: .8rem; color: #5B5E4E; margin: 8px 0 0; font-family: var(--font-numbers); line-height: 1.4; }
+.est-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.est-chip { display: inline-flex; align-items: center; gap: 6px; background: #fff; border: 1px solid #DDD5C6; border-radius: 999px; padding: 6px 6px 6px 12px; font-size: .82rem; font-family: var(--font-numbers); }
+.est-chip button { border: none; background: #F3EBDD; width: 22px; height: 22px; border-radius: 50%; color: #8C877C; cursor: pointer; }
+.est-chip.mais { border-style: dashed; color: #E09F41; border-color: #E09F41; padding: 6px 12px; cursor: pointer; }
+.est-hist-res { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; text-align: center; font-family: var(--font-numbers); font-size: .78rem; color: #5B5E4E; }
+.est-hist-res span { background: #fff; border-radius: 12px; padding: 8px; } .est-hist-res b { display: block; font-size: 1.2rem; color: #1D2814; }
+.est-sub { margin: 16px 0 4px; font-family: 'Basic Choice', cursive; font-size: .9rem; text-transform: uppercase; color: #C9572F; }
+/* cartão do pedido */
+.card-estoque { display: flex; align-items: center; gap: 7px; margin: 8px 0 6px; padding: 6px 10px; border-radius: 10px; font-family: var(--font-numbers); font-size: .8rem; font-weight: 700; }
+.card-estoque.ok { background: #E6F4EA; color: #2E9E54; }
+.card-estoque.falta { background: #FDE7E5; color: #1D2814; } .card-estoque.falta i, .card-estoque.falta b { color: #D93025; }
+/* itens do pedido: ver / editar */
+.itens-ped-topo { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 2px 0 8px; }
+.itens-est-resumo { font-family: var(--font-numbers); font-size: .82rem; font-weight: 700; padding: 5px 10px; border-radius: 10px; color: #5B5E4E; }
+.itens-est-resumo.ok { background: #E6F4EA; color: #2E9E54; } .itens-est-resumo.falta { background: #FDE7E5; color: #1D2814; } .itens-est-resumo.falta i, .itens-est-resumo.falta b { color: #D93025; }
+.btn-modo-itens { border: 2px solid var(--favu-rust, #E09F41); background: #fff; color: var(--favu-rust, #E09F41); border-radius: 10px; padding: 6px 12px; font-family: 'Basic Choice', cursive; font-size: .8rem; text-transform: uppercase; cursor: pointer; display: inline-flex; gap: 6px; align-items: center; }
+.btn-modo-itens.on { background: var(--favu-rust, #E09F41); color: #fff; }
+.edit-itens-pedido-box.modo-ver #edit-itens-pedido-list, .edit-itens-pedido-box.modo-ver .edit-novos-itens-box { display: none !important; }
+.edit-itens-pedido-box:not(.modo-ver) #edit-itens-pedido-ver { display: none; }
+#edit-itens-pedido-ver { font-family: var(--font-numbers); }
+.itens-ver-cat { font-family: 'Basic Choice', cursive; font-size: .74rem; color: var(--favu-rust, #E09F41); text-transform: uppercase; border-bottom: 1px dashed #EBCB98; padding: 10px 0 5px; }
+.itens-ver-linha { display: grid; grid-template-columns: minmax(0, 1fr) 42px 86px auto; gap: 8px; align-items: center; padding: 9px 2px; border-bottom: 1px dashed #EAD9BD; font-size: .9rem; }
+.itens-ver-linha .q { text-align: center; font-weight: 700; } .itens-ver-linha .v { text-align: right; white-space: nowrap; } .itens-ver-linha .s { justify-self: end; }
+.itens-ver-linha .est-st { min-width: 0; font-size: .74rem; padding: 4px 9px; }
+.itens-ver-total { display: flex; justify-content: space-between; margin-top: 12px; font-weight: 800; }
+.edit-item-estoque { font-family: var(--font-numbers); font-size: .76rem; font-weight: 700; margin: -4px 0 10px 4px; }
+.edit-item-estoque.ok { color: #2E9E54; } .edit-item-estoque.falta { color: #D93025; } .edit-item-estoque.sem { color: #9A958B; font-weight: 600; }
+/* orçamento */
+.orc-estoque-disp { font-family: var(--font-numbers); font-size: .72rem; color: #5B5E4E; text-align: center; margin-top: 3px; text-transform: none; }
+.orc-estoque-disp:empty { display: none; }
+.orc-estoque-disp.falta { color: #D93025; font-weight: 700; }
+html body #t-orcamentos #orc-menu-container tr:has(.orc-estoque-disp.falta) .quantidade-input-group { border-color: #D93025 !important; }
+html body #summary-estoque-orc { display: block; font-family: system-ui, sans-serif; font-size: .72rem; color: #FFB4A9; text-transform: none; }
+html body #summary-estoque-orc:empty { display: none; }
+@media (max-width: 900px) {
+    #t-estoque-prod .est-duas { grid-template-columns: 1fr; }
+    #t-estoque-prod .est-resumos { grid-template-columns: 1fr 1fr; }
+}
+@media (max-width: 600px) {
+    #t-estoque-prod .est-cab-tab { display: none; }
+    #t-estoque-prod .est-linha { grid-template-columns: 1fr 1fr 1fr 40px; grid-template-areas: "nome nome nome acao" "est res disp disp"; row-gap: 8px; }
+    #t-estoque-prod .est-c-nome { grid-area: nome; } #t-estoque-prod .est-c-acao { grid-area: acao; }
+    #t-estoque-prod .est-c-num:nth-of-type(2) { grid-area: est; } #t-estoque-prod .est-c-num:nth-of-type(3) { grid-area: res; }
+    #t-estoque-prod .est-c-disp { grid-area: disp; text-align: right; align-self: center; }
+    #t-estoque-prod .est-rot { display: block; font-size: .66rem; text-transform: uppercase; color: #8C877C; font-weight: 700; }
+    #t-estoque-prod .est-c-num { text-align: left; }
+    #t-estoque-prod .est-busca { margin-left: 0; max-width: none; width: 100%; }
+    #t-estoque-prod .est-cab-bts { width: 100%; } #t-estoque-prod .est-cab-bts .btn { flex: 1; justify-content: center; }
+    .itens-ver-linha { grid-template-columns: minmax(0, 1fr) 34px auto; } .itens-ver-linha .v { display: none; }
+}
+</style>
 </body>
 </html>

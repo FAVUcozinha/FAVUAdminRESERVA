@@ -1,5 +1,5 @@
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
-import { getFirestore, collection, getDocs, addDoc, updateDoc, deleteDoc, doc, setDoc, getDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
+import { getFirestore, initializeFirestore, persistentLocalCache, persistentMultipleTabManager, collection, getDocs, addDoc, updateDoc, deleteDoc, doc, setDoc, getDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
 import { getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged, sendPasswordResetEmail } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js";
 import { getStorage, ref, uploadBytes, getDownloadURL } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-storage.js";
 
@@ -12,7 +12,13 @@ const app = initializeApp({
     appId: "1:793414871188:web:07ab447df44d742e022c81"
 });
 
-const db = getFirestore(app);
+// 2026-11-20: o painel guarda uma cópia dos dados neste aparelho. Ao abrir de novo, pedidos,
+// cupons e gastos aparecem na hora e só o que mudou é baixado do banco.
+function iniciarBancoComCache() {
+    try { return initializeFirestore(app, { localCache: persistentLocalCache({ tabManager: persistentMultipleTabManager() }) }); }
+    catch (e) { console.warn('Cópia local indisponível; usando o banco direto.', e); return getFirestore(app); }
+}
+const db = iniciarBancoComCache();
 const auth = getAuth(app);
 const storage = getStorage(app);
 // CORREÇÃO (upload travando): por padrão o SDK do Storage fica tentando reenviar
@@ -2560,7 +2566,7 @@ window.confirmarCopiaCategoria = async function(id) {
         await setDoc(doc(db, 'categorias', `${baseNomeCategoria(novoNome).toLowerCase().replace(/\s/g, '-')}${destino === 'padrao' ? '' : '--' + destino}`), { ...dados, nome: novoNome, ordem, cardapios: [destino] });
         if (comProdutos) {
             const produtos = allProducts.filter(p => (p.categoria || '') === origem.nome);
-            for (const p of produtos) { const { id: _ignora, ...resto } = p; await addDoc(collection(db, 'produtos'), { ...resto, categoria: novoNome }); }
+            for (const p of produtos) { const snapP = await getDoc(doc(db, 'produtos', p.id)); const { id: _ignora, __fotos, __fotosCarregadas, ...resto } = snapP.exists() ? { ...snapP.data() } : p; await addDoc(collection(db, 'produtos'), { ...resto, categoria: novoNome }); }
         }
         window.closeModal('modal-copiar-cat');
         customAlert(`Categoria copiada para ${(window.__cardapios.find(c => c.id === destino) || {}).nome || 'o cardápio'}!`);
@@ -2720,8 +2726,10 @@ window.saveBulkItems = async() => {
                     categoria: r.querySelector('.b-cat').value, 
                     min: parseInt(r.querySelector('.b-min').value)||1, 
                     descricaoItem: r.querySelector('.b-dmenu').value.trim(), 
+ 
                     descricaoPopup: '', 
                     imagemUrl: url, 
+                    temFoto: url ? 1 : 0,
                     ativo: true, 
                     tamanho: vr.querySelector('.b-tam').value.trim(), 
                     preco: parseFloat(vr.querySelector('.b-preco').value)||0, 
@@ -2750,9 +2758,107 @@ window.saveBulkItems = async() => {
 
 document.getElementById('search-prod').addEventListener('input', () => { window.renderProdsTable(); });
 
+// 2026-11-20: o cardápio dos clientes baixa os itens SEM as fotos (que ficam guardadas no banco
+// e somavam 16 MB). Para ele saber quais itens têm foto, cada item guarda "temFoto" (quantas fotos).
+// O painel confere isso sozinho sempre que carrega os itens e corrige o que estiver diferente.
+// 2026-11-20: a lista de itens vem SEM as fotos (elas ficam no banco e somam ~16 MB).
+// Cada foto é buscada só quando aparece na tela (ver observarFotosProdutos) ou ao editar o item.
+const MASCARA_PRODUTOS_ADMIN = '&mask.fieldPaths=nome&mask.fieldPaths=categoria&mask.fieldPaths=categoriaAnterior&mask.fieldPaths=min&mask.fieldPaths=minimo&mask.fieldPaths=minimoExigido&mask.fieldPaths=descricaoItem&mask.fieldPaths=descricaoPopup&mask.fieldPaths=descricaoResumo&mask.fieldPaths=ativo&mask.fieldPaths=tamanho&mask.fieldPaths=preco&mask.fieldPaths=ordem&mask.fieldPaths=cardapio&mask.fieldPaths=cardapios&mask.fieldPaths=peso&mask.fieldPaths=unidade&mask.fieldPaths=visivel&mask.fieldPaths=oculto&mask.fieldPaths=destaque&mask.fieldPaths=temFoto';
+function valorRestAdmin(v) {
+    if (!v) return null;
+    if ('stringValue' in v) return v.stringValue;
+    if ('integerValue' in v) return Number(v.integerValue);
+    if ('doubleValue' in v) return v.doubleValue;
+    if ('booleanValue' in v) return v.booleanValue;
+    if ('nullValue' in v) return null;
+    if ('timestampValue' in v) return v.timestampValue;
+    if ('arrayValue' in v) return (v.arrayValue.values || []).map(valorRestAdmin);
+    if ('mapValue' in v) { const o = {}; Object.entries(v.mapValue.fields || {}).forEach(([k, x]) => o[k] = valorRestAdmin(x)); return o; }
+    return null;
+}
+async function carregarProdutosLeve() {
+    try {
+        const lista = []; let token = '';
+        for (let n = 0; n < 30; n++) {
+            const r = await fetch(`https://firestore.googleapis.com/v1/projects/${(app.options || {}).projectId || 'favu-app'}/databases/(default)/documents/produtos?pageSize=300&key=${(app.options || {}).apiKey || 'AIzaSyD5JlV7R2w629uiescD4AiixNAr-Qt0qI0'}${MASCARA_PRODUTOS_ADMIN}${token ? '&pageToken=' + encodeURIComponent(token) : ''}`);
+            if (!r.ok) throw new Error('rest ' + r.status);
+            const j = await r.json();
+            (j.documents || []).forEach(d => { const o = { id: d.name.split('/').pop() }; Object.entries(d.fields || {}).forEach(([k, v]) => o[k] = valorRestAdmin(v)); lista.push(o); });
+            if (!j.nextPageToken) break; token = j.nextPageToken;
+        }
+        window.__produtosSemFotos = true;
+        return lista;
+    } catch (e) {
+        console.warn('Lista leve indisponível; carregando completa.', e);
+        window.__produtosSemFotos = false;
+        const snap = await getDocs(collection(db, "produtos"));
+        const lista = []; snap.forEach(d => lista.push({ id: d.id, ...d.data() })); return lista;
+    }
+}
+// Busca as fotos de um item (com cache) quando ele aparece na tela.
+const fotosProdutoCache = {};
+window.buscarFotosProduto = async function(id) {
+    if (fotosProdutoCache[id]) return fotosProdutoCache[id];
+    fotosProdutoCache[id] = getDoc(doc(db, "produtos", id)).then(snap => {
+        const d = snap.exists() ? snap.data() : {};
+        const p = allProducts.find(x => x.id === id);
+        if (p) { p.imagensUrls = Array.isArray(d.imagensUrls) ? d.imagensUrls : []; p.imagemUrl = d.imagemUrl || ''; p.__fotosCarregadas = true; }
+        return window.getProdutoImagens(d);
+    }).catch(e => { delete fotosProdutoCache[id]; throw e; });
+    return fotosProdutoCache[id];
+};
+// Foto do item na lista: mostra na hora se já tem; senão, um quadrinho que busca a foto ao aparecer.
+window.fotoProdutoAdmin = function(grupo, classe, htmlSemFoto) {
+    const comFoto = grupo.find(x => window.getProdutoImagens(x).length) || grupo.find(x => Number(x.temFoto) > 0 && !x.__fotosCarregadas);
+    const imgs = comFoto ? window.getProdutoImagens(comFoto) : [];
+    if (imgs.length) return window.renderAutoCarouselAdmin(imgs, classe);
+    if (comFoto) return `<div class="foto-lazy-admin img-preview admin-auto-carousel-empty ${classe}" data-foto-id="${comFoto.id}" data-foto-classe="${classe}" style="background:#f1ece4; display:flex; align-items:center; justify-content:center;"><i class="fas fa-spinner fa-spin" style="color:#c9c2b4;"></i></div>`;
+    return htmlSemFoto != null ? htmlSemFoto : window.renderAutoCarouselAdmin([], classe);
+};
+let observadorFotosProdutos = null;
+window.observarFotosProdutos = function(escopo = document) {
+    const caixas = escopo.querySelectorAll('.foto-lazy-admin[data-foto-id]:not([data-observada])');
+    if (!caixas.length) return;
+    const carregar = async el => {
+        try {
+            const imgs = await window.buscarFotosProduto(el.dataset.fotoId);
+            const temp = document.createElement('div');
+            temp.innerHTML = window.renderAutoCarouselAdmin(imgs, el.dataset.fotoClasse || '');
+            const novo = temp.firstElementChild; if (!novo || !el.isConnected) return;
+            el.replaceWith(novo);
+            window.iniciarCarrosseisAutomaticosAdmin?.(novo.parentElement || document);
+        } catch (e) { el.innerHTML = '<i class="fas fa-image" style="color:#ccc;"></i>'; }
+    };
+    if (!('IntersectionObserver' in window)) { caixas.forEach(carregar); return; }
+    if (!observadorFotosProdutos) observadorFotosProdutos = new IntersectionObserver(ents => ents.forEach(en => { if (en.isIntersecting) { observadorFotosProdutos.unobserve(en.target); carregar(en.target); } }), { rootMargin: '300px' });
+    caixas.forEach(el => { el.dataset.observada = '1'; observadorFotosProdutos.observe(el); });
+};
+async function sincronizarMarcaFotos(lista) {
+    try {
+        let mudar;
+        if (window.__produtosSemFotos) {
+            // Lista leve: só os itens que ainda não têm a marca são conferidos (uma vez).
+            mudar = [];
+            const semMarca = (lista || []).filter(x => x.temFoto === undefined || x.temFoto === null);
+            for (let i = 0; i < semMarca.length; i += 8) {
+                await Promise.all(semMarca.slice(i, i + 8).map(async p => {
+                    try { const snap = await getDoc(doc(db, "produtos", p.id)); const d = snap.exists() ? snap.data() : {}; p.__fotos = new Set([...(Array.isArray(d.imagensUrls) ? d.imagensUrls : []), d.imagemUrl].filter(Boolean)).size; mudar.push(p); } catch (e) {}
+                }));
+            }
+        } else mudar = (lista || []).filter(p => {
+            const fotos = new Set([...(Array.isArray(p.imagensUrls) ? p.imagensUrls : []), p.imagemUrl].filter(Boolean)).size;
+            p.__fotos = fotos;
+            return (Number(p.temFoto) || 0) !== fotos || p.temFoto === undefined;
+        });
+        for (let i = 0; i < mudar.length; i += 20) {
+            await Promise.all(mudar.slice(i, i + 20).map(p => updateDoc(doc(db, "produtos", p.id), { temFoto: p.__fotos }).then(() => { p.temFoto = p.__fotos; }).catch(e => console.warn('temFoto', p.id, e))));
+        }
+        if (mudar.length) { console.log(`Marca de fotos atualizada em ${mudar.length} item(ns).`); try { window.renderProdsTable?.(); } catch (e) {} }
+    } catch (e) { console.warn('sincronizarMarcaFotos', e); }
+}
 async function loadProds() {
-    const s = await getDocs(collection(db, "produtos"));
-    allProducts = []; s.forEach(d => allProducts.push({id: d.id, ...d.data()}));
+    allProducts = await carregarProdutosLeve();
+    sincronizarMarcaFotos(allProducts);
     renderProdTabs(); window.renderProdsTable(); window.renderOrcamentoMenu(); 
 }
 
@@ -2864,6 +2970,7 @@ function isCategoriaDoProdutoVisivel(p) {
 }
 
 window.renderProdsTable = function() {
+    setTimeout(() => window.observarFotosProdutos?.(), 0);
     const searchTerm = document.getElementById('search-prod').value.toLowerCase();
     const tb = document.querySelector("#tbl-produtos tbody"); tb.innerHTML = "";
     
@@ -2898,8 +3005,7 @@ window.renderProdsTable = function() {
         window.__prodsModoCartao = true;
         grupos.forEach(grupo => {
             const base = grupo[0];
-            const imagensProduto = window.getProdutoImagens(grupo.find(x => window.getProdutoImagens(x).length) || base);
-            const imgTag = imagensProduto.length ? window.renderAutoCarouselAdmin(imagensProduto, 'prod-table-carousel prod-card-carousel') : `<div class="prod-card-sem-foto"><i class="fas fa-image"></i></div>`;
+            const imgTag = window.fotoProdutoAdmin(grupo, 'prod-table-carousel prod-card-carousel', `<div class="prod-card-sem-foto"><i class="fas fa-image"></i></div>`);
             const categoriaVisivel = isCategoriaDoProdutoVisivel(base);
             const algumVisivel = grupo.some(p => p.ativo) && categoriaVisivel;
             const todosAtivos = grupo.every(p => p.ativo);
@@ -2947,8 +3053,7 @@ window.renderProdsTable = function() {
     // os tamanhos do mesmo produto.
     grupos.forEach(grupo => {
         const base = grupo[0];
-        const imagensProduto = window.getProdutoImagens(grupo.find(x => window.getProdutoImagens(x).length) || base);
-        const imgTag = window.renderAutoCarouselAdmin(imagensProduto, 'prod-table-carousel');
+        const imgTag = window.fotoProdutoAdmin(grupo, 'prod-table-carousel');
         const rs = grupo.length;
         const categoriaVisivel = isCategoriaDoProdutoVisivel(base);
 
@@ -3008,7 +3113,7 @@ document.getElementById('form-add-prod').onsubmit = async(e) => {
             await addDoc(collection(db, "produtos"), {
                 nome: nomeBase, categoria: categoriaBase, min: minVariation, 
                 descricaoItem: descMenuBase, descricaoPopup: descPopupBase, 
-                imagemUrl: url, imagensUrls: urlsProduto, ativo: true, tamanho: v.querySelector('.v-tam').value.trim(), 
+                imagemUrl: url, imagensUrls: urlsProduto, temFoto: new Set([url, ...(urlsProduto || [])].filter(Boolean)).size, ativo: true, tamanho: v.querySelector('.v-tam').value.trim(), 
                 preco: parseFloat(v.querySelector('.v-preco').value)||0,
                 descricaoResumo: gerarDescricaoResumoProduto(nomeBase, descMenuBase, v.querySelector('.v-tam').value.trim()) || descResumoBase
             });
@@ -3141,9 +3246,11 @@ document.getElementById('form-edit-prod').onsubmit = async(e) => {
         if (urlsEditProduto.length) {
             comuns.imagemUrl = urlsEditProduto[0] || "";
             comuns.imagensUrls = urlsEditProduto;
+            comuns.temFoto = urlsEditProduto.length;
         } else if (document.getElementById('e-remove-img').value === 'true') {
             comuns.imagemUrl = "";
             comuns.imagensUrls = [];
+            comuns.temFoto = 0;
         }
 
         const tamAtual = document.getElementById('e-tam').value.trim();
@@ -3167,12 +3274,13 @@ document.getElementById('form-edit-prod').onsubmit = async(e) => {
             };
             if (t.id && t.removido) ops.push(deleteDoc(doc(db, "produtos", t.id)));
             else if (t.id) ops.push(updateDoc(doc(db, "produtos", t.id), dadosTam));
-            else if (dadosTam.tamanho) ops.push(addDoc(collection(db, "produtos"), {
-                ...dadosTam,
-                imagemUrl: comuns.imagemUrl ?? produtoAtual.imagemUrl ?? '',
-                imagensUrls: comuns.imagensUrls ?? produtoAtual.imagensUrls ?? [],
-                ativo: true
-            }));
+            else if (dadosTam.tamanho) ops.push((async () => {
+                let fotosBase = produtoAtual;
+                if (comuns.imagensUrls === undefined && window.__produtosSemFotos && !produtoAtual.__fotosCarregadas) { try { const sp = await getDoc(doc(db, "produtos", idAtual)); if (sp.exists()) fotosBase = sp.data(); } catch (e) {} }
+                const imgsNovas = comuns.imagensUrls ?? fotosBase.imagensUrls ?? [];
+                const imgNova = comuns.imagemUrl ?? fotosBase.imagemUrl ?? '';
+                return addDoc(collection(db, "produtos"), { ...dadosTam, imagemUrl: imgNova, imagensUrls: imgsNovas, temFoto: new Set([imgNova, ...imgsNovas].filter(Boolean)).size, ativo: true });
+            })());
         });
 
         await Promise.all(ops);
@@ -3507,30 +3615,40 @@ window.renderOrcamentoMenu = function() {
 
         listaItens.forEach((p, index) => {
             const inputHtml = `<div class="quantidade-input-group"><button type="button" class="qtd-btn-table" onclick="window.alterarQtdOrcamento('${p.id}', -1)">-</button><input type="number" value="${window.getOrcQtd(p.id)}" oninput="window.inputQtdOrcamento(this, '${p.id}')" class="quantidade-input orc-qtd-input" data-item-id="${p.id}"><button type="button" class="qtd-btn-table" onclick="window.alterarQtdOrcamento('${p.id}', 1)">+</button></div>`;
-            const iconeHint = p.imagemUrl ? `<i class="fas fa-camera foto-hint"></i>` : '';
-            const celulaNomeHTML = `<div class="item-nome-texto" style="line-height: 1.2;">${window.formatText((p.nome || 'Sem Nome').trim())}</div>${p.descricaoItem ? `<div class="descricao descricao-orc" style="text-align: left;">${window.formatText(p.descricaoItem)}</div>` : ''}`;
+            // 2026-12-02: igual ao cardápio dos clientes — foto ao lado do nome, descrição no item
+            // (sem ícone) e, no celular, cartão com os títulos das colunas.
+            const iconeHint = '';
+            const temFotoOrc = !!(p.imagemUrl || (Array.isArray(p.imagensUrls) && p.imagensUrls.length) || Number(p.temFoto) > 0);
+            const descOrc = String(p.descricaoItem || p.descricaoPopup || '').trim();
+            const descOrcHTML = descOrc ? `<div class="item-descricao-lista">${window.formatText(descOrc)}</div>` : '';
+            const nomeOrcHTML = `<div class="item-nome-texto" style="line-height: 1.2;">${window.formatText((p.nome || 'Sem Nome').trim())}</div>`;
+            const rotSecOrc = tipoColuna === 'Mínimo' ? 'MÍN.' : (tipoColuna && tipoColuna !== 'Nenhuma' ? 'TAM.' : '');
+            const cabOrcHTML = `<div class="cab-item-mobile"><span>${rotSecOrc}</span><span>UNID.</span><span>QTD</span></div>`;
+            const celulaNomeHTML = (temFotoOrc ? `<div class="item-com-mini"><div class="mini-foto" data-orc-mini="${p.id}"></div><div class="item-textos">${nomeOrcHTML}${descOrcHTML}</div></div>` : `${nomeOrcHTML}${descOrcHTML}`) + cabOrcHTML;
+            const classesInicio = `grupo-inicio${temFotoOrc ? ' com-foto' : ''}`;
             
             // Mantém a mesma apresentação do Cardápio: tamanho em duas linhas quando houver peso, ex.: P / (1 kg).
             let conteudoSecundario = tipoColuna === 'Mínimo' ? (p.min || 1) : formatarTamanhoOrcamento(p.tamanho || '-');
             let tdSec = (tipoColuna && tipoColuna !== 'Nenhuma') ? `<td class="col-sec">${conteudoSecundario}</td>` : '';
             
             const precoNumero = Number(p.preco) || 0;
-            const celulasRestantes = `${tdSec}<td class="col-unid"><span class="moeda">R$</span> <span class="valor">${precoNumero.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span></td><td class="col-qtd"><div class="quantidade-container">${inputHtml}</div></td>`;
+            const celulasRestantes = `${tdSec}<td class="col-unid"><span class="moeda">R$</span> <span class="valor">${precoNumero.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span></td><td class="col-qtd"><div class="quantidade-container">${inputHtml}</div><div class="orc-estoque-disp" data-est-prod="${p.id}"></div></td>`;
             
             if(agruparPorNome) {
                 const chaveAgrupamento = `${(p.nome || 'Sem Nome').trim().toLowerCase()}|||${(p.descricaoItem || '').trim().toLowerCase()}`;
                 const proximoItem = listaItens[index + 1];
                 const proximaChave = proximoItem ? `${(proximoItem.nome || 'Sem Nome').trim().toLowerCase()}|||${(proximoItem.descricaoItem || '').trim().toLowerCase()}` : null;
-                const classeSeparador = (!proximaChave || proximaChave !== chaveAgrupamento) ? ' class="group-separator"' : '';
+                const ehFimGrupo = (!proximaChave || proximaChave !== chaveAgrupamento);
+                const classeSeparador = ehFimGrupo ? ' class="group-separator"' : '';
 
                 if(chaveAgrupamento !== chaveAtual) { 
                     chaveAtual = chaveAgrupamento; 
-                    t += `<tr${classeSeparador}><td rowspan="${contagemNomes[chaveAtual]}" class="item-group-cell col-item">${celulaNomeHTML}</td><td rowspan="${contagemNomes[chaveAtual]}" class="item-group-cell col-icon">${iconeHint}</td>${celulasRestantes}</tr>`; 
+                    t += `<tr class="${classesInicio}${ehFimGrupo ? ' group-separator' : ''}"><td rowspan="${contagemNomes[chaveAtual]}" class="item-group-cell col-item">${celulaNomeHTML}</td><td rowspan="${contagemNomes[chaveAtual]}" class="item-group-cell col-icon">${iconeHint}</td>${celulasRestantes}</tr>`; 
                 } else {
                     t += `<tr${classeSeparador}><td style="display:none;"></td><td style="display:none;"></td>${celulasRestantes}</tr>`;
                 }
             } else { 
-                t += `<tr class="group-separator"><td class="col-item">${celulaNomeHTML}</td><td class="col-icon">${iconeHint}</td>${celulasRestantes}</tr>`; 
+                t += `<tr class="group-separator ${classesInicio}"><td class="col-item">${celulaNomeHTML}</td><td class="col-icon">${iconeHint}</td>${celulasRestantes}</tr>`; 
             }
         });
         return t + `</tbody></table></div>`;
@@ -3568,6 +3686,7 @@ window.renderOrcamentoMenu = function() {
     });
 
     window.calcOrcamentoTotal(); 
+    setTimeout(() => window.observarMiniOrc?.(), 0);
     prepararAbasRolagem(nav);
     centralizarAbaAtiva(nav, scrollAnteriorOrc);
 };
@@ -3576,8 +3695,23 @@ window.filterOrc = function(cat) { currentOrcCatFilter = cat; window.renderOrcam
 window.alterarQtdOrcamento = function(itemId, delta) { let val = (orcQtdState[itemId] || 0) + delta; if(val < 0) val = 0; orcQtdState[itemId] = val; const input = document.querySelector(`.orc-qtd-input[data-item-id="${itemId}"]`); if(input) input.value = val; window.calcOrcamentoTotal(); };
 window.removerItemOrcamento = function(itemId) { orcQtdState[itemId] = 0; window.renderOrcamentoMenu(); window.calcOrcamentoTotal(); };
 
+// Fotos dos itens no orçamento: buscadas só quando aparecem na tela.
+let observadorMiniOrc = null;
+window.observarMiniOrc = function() {
+    const caixas = document.querySelectorAll('#orc-menu-container .mini-foto[data-orc-mini]:not([data-vista])');
+    const carregar = async el => {
+        try {
+            const imgs = await window.buscarFotosProduto(el.dataset.orcMini);
+            if (imgs && imgs[0]) { el.style.backgroundImage = `url("${imgs[0]}")`; el.classList.add('pronta'); } else el.classList.add('sem-foto');
+        } catch (e) { el.classList.add('sem-foto'); }
+    };
+    if (!('IntersectionObserver' in window)) { caixas.forEach(el => { el.dataset.vista = '1'; carregar(el); }); return; }
+    if (!observadorMiniOrc) observadorMiniOrc = new IntersectionObserver(ents => ents.forEach(en => { if (en.isIntersecting) { observadorMiniOrc.unobserve(en.target); carregar(en.target); } }), { rootMargin: '250px' });
+    caixas.forEach(el => { el.dataset.vista = '1'; observadorMiniOrc.observe(el); });
+};
 window.calcOrcamentoTotal = function() {
     let bruto = 0, totalItens = 0;
+    document.querySelectorAll('#orc-menu-container .orc-qtd-input').forEach(i => { const tr = i.closest('tr'); if (tr) tr.classList.toggle('tem-qtd', (orcQtdState[i.dataset.itemId] || 0) > 0); });
     const resumoItensPopup = document.getElementById("popup-resumo-itens-orc");
     if (resumoItensPopup) resumoItensPopup.innerHTML = '';
 
@@ -3614,7 +3748,9 @@ window.calcOrcamentoTotal = function() {
         if (btnSummary) {
             btnSummary.style.display = 'block';
             document.getElementById('summary-total-orc').textContent = `R$ ${liq.toLocaleString('pt-BR', {minimumFractionDigits: 2})}`;
-            document.getElementById('summary-item-count-orc').textContent = `/ ${totalItens} itens`;
+            document.getElementById('summary-item-count-orc').textContent = `${totalItens} ${totalItens === 1 ? 'item' : 'itens'}`;
+            const seloOrc = document.getElementById('summary-badge-orc');
+            if (seloOrc && seloOrc.textContent !== String(totalItens)) { seloOrc.textContent = totalItens; btnSummary.classList.remove('pulsar'); void btnSummary.offsetWidth; btnSummary.classList.add('pulsar'); }
         }
         if (resumoItensPopup) {
             for (const grupo in gruposResumo) {
@@ -3878,7 +4014,7 @@ window.handleDragEnd = function(e) { this.classList.remove('dragging'); }
 // images/S01.jpg ... S23.jpg do próprio site — que não dava para editar.
 // O botão "Trazer fotos atuais" cadastra essas fotos na lista para editar.
 // =====================================================================
-window.URL_SITE_CLIENTES = window.URL_SITE_CLIENTES || 'https://favucozinha.github.io/Favu/';
+window.URL_SITE_CLIENTES = window.URL_SITE_CLIENTES || 'https://favucozinha.com.br/';
 let carrosselLista = [];
 
 async function loadCarrossel() {
@@ -4981,6 +5117,7 @@ window.criarCardHTML = function(p) {
     const pgStatus = normalizarStatusPagamentoPedido(p.Status_Pagamento || 'Pendente');
     const pg = pgStatus.toLowerCase(); let pC = pg.includes('50%') ? 'pg-parcial' : (pg.includes('100%') || pg === 'pago' ? 'pg-pago' : 'pg-pendente');
     const totalExibicaoPedido = calcularValorPedido(p);
+    const brindeInfo = brindeDoPedido(p, totalExibicaoPedido);
     const cupomDescontoHTML = formatarCupomDescontoPedido(p.Cupom || '');
     const formaPagamentoNormalizada = normalizarFormaPagamentoPedido(p.Forma_de_Pagamento || '');
     const modalidadeCredito = getModalidadeCreditoPedido(p);
@@ -5004,11 +5141,72 @@ window.criarCardHTML = function(p) {
     else if (formaPagamentoNormalizada === 'A confirmar') { tt = 'A CONFIRMAR'; tc = 'a-confirmar'; }
     else if (formaPagamentoNormalizada) { tt = formaPagamentoNormalizada.toUpperCase(); tc = formaPagamentoNormalizada.toLowerCase().replace(/[^a-z0-9]/g, ''); }
 
-    c.innerHTML = `<div class="card-header"><input type="checkbox" class="card-checkbox" ${window.ticketsSelecionados.has(p.ID_do_Pedido) ? 'checked' : ''} onclick="window.toggleSelecao('${p.ID_do_Pedido}', this); event.stopPropagation();"><div style="text-align: right;"><div><span class="card-id">${p.ID_do_Pedido}</span></div>${tO ? '<div><span class="observacao-tag">OBSERVAÇÃO</span></div>' : ''}</div></div><br>${p.CardapioId && p.CardapioId !== 'padrao' ? `<div class="card-cardapio-tag"><i class="fas fa-book-open"></i> ${escapeHtmlPedido(p.Cardapio || p.CardapioId)}</div>` : ''}<div class="card-title">${p.Nome_Cliente}</div><div class="card-info-box"><div class="card-info-row"><span class="card-icon">🗓️</span> ${p.Data_Entrega || '--/--/----'}</div><div class="card-info-row"><span class="card-icon">⏰</span> ${p.Horario_Entrega || '--:--'}</div><div class="card-info-row"><span class="card-icon">📱</span> <span class="card-numero-text">${p.Numero || 'N/A'}</span></div></div>${cupomDescontoHTML ? `<div class="card-cupom">${cupomDescontoHTML}</div>` : ''}${taxaPagamentoHTML}<div class="card-price"><span>R$ ${formatarNumeroMoedaPedido(totalExibicaoPedido)}</span>${tt ? `<span class="payment-type-tag ${tc}">${tt}</span>` : ''}</div><div class="card-status-pagamento"><select class="${pC}" onchange="window.atualizarStatusPagamentoDireto('${p.ID_do_Pedido}', this)"><option value="Pendente" ${pg === 'pendente' || pg === 'pagamento pendente' ? 'selected' : ''}>Pendente</option><option value="Pago 50%" ${pg.includes('50') ? 'selected' : ''}>Pago 50%</option><option value="Pago 100%" ${pg.includes('100') || pg === 'pago' ? 'selected' : ''}>Pago 100%</option></select></div><div class="card-pedido-actions"><button type="button" class="btn-card-mini btn-card-whatsapp" title="Contato" aria-label="Contato" onclick="window.abrirModalWhatsApp('${p.ID_do_Pedido}'); event.stopPropagation();"><i class="fab fa-whatsapp"></i></button><button type="button" class="btn-card-mini btn-card-copy" title="Copiar" aria-label="Copiar" onclick="window.copiarPedido('${p.ID_do_Pedido}'); event.stopPropagation();"><i class="fas fa-copy"></i></button><button type="button" class="btn-card-mini btn-card-delete" title="Excluir" aria-label="Excluir" onclick="window.excluirPedidoLogico('${p.ID_do_Pedido}'); event.stopPropagation();"><i class="fas fa-trash"></i></button></div>`;
+    c.innerHTML = `<div class="card-header"><input type="checkbox" class="card-checkbox" ${window.ticketsSelecionados.has(p.ID_do_Pedido) ? 'checked' : ''} onclick="window.toggleSelecao('${p.ID_do_Pedido}', this); event.stopPropagation();"><div style="text-align: right;"><div><span class="card-id">${p.ID_do_Pedido}</span></div>${tO ? '<div><span class="observacao-tag">OBSERVAÇÃO</span></div>' : ''}</div></div><br>${p.CardapioId && p.CardapioId !== 'padrao' ? `<div class="card-cardapio-tag"><i class="fas fa-book-open"></i> ${escapeHtmlPedido(p.Cardapio || p.CardapioId)}</div>` : ''}<div class="card-title">${brindeInfo.tem ? `<span class="card-brinde-emoji" title="${escapeHtmlPedido(brindeInfo.texto)}${brindeInfo.manual ? ' (marcado à mão)' : ` (pedido a partir de R$ ${formatarNumeroMoedaPedido(brindeInfo.minimo)})`}">🎁</span> ` : ''}${p.Nome_Cliente}</div><div class="card-info-box"><div class="card-info-row"><span class="card-icon">🗓️</span> ${p.Data_Entrega || '--/--/----'}</div><div class="card-info-row"><span class="card-icon">⏰</span> ${p.Horario_Entrega || '--:--'}</div><div class="card-info-row"><span class="card-icon">📱</span> <span class="card-numero-text">${p.Numero || 'N/A'}</span></div></div>${window.estoqueBadgePedido ? window.estoqueBadgePedido(p) : ''}${cupomDescontoHTML ? `<div class="card-cupom">${cupomDescontoHTML}</div>` : ''}${taxaPagamentoHTML}<div class="card-price"><span>R$ ${formatarNumeroMoedaPedido(totalExibicaoPedido)}</span>${tt ? `<span class="payment-type-tag ${tc}">${tt}</span>` : ''}</div><div class="card-status-pagamento"><select class="${pC}" onchange="window.atualizarStatusPagamentoDireto('${p.ID_do_Pedido}', this)"><option value="Pendente" ${pg === 'pendente' || pg === 'pagamento pendente' ? 'selected' : ''}>Pendente</option><option value="Pago 50%" ${pg.includes('50') ? 'selected' : ''}>Pago 50%</option><option value="Pago 100%" ${pg.includes('100') || pg === 'pago' ? 'selected' : ''}>Pago 100%</option></select></div><div class="card-pedido-actions"><button type="button" class="btn-card-mini btn-card-whatsapp" title="Contato" aria-label="Contato" onclick="window.abrirModalWhatsApp('${p.ID_do_Pedido}'); event.stopPropagation();"><i class="fab fa-whatsapp"></i></button><button type="button" class="btn-card-mini btn-card-copy" title="Copiar" aria-label="Copiar" onclick="window.copiarPedido('${p.ID_do_Pedido}'); event.stopPropagation();"><i class="fas fa-copy"></i></button><button type="button" class="btn-card-mini btn-card-brinde ${brindeInfo.tem ? 'ativo' : ''}" title="${brindeInfo.tem ? 'Tirar o brinde deste pedido' : 'Marcar brinde neste pedido'}" aria-label="Brinde" onclick="window.alternarBrindePedido('${p.ID_do_Pedido}'); event.stopPropagation();"><i class="fas fa-gift"></i></button><button type="button" class="btn-card-mini btn-card-delete" title="Excluir" aria-label="Excluir" onclick="window.excluirPedidoLogico('${p.ID_do_Pedido}'); event.stopPropagation();"><i class="fas fa-trash"></i></button></div>`;
     return c;
 }
 
 
+
+// =====================================================================
+// BRINDE / CAMPANHA (2026-12-03)
+// Cada cardápio pode ter uma campanha: pedidos desse cardápio a partir de um valor
+// ganham a etiqueta (ex.: "Brinde"). O pedido também pode ser marcado ou desmarcado
+// à mão (campo Brinde: true/false); à mão vale mais que o automático.
+// =====================================================================
+function campanhaBrindeDoCardapio(id) {
+    const c = (window.__cardapios || []).find(x => x.id === (id || 'padrao'));
+    const b = c && c.brinde;
+    return b && b.ativo && Number(b.minimo) > 0 ? { minimo: Number(b.minimo), texto: String(b.texto || 'Brinde').trim() || 'Brinde' } : null;
+}
+function brindeDoPedido(p, total) {
+    const camp = campanhaBrindeDoCardapio(p.CardapioId);
+    const valor = typeof total === 'number' ? total : calcularValorPedido(p);
+    const auto = !!(camp && valor >= camp.minimo - 0.001);
+    const manual = p.Brinde === true || p.Brinde === false;
+    const tem = manual ? p.Brinde === true : auto;
+    return { tem, auto, manual: manual && p.Brinde !== auto, minimo: camp ? camp.minimo : 0, texto: camp ? camp.texto : 'Brinde' };
+}
+window.brindeDoPedido = brindeDoPedido;
+window.alternarBrindePedido = async function(id) {
+    const p = window.todosPedidos.find(x => x.ID_do_Pedido === id); if (!p) return;
+    const info = brindeDoPedido(p);
+    const novo = !info.tem;
+    // Voltando ao que a regra já diz, apaga a marcação manual (o pedido volta a seguir a regra).
+    const valorCampo = novo === info.auto ? deleteField() : novo;
+    try {
+        await updateDoc(doc(db, 'pedidos', getPedidoDocumentoId(id)), { Brinde: valorCampo });
+        if (novo === info.auto) delete p.Brinde; else p.Brinde = novo;
+        window.showToast(novo ? 'Brinde marcado neste pedido.' : 'Brinde retirado deste pedido.');
+        try { window.filtrarPedidos?.(); } catch (e) {}
+    } catch (e) { console.error(e); window.showToast('Não foi possível salvar o brinde.', true); }
+};
+window.abrirCampanhaBrinde = function(i) {
+    const c = window.__cardapios[i]; if (!c) return;
+    const b = c.brinde || {};
+    let m = document.getElementById('modal-brinde-cardapio');
+    if (!m) { m = document.createElement('div'); m.id = 'modal-brinde-cardapio'; m.className = 'modal'; document.body.appendChild(m); }
+    m.innerHTML = `<div class="modal-content" style="max-width:440px;">
+        <div class="modal-header"><h3><i class="fas fa-gift"></i> Brinde · ${escapeHtmlPedido(c.nome)}</h3><button class="close-modal" onclick="window.closeModal('modal-brinde-cardapio')">&times;</button></div>
+        <div class="modal-body">
+            <label class="brinde-linha-ativo"><input type="checkbox" id="brinde-ativo" ${b.ativo ? 'checked' : ''}> Campanha ativa neste cardápio</label>
+            <div class="form-grid" style="margin-top:12px;">
+                <div><label>Pedidos a partir de (R$)</label><input type="number" id="brinde-minimo" min="0" step="0.01" inputmode="decimal" value="${b.minimo != null ? b.minimo : 200}"></div>
+                <div><label>Texto da etiqueta</label><input type="text" id="brinde-texto" maxlength="30" value="${escapeHtmlPedido(b.texto || 'Brinde')}"></div>
+            </div>
+            <small class="campo-ajuda" style="margin-top:10px;">Os pedidos deste cardápio com valor igual ou maior aparecem com a etiqueta nos cartões. Em cada pedido, o botão <i class="fas fa-gift"></i> marca ou tira o brinde à mão.</small>
+            <div style="display:flex; gap:10px; margin-top:16px;"><button type="button" class="btn btn-outline" style="flex:1;" onclick="window.closeModal('modal-brinde-cardapio')">Cancelar</button><button type="button" class="btn btn-primary" style="flex:1;" onclick="window.salvarCampanhaBrinde(${i})">Salvar</button></div>
+        </div></div>`;
+    window.openModal('modal-brinde-cardapio');
+};
+window.salvarCampanhaBrinde = async function(i) {
+    const c = window.__cardapios[i]; if (!c) return;
+    const minimo = Math.max(0, parseFloat(String(document.getElementById('brinde-minimo')?.value || '0').replace(',', '.')) || 0);
+    c.brinde = { ativo: !!document.getElementById('brinde-ativo')?.checked, minimo, texto: String(document.getElementById('brinde-texto')?.value || '').trim() || 'Brinde' };
+    try { await salvarCardapios(); window.showToast('Campanha salva!'); } catch (e) { console.error(e); window.showToast('Erro ao salvar a campanha.', true); return; }
+    window.closeModal('modal-brinde-cardapio');
+    try { window.filtrarPedidos?.(); } catch (e) {}
+    window.abrirGerenciarCardapios();
+};
 
 window.copiarPedido = function(id) {
     const p = window.todosPedidos.find(x => x.ID_do_Pedido === id);
@@ -6169,7 +6367,7 @@ window.gerarListaPedidos = function() {
 
     let t = `Resumo ${sel.length} Pedido(s) - ${getDescricaoFiltroAtualPedidos()}:\n\n`;
     ordenarPedidosPorDataHorario([...sel]).forEach((p, i) => {
-        t += `Pedido ${i + 1}\n\n* ${p.Nome_Cliente}\n   ⤷ ${p.Data_Entrega || '--/--/----'} às ${p.Horario_Entrega || '--:--'}\n   ⤷ ${p.ID_do_Pedido}\n\n*- Itens:*\n\n${p.Resumo_dos_Itens ? p.Resumo_dos_Itens : 'Sem itens descritos'}\n\n*Total:* R$ ${formatarValorComCentavos(p.Total_Final)}\n\n------------------------------------------\n\n`;
+        t += `Pedido ${i + 1}\n\n* ${p.Nome_Cliente}\n   ⤷ ${p.Data_Entrega || '--/--/----'} às ${p.Horario_Entrega || '--:--'}\n   ⤷ ${idPedidoTexto(p.ID_do_Pedido)}\n\n*- Itens:*\n\n${p.Resumo_dos_Itens ? p.Resumo_dos_Itens : 'Sem itens descritos'}\n\n*Total:* R$ ${formatarValorComCentavos(p.Total_Final)}\n\n------------------------------------------\n\n`;
     });
 
     window.open(`https://wa.me/?text=${encodeURIComponent(t)}`, '_blank');
@@ -6213,6 +6411,16 @@ window.gerarResumoItens = function() {
 }
 
 
+// 2026-12-02: no WhatsApp, números de 14 dígitos seguidos (como o do pedido) e telefones com 55
+// aparecem como "chave Pix" (botão "Copiar chave Pix" com o número errado). Nas mensagens o
+// número do pedido vai separado e a chave Pix certa vai escrita.
+function idPedidoTexto(id) { return String(id || '').replace(/^([A-Z]+-)?(\d{8})(\d{6})$/, (m, pre, a, b) => `${pre || ''}${a}-${b}`); }
+function chavePixFavu() {
+    let k = '';
+    try { const t = (typeof temasLista !== 'undefined' ? temasLista : []).find(x => x.id === (typeof temaAtivoId !== 'undefined' ? temaAtivoId : '')) || {}; k = t.conteudoCardapio?.textos?.chavePix || ''; } catch (e) {}
+    return String(k || window.__siteBase?.cardapio?.textos?.chavePix || window.__siteEd?.cardapio?.textos?.chavePix || 'favucozinha@gmail.com').trim();
+}
+const linhaPixTexto = pag => /pix/i.test(String(pag || '')) && chavePixFavu() ? `\n*Chave Pix*: ${chavePixFavu()}` : '';
 window.abrirModalWhatsApp = function(id) {
     const p = window.todosPedidos.find(x => x.ID_do_Pedido === id); if (!p) return; window.pedidoWhatsAppAtual = id;
     const n = (p.Nome_Cliente || 'Cliente').trim().split(' ')[0];
@@ -6225,8 +6433,8 @@ window.confirmarEnvioWhatsApp = async function(m) {
     const p = window.todosPedidos.find(x => x.ID_do_Pedido === window.pedidoWhatsAppAtual); if (!p) return;
     let num = p.Numero ? p.Numero.replace(/\D/g, '') : ''; if(num.length >= 10 && !num.startsWith('55')) num = '55' + num;
     const n = (p.Nome_Cliente || 'Cliente').trim().split(' ')[0]; let t = '';
-    if (m === 'resumo') { t = `*Olá ${n}!*\n\n*Resumo do Pedido ${p.ID_do_Pedido}*\n\n*Data de Entrega:* ${p.Data_Entrega || '--/--/----'}\n*Horário:* ${p.Horario_Entrega || '--:--'}\n\n${p.Resumo_dos_Itens ? `*Itens:*\n${p.Resumo_dos_Itens}\n\n` : ''}*Total:* R$ ${formatarValorComCentavos(p.Total_Final)}\n*Forma de Pagamento:* ${p.Forma_de_Pagamento || 'Não informado'}`; } 
-    else if (m === 'pronto') { window.mostrarLoading(true); try { await updateDoc(doc(db, "pedidos", getPedidoDocumentoId(p.ID_do_Pedido)), montarAtualizacaoStatusPedido(p.ID_do_Pedido, 'Retirada')); } catch(e) {} window.mostrarLoading(false); t = `*Olá ${n}!*\n\nSeu pedido *${p.ID_do_Pedido}* está pronto para retirada!\n\n${p.Data_Entrega || '--/--/----'}\n${p.Horario_Entrega || '--:--'}\n\nAguardamos você!`; } 
+    if (m === 'resumo') { t = `*Olá ${n}!*\n\n*Resumo do Pedido ${idPedidoTexto(p.ID_do_Pedido)}*\n\n*Data de Entrega:* ${p.Data_Entrega || '--/--/----'}\n*Horário:* ${p.Horario_Entrega || '--:--'}\n\n${p.Resumo_dos_Itens ? `*Itens:*\n${p.Resumo_dos_Itens}\n\n` : ''}*Total:* R$ ${formatarValorComCentavos(p.Total_Final)}\n*Forma de Pagamento:* ${p.Forma_de_Pagamento || 'Não informado'}`; } 
+    else if (m === 'pronto') { window.mostrarLoading(true); try { await updateDoc(doc(db, "pedidos", getPedidoDocumentoId(p.ID_do_Pedido)), montarAtualizacaoStatusPedido(p.ID_do_Pedido, 'Retirada')); } catch(e) {} window.mostrarLoading(false); t = `*Olá ${n}!*\n\nSeu pedido *${idPedidoTexto(p.ID_do_Pedido)}* está pronto para retirada!\n\n${p.Data_Entrega || '--/--/----'}\n${p.Horario_Entrega || '--:--'}\n\nAguardamos você!`; } 
     else { t = `Olá ${n}!`; }
     if(num) window.open(`https://wa.me/${num}?text=${encodeURIComponent(t)}`, '_blank'); document.getElementById('whatsapp-confirm-modal').style.display = 'none';
 }
@@ -7873,6 +8081,7 @@ async function init() {
     window.inicializarKanban(); 
     window.setFiltroSemanaAtualVisivel();
     listenPedidos(); 
+    window.iniciarEstoque?.();
     window.carregarConfigAgendaGeral();
     window.carregarExcecoesLista(); // <-- Carrega a nova lista de exceções
     window.loadCupons?.();
@@ -12849,7 +13058,6 @@ const ELEMENTOS_TEMA = [
     ['corIconesBotoes', 'Botões — ícone (todos)', '#1D2814', 'inicio', 'solida', 'Botões da capa', 'Cor de todos; cada botão pode ter a sua (7)', '.card-icon, .card-icon i', 'color', '', 'i'],
     ['corTextoBotoes', 'Botões — nome (todos)', '#1D2814', 'inicio', 'solida', 'Botões da capa', 'Cor de todos; cada botão pode ter a sua (8)', '.card-info h3', 'color', '', 'i'],
     ['corLegendaBotoes', 'Botões — legenda (todos)', '#46493A', 'inicio', 'solida', 'Botões da capa', 'Cor de todos; cada botão pode ter a sua (9)', '.card-info p', 'color', '', 'i'],
-    ['rodapeTexto', 'Rodapé — texto', '#000000', 'inicio', 'solida', 'Rodapé', 'Mensagem do rodapé (11)', 'footer .copy, footer .desktop-signature span', 'color', '', 'i'],
     // ---- Menu lateral da página inicial ----
     ['corMenuLateral', 'Menu — fundo', '#FFF5EB', 'menu', 'fundo', 'Menu lateral', 'Fundo do menu (14)', '.side-menu', 'background', 'menu', 'i'],
     ['menuFechar', 'Menu — botão ×', '#999999', 'menu', 'solida', 'Menu lateral', 'Fechar o menu (13)', '.close-menu-btn', 'color', 'menu', 'i'],
@@ -12874,27 +13082,43 @@ const ELEMENTOS_TEMA = [
     ['abaAtivaFundo', 'Aba selecionada — fundo', '#E09F41', 'cardapio', 'fundo', 'Abas de categoria', 'Aba selecionada (33)', '#categorias-horizontal a.active-link', 'background', '', 'c'],
     ['abaAtivaTexto', 'Aba selecionada — texto', '#FFFFFF', 'cardapio', 'solida', 'Abas de categoria', 'Aba selecionada', '#categorias-horizontal a.active-link', 'color', '', 'c'],
     ['corTituloCategorias', 'Título da categoria — texto', '#E09F41', 'cardapio', 'solida', 'Título da categoria', 'Ex.: DOCES (34)', '.categoria-title', 'color', '', 'c'],
-    ['corFundoItens', 'Tabela — fundo', '#FFF5EB', 'cardapio', 'fundo', 'Tabela de itens', 'Caixa dos itens (35)', '.table-card', 'background', '', 'c'],
-    ['tabCabecalho', 'Tabela — títulos', '#1D2814', 'cardapio', 'solida', 'Tabela de itens', 'Item, Unidade… (36)', '.table-card th', 'color', '', 'c'],
-    ['tabLinhas', 'Tabela — linhas', '#E9C998', 'cardapio', 'solida', 'Tabela de itens', 'Divisórias (37)', '.table-card tr', 'border-bottom-color', '', 'c'],
+    ['corFundoItens', 'Itens — fundo', '#FFF5EB', 'cardapio', 'fundo', 'Tabela de itens', 'Tabela (computador) e cartões (celular) (35)', '.table-card, .menu-content .table-card tbody tr', 'background', '', 'c'],
+    ['tabCabecalho', 'Títulos das colunas', '#1D2814', 'cardapio', 'solida', 'Tabela de itens', 'Item, Tam., Unid., Qtd (36)', '.table-card th, .cab-item-mobile', 'color', '', 'c'],
+    ['tabLinhas', 'Linhas entre os itens', '#E9C998', 'cardapio', 'solida', 'Tabela de itens', 'Divisórias da tabela (37)', '.table-card tr', 'border-bottom-color', '', 'c'],
+    ['tabLinhaTitulos', 'Linha abaixo dos títulos (celular)', '#D9D8D0', 'cardapio', 'solida', 'Tabela de itens', 'Em cada cartão', '.cab-item-mobile', 'border-bottom-color', '', 'c'],
+    ['tabLinhasCartao', 'Linhas entre os tamanhos (celular)', '#F2DDBA', 'cardapio', 'solida', 'Tabela de itens', 'Tracejado dentro do cartão', '.menu-content .table-card tbody tr', 'border-top-color', '', 'c'],
+    ['tabLinhaEscolhida', 'Item escolhido — fundo (computador)', '#FBEBD4', 'cardapio', 'fundo', 'Tabela de itens', 'Linha com quantidade', '.menu-content tr.tem-qtd td:not(.item-group-cell)', 'background', '', 'c'],
     ['tabIconeFoto', 'Item — ícone', '#E09F41', 'cardapio', 'solida', 'Tabela de itens', 'Foto / (i) (38)', '.foto-hint', 'color', '', 'c'],
     ['corTituloItens', 'Item — nome', '#1D2814', 'cardapio', 'solida', 'Tabela de itens', 'Nome dos itens (39)', 'td.col-item, td.col-item .item-nome-texto', 'color', '', 'c'],
+    ['tabDescricaoItem', 'Item — descrição', '#46493A', 'cardapio', 'solida', 'Tabela de itens', 'Texto abaixo da foto/nome', '.item-descricao-lista, .item-descricao-lista *', 'color', '', 'c'],
     ['tabTamanho', 'Item — tamanho', '#1D2814', 'cardapio', 'solida', 'Tabela de itens', 'P, M, G…', '.table-card td.col-sec', 'color', '', 'c'],
     ['corDescricoes', 'Item — peso', '#46493A', 'cardapio', 'solida', 'Tabela de itens', '(1.5 kg)', '.descricao, .peso-mobile', 'color', '', 'c'],
     ['tabPreco', 'Item — preço', '#1D2814', 'cardapio', 'solida', 'Tabela de itens', 'R$ 100,00', '.table-card td.col-unid, .table-card td.col-unid span', 'color', '', 'c'],
     ['tabBotaoMenos', 'Botão "−"', '#E09F41', 'cardapio', 'solida', 'Quantidade', 'Diminuir (40)', '.quantidade-input-group .qtd-btn-table:first-child', 'color', '', 'c'],
     ['tabBotaoMais', 'Botão "+"', '#E09F41', 'cardapio', 'solida', 'Quantidade', 'Aumentar (41)', '.quantidade-input-group .qtd-btn-table:last-child', 'color', '', 'c'],
-    ['tabCampoQtd', 'Campo — fundo', '#FFFFFF', 'cardapio', 'fundo', 'Quantidade', 'Caixinha do número (42)', '.table-card input[type="number"]', 'background', '', 'c'],
+    ['tabCampoQtd', 'Botão de quantidade — fundo', '#FFFFFF', 'cardapio', 'fundo', 'Quantidade', 'Caixa com − 0 + (42)', '.table-card .quantidade-input-group', 'background', '', 'c'],
+    ['tabCampoQtdBorda', 'Botão de quantidade — contorno', '#DADBD5', 'cardapio', 'solida', 'Quantidade', 'Itens sem quantidade', '.table-card .quantidade-input-group', 'border-color', '', 'c'],
+    ['tabCampoQtdEscolhido', 'Botão de quantidade — contorno escolhido', '#E09F41', 'cardapio', 'solida', 'Quantidade', 'Itens com quantidade', '.table-card tr.tem-qtd .quantidade-input-group', 'border-color', '', 'c'],
     ['tabCampoQtdTexto', 'Campo — número', '#1D2814', 'cardapio', 'solida', 'Quantidade', 'Número escolhido (43)', '.table-card input[type="number"]', 'color', '', 'c'],
     ['obsFundo', 'Comunicado — fundo', '#F8E7C9', 'cardapio', 'fundo', 'Comunicado da categoria', 'Balão abaixo da tabela (47)', '.info-box', 'background', '', 'c'],
     ['obsTexto', 'Comunicado — texto', '#1D2814', 'cardapio', 'solida', 'Comunicado da categoria', 'Texto do balão (48)', '.info-box, .info-box-content', 'color', '', 'c'],
     ['itemPopupFundo', 'Janela da foto — fundo', '#FFF5EB', 'cardapio', 'fundo', 'Janela da foto do item', 'Abre no ícone do item (49)', '#popup-item-imagem .modal-content', 'background', 'itemfoto', 'c'],
     ['itemPopupTitulo', 'Janela da foto — título', '#1D2814', 'cardapio', 'solida', 'Janela da foto do item', 'Nome do item (50)', '#item-nome-display', 'color', 'itemfoto', 'c'],
     ['itemPopupDescricao', 'Janela da foto — descrição', '#2C2C2C', 'cardapio', 'solida', 'Janela da foto do item', 'Descrição do item (51)', '#item-descricao-display', 'color', 'itemfoto', 'c'],
+    ['itemPopupFechar', 'Janela da foto — botão ×', '#999999', 'cardapio', 'solida', 'Janela da foto do item', 'Fechar a janela', '#popup-item-imagem .close-btn-icon', 'color', 'itemfoto', 'c'],
+    ['itemPopupSetasFundo', 'Setas das fotos — fundo', '#3E4637', 'cardapio', 'fundo', 'Janela da foto do item', 'Quando o item tem mais de uma foto', '#popup-item-imagem .item-carousel-btn', 'background', 'itemfoto', 'c'],
+    ['itemPopupSetasIcone', 'Setas das fotos — seta', '#FFFFFF', 'cardapio', 'solida', 'Janela da foto do item', '‹ e ›', '#popup-item-imagem .item-carousel-btn', 'color', 'itemfoto', 'c'],
+    ['avisoFundo', 'Comunicado — fundo', '#FFF5EB', 'cardapio', 'fundo', 'Comunicado ao abrir', 'Janela que abre com o cardápio', '#popup-aviso .modal-content', 'background', 'aviso', 'c'],
+    ['avisoBorda', 'Comunicado — contorno', '#E09F41', 'cardapio', 'solida', 'Comunicado ao abrir', 'Borda da janela', '#popup-aviso .modal-content', 'border-color', 'aviso', 'c'],
+    ['avisoTitulo', 'Comunicado — título', '#E09F41', 'cardapio', 'solida', 'Comunicado ao abrir', 'Título do comunicado', '#aviso-titulo', 'color', 'aviso', 'c'],
+    ['avisoTexto', 'Comunicado — texto', '#1D2814', 'cardapio', 'solida', 'Comunicado ao abrir', 'Texto do comunicado', '#aviso-texto, #aviso-texto *', 'color', 'aviso', 'c'],
+    ['avisoFechar', 'Comunicado — botão ×', '#999999', 'cardapio', 'solida', 'Comunicado ao abrir', 'Fechar a janela', '#popup-aviso .close-btn-icon', 'color', 'aviso', 'c'],
     ['corResumoPedido', 'Carrinho — fundo', '#1D2814', 'cardapio', 'fundo', 'Botão do carrinho', 'Barra do carrinho (52)', '#fixed-summary', 'background', '', 'c'],
     ['resumoBarraCarrinho', 'Carrinho — ícone', '#FFFFFF', 'cardapio', 'solida', 'Botão do carrinho', 'Ícone do carrinho (53)', '#fixed-summary #summary-button, #fixed-summary #summary-button i', 'color', '', 'c'],
-    ['resumoBarraTexto', 'Carrinho — valor e itens', '#FFFFFF', 'cardapio', 'solida', 'Botão do carrinho', 'Total e itens (54)', '#fixed-summary #summary-text, #fixed-summary #summary-text span', 'color', '', 'c'],
-    ['rodapeTextoCardapio', 'Rodapé — texto', '#000000', 'cardapio', 'solida', 'Rodapé', 'Mensagem do rodapé (30)', 'footer .copy, footer .desktop-signature span', 'color', '', 'c'],
+    ['resumoBarraTexto', 'Carrinho — texto e total', '#FFFFFF', 'cardapio', 'solida', 'Botão do carrinho', '"Ver pedido" e valor (54)', '#fixed-summary #summary-text, #fixed-summary #summary-text span, #fixed-summary #summary-total', 'color', '', 'c'],
+    ['resumoBarraCirculo', 'Carrinho — círculo do ícone', '#3A4434', 'cardapio', 'fundo', 'Botão do carrinho', 'Atrás da sacola', '#fixed-summary #summary-button', 'background', '', 'c'],
+    ['resumoBarraSelo', 'Carrinho — bolinha do número', '#E09F41', 'cardapio', 'fundo', 'Botão do carrinho', 'Quantidade de itens', '#summary-badge', 'background', '', 'c'],
+    ['resumoBarraSeloTexto', 'Carrinho — número', '#FFFFFF', 'cardapio', 'solida', 'Botão do carrinho', 'Quantidade de itens', '#summary-badge', 'color', '', 'c'],
     // ---- Menu lateral do cardápio (separado da página inicial) ----
     ['corMenuLateralC', 'Menu — fundo', '#FFF5EB', 'menuc', 'fundo', 'Menu lateral', 'Fundo do menu', '.side-menu', 'background', 'menu', 'c'],
     ['menuFecharC', 'Menu — botão ×', '#999999', 'menuc', 'solida', 'Menu lateral', 'Fechar o menu', '.close-menu-btn', 'color', 'menu', 'c'],
@@ -12911,7 +13135,8 @@ const ELEMENTOS_TEMA = [
     ['resumoItem', 'Item — dados', '#1D2814', 'resumo', 'solida', 'Itens', 'Nome, tamanho e valor (59)', '#popup-resumo .resumo-item-name, #popup-resumo .resumo-item-name small', 'color', 'resumo', 'c'],
     ['resumoBotaoMenos', 'Botão "−"', '#E09F41', 'resumo', 'solida', 'Itens', 'Diminuir (60)', '#popup-resumo .resumo-qtd-btn:first-child', 'color', 'resumo', 'c'],
     ['resumoBotaoMais', 'Botão "+"', '#E09F41', 'resumo', 'solida', 'Itens', 'Aumentar (61)', '#popup-resumo .resumo-qtd-btn:last-child', 'color', 'resumo', 'c'],
-    ['resumoCampoQtd', 'Quantidade — fundo', '#FFFFFF', 'resumo', 'fundo', 'Itens', 'Caixinha do número (62)', '#popup-resumo .resumo-item-line input', 'background', 'resumo', 'c'],
+    ['resumoCampoQtd', 'Quantidade — fundo', '#FFFFFF', 'resumo', 'fundo', 'Itens', 'Caixa com − 0 + (62)', '#popup-resumo .resumo-item-input-group', 'background', 'resumo', 'c'],
+    ['resumoCampoQtdBorda', 'Quantidade — contorno', '#DADBD5', 'resumo', 'solida', 'Itens', 'Contorno da caixa', '#popup-resumo .resumo-item-input-group', 'border-color', 'resumo', 'c'],
     ['resumoNumeroQtd', 'Quantidade — número', '#1D2814', 'resumo', 'solida', 'Itens', 'Número escolhido (63)', '#popup-resumo .resumo-item-line input', 'color', 'resumo', 'c'],
     ['resumoLixeira', 'Lixeira', '#E60000', 'resumo', 'solida', 'Itens', 'Tirar o item (64)', '#popup-resumo .btn-excluir, #popup-resumo .btn-excluir i', 'color', 'resumo', 'c'],
     ['resumoLinhaItens', 'Tracejado entre os itens', '#D2D4D0', 'resumo', 'solida', 'Itens', 'Divisória dos itens (66)', '#popup-resumo .resumo-item-line', 'border-bottom-color', 'resumo', 'c'],
@@ -12933,6 +13158,7 @@ const ELEMENTOS_TEMA = [
     ['infoRotuloNome', 'Rótulo "Nome"', '#1D2814', 'info', 'solida', 'Títulos dos campos', '(79)', '#popup-pedido label[for="nome"]', 'color', 'info', 'c'],
     ['infoRotuloTelefone', 'Rótulo "Número"', '#1D2814', 'info', 'solida', 'Títulos dos campos', '(79)', '#popup-pedido label[for="telefone"]', 'color', 'info', 'c'],
     ['infoRotuloData', 'Rótulo "Data"', '#1D2814', 'info', 'solida', 'Títulos dos campos', '(79)', '#popup-pedido label[for="data"]', 'color', 'info', 'c'],
+    ['infoRotuloHorario', 'Rótulo "Horário"', '#1D2814', 'info', 'solida', 'Títulos dos campos', '(79)', '#popup-pedido label[for="horario"]', 'color', 'info', 'c'],
     ['infoRotuloPagamento', 'Rótulo "Pagamento"', '#1D2814', 'info', 'solida', 'Títulos dos campos', '(79)', '#popup-pedido label[for="pagamento"]', 'color', 'info', 'c'],
     ['infoRotuloObs', 'Rótulo "Observações"', '#1D2814', 'info', 'solida', 'Títulos dos campos', '(79)', '#popup-pedido label[for="observacoes"]', 'color', 'info', 'c'],
     ['infoCampos', 'Campos — fundo', '#FFFFFF', 'info', 'fundo', 'Campos', 'Onde o cliente digita (80)', '#popup-pedido input, #popup-pedido select, #popup-pedido textarea', 'background', 'info', 'c'],
@@ -12979,12 +13205,11 @@ const CAMPOS_IMG_TEMA = [
     ['imgTopo', 'Topo — faixa (imagem)', 'Cabeçalho da página inicial (3)', 'inicio', 1376, 196, 'Topo', 'header', '', 'topo.png'],
     ['logoPrincipal', 'Logo central — imagem', 'Logo grande da página inicial (5)', 'inicio', 800, 471, 'Logo', '.hero-logo-big', '', 'favu.png'],
     ['imgRodape', 'Rodapé — faixa (imagem)', 'Rodapé da página inicial (10)', 'inicio', 1376, 196, 'Rodapé', 'footer', '', 'roda.png'],
-    ['logoRodape', 'Rodapé — logo', 'Rodapé no celular', 'inicio', 800, 471, 'Rodapé', '.footer-logo', '', 'logoroda.png'],
     ['logoMenu', 'Menu — logo', 'Logo do menu (12) · em branco = logo central', 'menu', 800, 471, 'Menu lateral', '.menu-logo-img', 'menu', 'favu.png'],
     ['imgQuemSomos', 'Janela — imagem', 'Imagem no topo da janela (19)', 'quemsomos', 600, 600, 'Janela Quem somos', '#aboutModal .modal-img', 'quemsomos', 'BS.png'],
-    ['imgTopoCardapio', 'Topo — faixa (imagem)', 'Cabeçalho do cardápio (27)', 'cardapio', 1376, 196, 'Topo', 'header', '', 'topo.png'],
-    ['imgRodapeCardapio', 'Rodapé — faixa (imagem)', 'Rodapé do cardápio (29)', 'cardapio', 1376, 196, 'Rodapé', 'footer', '', 'roda.png'],
-    ['logoMenuCardapio', 'Menu — logo', 'Logo do menu do cardápio', 'menuc', 800, 471, 'Menu lateral', '.menu-logo-img', 'menu', 'favu.png']
+    ['imgTopoCardapio', 'Topo — faixa (imagem)', 'Cabeçalho do cardápio · em branco = faixa padrão (não copia a da página inicial)', 'cardapio', 1376, 196, 'Topo', 'header', '', 'topo.png'],
+    ['imgRodapeCardapio', 'Rodapé — faixa (imagem)', 'Rodapé do cardápio · em branco = faixa padrão (não copia a da página inicial)', 'cardapio', 1376, 196, 'Rodapé', 'footer', '', 'roda.png'],
+    ['logoMenuCardapio', 'Menu — logo', 'Logo do menu do cardápio · em branco = logo padrão', 'menuc', 800, 471, 'Menu lateral', '.menu-logo-img', 'menu', 'favu.png']
 ];
 const CHAVES_IMG_TEMA = CAMPOS_IMG_TEMA.map(c => c[0]);
 const ROTULO_IMG_TEMA = Object.fromEntries(CAMPOS_IMG_TEMA.map(c => [c[0], [c[1], `${c[2]} · ideal ${c[4]} × ${c[5]} px${/logo|imgQuemSomos/i.test(c[0]) ? ', PNG transparente' : ''}`]]));
@@ -13249,7 +13474,7 @@ window.excluirTema = function(id) {
 // ---------- Valores do editor por cardápio (2026-10-15) ----------
 // No editor do cardápio, com "Natal" escolhido, as cores/imagens das áreas do cardápio
 // ficam em ed.porCardapio.natal; o que não mudar segue o cardápio padrão do mesmo tema.
-function escopoEd() { const ed = window.__temaEdicao; return ed && ed.pagina === 'cardapio' && ed.escopo && ed.escopo !== 'padrao' ? ed.escopo : null; }
+function escopoEd() { const ed = window.__temaEdicao; return ed && ed.escopo && ed.escopo !== 'padrao' ? ed.escopo : null; }
 function areaDoCampo(k) { const e = ELEMENTOS_TEMA.find(x => x[0] === k); if (e) return e[3]; const im = CAMPOS_IMG_TEMA.find(x => x[0] === k); return im ? im[3] : ''; }
 function campoPorCardapio(k) { return AREAS_POR_CARDAPIO.includes(areaDoCampo(k)); }
 function guardaEscopo(id = escopoEd()) { const ed = window.__temaEdicao; ed.porCardapio = ed.porCardapio || {}; ed.porCardapio[id] = ed.porCardapio[id] || { cores: {}, imgs: {}, arquivos: {} }; ['cores', 'imgs', 'arquivos'].forEach(x => { ed.porCardapio[id][x] = ed.porCardapio[id][x] || {}; }); return ed.porCardapio[id]; }
@@ -13348,8 +13573,12 @@ window.abrirEditorTema = function(id = '') {
         document.body.appendChild(modal);
     }
     devolverCarrosselAoLayout();
+    // 2026-12-02: um editor só para o site todo (página inicial e cardápio juntos).
     const pagina = window.__paginaLayout === 'cardapio' ? 'cardapio' : 'inicio';
     const ed = window.__temaEdicao = { id: id || '', imgs: {}, arquivos: {}, cores: {}, pagina, bloco: BLOCOS_TEMA[pagina][0].id, escopo: 'padrao', porCardapio: {} };
+    const blocosTodos = [...BLOCOS_TEMA.inicio.filter(b => !b.agenda).map(b => ({ ...b, pg: 'inicio' })), ...BLOCOS_TEMA.cardapio.filter(b => !b.agenda).map(b => ({ ...b, pg: 'cardapio' })), { id: 'agenda', nome: 'Agendamento', agenda: true, pg: '' }];
+    const rotuloBloco = b => b.id === 'menu' ? (b.pg === 'inicio' ? 'Menu lateral (início)' : 'Menu lateral (cardápio)') : b.nome;
+    const botaoBloco = b => `<button type="button" class="prod-tab-btn" data-bloco-btn="${b.agenda ? 'agenda' : `${b.pg}:${b.id}`}" onclick="window.trocarBlocoTema('${b.id}', '${b.pg}')">${rotuloBloco(b)}</button>`;
     Object.entries(t.porCardapio || {}).forEach(([k, st]) => { ed.porCardapio[k] = { cores: { ...(st.cores || {}) }, imgs: { ...(st.imgs || {}) }, arquivos: {}, conteudoSalvo: st.conteudo || null }; });
     CHAVES_IMG_TEMA.forEach(k => { ed.imgs[k] = t[k] || ''; });
     CHAVES_COR_TEMA.forEach(k => { ed.cores[k] = t[k] || basePadraoCampo(ed.id, k); });
@@ -13385,14 +13614,18 @@ window.abrirEditorTema = function(id = '') {
     };
     modal.innerHTML = `
         <div class="modal-content tema-editor-content">
-            <div class="modal-header"><h3>${id ? 'Editar tema' : 'Novo tema'} · ${pagina === 'cardapio' ? 'Cardápio' : 'Página inicial'}</h3><button class="close-modal" onclick="window.closeModal('modal-editor-tema')">&times;</button></div>
+            <div class="modal-header"><h3>${id ? 'Editar tema' : 'Novo tema'}</h3><button class="close-modal" onclick="window.closeModal('modal-editor-tema')">&times;</button></div>
             <div class="modal-body tema-editor-corpo">
                 <div class="tema-editor-campos">
                     <div style="margin-bottom:12px;"><label>Nome do tema</label><input type="text" id="tema-nome" value="${escapeHtmlPedido(t.nome || '')}" placeholder="Ex.: Natal 2026" ${id === 'padrao' ? 'readonly' : ''}></div>
-                    ${pagina === 'cardapio' && (window.__cardapios || []).length > 1 ? `<div class="tema-escopo"><label>Editando o cardápio</label><select id="tema-escopo-sel" onchange="window.trocarEscopoTema(this.value)">${window.__cardapios.map(c => `<option value="${c.id}">${escapeHtmlPedido(c.nome)}</option>`).join('')}</select><small>O que você mudar aqui vale só para este cardápio. O que não mudar segue o cardápio padrão.</small></div>` : ''}
-                    <div class="prod-tabs tema-areas" data-blocos-de="${pagina}">${BLOCOS_TEMA[pagina].map(b => `<button type="button" class="prod-tab-btn" data-bloco-btn="${pagina}:${b.id}" onclick="window.trocarBlocoTema('${b.id}')">${b.nome}</button>`).join('')}</div>
+                    ${(window.__cardapios || []).length > 1 ? `<div class="tema-escopo" id="tema-escopo-caixa" style="display:none;"><label>Editando o cardápio</label><select id="tema-escopo-sel" onchange="window.trocarEscopoTema(this.value)">${window.__cardapios.map(c => `<option value="${c.id}">${escapeHtmlPedido(c.nome)}</option>`).join('')}</select><small>O que você mudar aqui vale só para este cardápio. O que não mudar segue o cardápio padrão.</small></div>` : ''}
+                    <div class="tema-areas-grupos">
+                        <div class="tema-areas-grupo"><span class="tema-areas-rotulo">Página inicial</span><div class="prod-tabs tema-areas">${blocosTodos.filter(b => b.pg === 'inicio').map(botaoBloco).join('')}</div></div>
+                        <div class="tema-areas-grupo"><span class="tema-areas-rotulo">Cardápio</span><div class="prod-tabs tema-areas">${blocosTodos.filter(b => b.pg === 'cardapio').map(botaoBloco).join('')}</div></div>
+                        <div class="tema-areas-grupo"><span class="tema-areas-rotulo">Tema</span><div class="prod-tabs tema-areas">${blocosTodos.filter(b => b.agenda).map(botaoBloco).join('')}</div></div>
+                    </div>
                     <small class="tema-campo-ajuda tema-secao-ajuda">Cores com "padrão" seguem o tema Padrão. Clique em qualquer item para ver onde ele fica na prévia.</small>
-                    <div id="tema-blocos">${BLOCOS_TEMA[pagina].map(b => painelBloco(pagina, b)).join('')}</div>
+                    <div id="tema-blocos">${blocosTodos.map(b => painelBloco(b.pg, b)).join('')}</div>
                     <div class="tema-editor-acoes">
                         <button type="button" class="btn btn-secondary" onclick="window.closeModal('modal-editor-tema')">Cancelar</button>
                         <button type="button" class="btn btn-primary" id="btn-salvar-tema" onclick="window.salvarTema()">Salvar tema</button>
@@ -13411,7 +13644,7 @@ window.abrirEditorTema = function(id = '') {
         </div>`;
     window.openModal('modal-editor-tema');
     CHAVES_IMG_TEMA.forEach(mostrarPreviaImgTema);
-    ed.__renderBlocos = () => BLOCOS_TEMA[pagina].map(b => painelBloco(pagina, b)).join('');
+    ed.__renderBlocos = () => blocosTodos.map(b => painelBloco(b.pg, b)).join('');
     renderEditorSite('inicio');
     renderEditorSite('cardapio');
     // Retrato do conteúdo como abriu (mesmo formato do editor), para saber se mudou.
@@ -13422,7 +13655,7 @@ window.abrirEditorTema = function(id = '') {
     const holder = document.getElementById('bloco-carrossel-holder');
     const car = document.getElementById('secao-carrossel');
     if (holder && car) holder.appendChild(car);
-    window.trocarPaginaTema(pagina);
+    window.trocarBlocoTema(BLOCOS_TEMA[pagina][0].id, pagina);
     window.trocarAparelhoAoVivo(window.innerWidth <= 1000 ? 'celular' : 'computador');
 };
 // Prévia como celular (390 px) ou como computador (1280 px, reduzido para caber).
@@ -13454,18 +13687,18 @@ function devolverCarrosselAoLayout() {
     window.closeModal = function(id, ...a) { if (id === 'modal-editor-tema') devolverCarrosselAoLayout(); return fechar.call(this, id, ...a); };
 })();
 window.trocarPaginaTema = function(pg) {
-    const ed = window.__temaEdicao; if (!ed) return;
-    ed.pagina = pg;
-    document.querySelectorAll('#modal-editor-tema [data-pagina-tema]').forEach(b => b.classList.toggle('active', b.dataset.paginaTema === pg));
-    document.querySelectorAll('#modal-editor-tema [data-blocos-de]').forEach(d => { d.style.display = d.dataset.blocosDe === pg ? '' : 'none'; });
-    window.trocarBlocoTema(BLOCOS_TEMA[pg][0].id);
+    window.trocarBlocoTema(BLOCOS_TEMA[pg][0].id, pg);
 };
-window.trocarBlocoTema = function(bloco) {
+window.trocarBlocoTema = function(bloco, pg) {
     const ed = window.__temaEdicao; if (!ed) return;
+    if (pg === 'inicio' || pg === 'cardapio') ed.pagina = pg;
     ed.bloco = bloco;
     const chave = bloco === 'agenda' ? 'agenda' : `${ed.pagina}:${bloco}`;
-    document.querySelectorAll('#modal-editor-tema [data-bloco-btn]').forEach(b => b.classList.toggle('active', b.dataset.blocoBtn === `${ed.pagina}:${bloco}`));
+    document.querySelectorAll('#modal-editor-tema [data-bloco-btn]').forEach(b => b.classList.toggle('active', b.dataset.blocoBtn === chave));
     document.querySelectorAll('#modal-editor-tema [data-bloco]').forEach(p => { p.style.display = p.dataset.bloco === chave ? '' : 'none'; });
+    // A escolha do cardápio (padrão, Natal…) só aparece nas partes do cardápio.
+    const caixaEscopo = document.getElementById('tema-escopo-caixa');
+    if (caixaEscopo) caixaEscopo.style.display = ed.pagina === 'cardapio' && bloco !== 'agenda' ? '' : 'none';
     const def = BLOCOS_TEMA[ed.pagina].find(b => b.id === bloco) || {};
     window.trocarPaginaAoVivo(ed.pagina === 'cardapio' ? 'cardapio.html' : 'index.html', () => {
         try { iframeAoVivo().contentWindow.postMessage({ tipo: 'favu-destacar', seletor: '', abrir: def.abrir || '' }, location.origin); } catch (e) {}
@@ -13513,6 +13746,25 @@ let __timerConteudoVivo = null;
 function avisarConteudoAoVivo() { clearTimeout(__timerConteudoVivo); __timerConteudoVivo = setTimeout(() => window.enviarTemaAoVivo?.(), 350); }
 document.addEventListener('input', e => { if (e.target.closest?.('#modal-editor-tema .tema-conteudo-pagina')) avisarConteudoAoVivo(); });
 document.addEventListener('change', e => { if (e.target.closest?.('#modal-editor-tema .tema-conteudo-pagina')) avisarConteudoAoVivo(); });
+// 2026-11-25: incluir, ocultar, liberar, mover ou apagar botões também atualiza a prévia na hora
+// (antes só textos digitados e listas de seleção atualizavam).
+(function() {
+    let observador = null;
+    const ligar = () => {
+        const modal = document.getElementById('modal-editor-tema');
+        if (!modal || observador) return;
+        observador = new MutationObserver(lista => {
+            if (lista.some(m => m.target.closest?.('.tema-conteudo-pagina') || [...m.addedNodes].some(n => n.nodeType === 1 && (n.matches?.('.tema-conteudo-pagina') || n.closest?.('.tema-conteudo-pagina'))))) avisarConteudoAoVivo();
+        });
+        observador.observe(modal, { childList: true, subtree: true, attributes: true, attributeFilter: ['class', 'checked', 'data-oculto', 'data-ativo'] });
+    };
+    document.addEventListener('click', e => {
+        if (e.target.closest?.('#modal-editor-tema .tema-conteudo-pagina')) { ligar(); setTimeout(avisarConteudoAoVivo, 50); }
+    }, true);
+    document.addEventListener('DOMContentLoaded', ligar);
+    setTimeout(ligar, 1500);
+})();
+
 window.destacarElementoTema = function(campo) {
     const e = ELEMENTOS_TEMA.find(x => x[0] === campo), im = CAMPOS_IMG_TEMA.find(x => x[0] === campo);
     const seletor = e ? (e[7] === 'body' ? '' : e[7]) : (im ? im[7] : '');
@@ -13862,6 +14114,26 @@ window.trocarPreviaTema = function(tipo, valor) {
     if (iframe) iframe.src = url;
 };
 
+
+// 2026-11-25: a janela "Prévia" mostra o site como numa tela de computador de verdade (1366 × 768),
+// reduzida para caber. Antes o site era espremido na altura da janela e o logo passava por cima dos botões.
+window.ajustarMolduraPrevia = function() {
+    const iframe = document.getElementById('previa-tema-iframe'); const m = iframe?.parentElement; const p = window.__previa;
+    if (!iframe || !m || !p) return;
+    if (p.aparelho === 'celular') { ['width', 'height', 'transform', 'transformOrigin', 'flex', 'marginLeft'].forEach(k => iframe.style[k] = ''); m.style.height = ''; m.style.display = ''; m.style.overflow = ''; return; }
+    const larg = Math.max(200, m.clientWidth - 20);
+    const alt = Math.max(220, window.innerHeight - m.getBoundingClientRect().top - 60);
+    const s = Math.min(1, larg / 1366, alt / 768);
+    Object.assign(iframe.style, { width: '1366px', height: '768px', transform: `scale(${s})`, transformOrigin: 'top left', flex: 'none', marginLeft: `${Math.max(0, (larg - 1366 * s) / 2)}px` });
+    Object.assign(m.style, { display: 'block', overflow: 'hidden', height: `${Math.round(768 * s) + 20}px` });
+};
+['abrirPreviaTema', 'trocarPreviaTema'].forEach(nome => {
+    const original = window[nome];
+    if (typeof original !== 'function' || original.__comMoldura) return;
+    window[nome] = function(...args) { const r = original.apply(this, args); setTimeout(window.ajustarMolduraPrevia, 0); return r; };
+    window[nome].__comMoldura = true;
+});
+window.addEventListener('resize', () => { if (document.getElementById('modal-previa-tema')?.style.display !== 'none') window.ajustarMolduraPrevia(); });
 setTimeout(() => { if (document.getElementById('lista-temas')) carregarTemas(); }, 1500);
 
 // =====================================================================
@@ -14453,7 +14725,8 @@ function padraoSiteCardapio() {
             { id: novoIdSite(), titulo: 'Nos siga no Instagram', icone: 'fab fa-instagram', acao: 'link', link: INSTA_FAVU, visivel: true },
             { id: novoIdSite(), titulo: 'Falar com o Favu', icone: 'fab fa-whatsapp', acao: 'whatsapp', link: WHATS_FAVU, visivel: true }
         ],
-        textos: { tituloResumo: 'RESUMO DO PEDIDO', botaoFazerPedido: 'FAZER PEDIDO', tituloCupom: 'CUPOM DE DESCONTO', phCupom: 'CÓDIGO', botaoAplicar: 'APLICAR', tituloInfo: 'INFORMAÇÕES DO PEDIDO', rotuloNome: 'Nome:', phNome: 'Nome Completo', rotuloTelefone: 'Número (WhatsApp):', phTelefone: '(DDD) 9XXXX-XXXX', rotuloData: 'Data de Entrega:', rotuloPagamento: 'Forma de pagamento:', rotuloObs: 'Observações:', phObs: 'EX: Retirar Itens, Alergias, Etc.', botaoEditar: 'EDITAR PEDIDO', botaoAdicionar: 'ADICIONAR ITENS', botaoConfirmar: 'CONFIRMAR PEDIDO', saudacaoWhatsapp: 'Olá, Favu!\nGostaria de encomendar os itens abaixo:' },
+        textos: { tituloResumo: 'RESUMO DO PEDIDO', botaoFazerPedido: 'FAZER PEDIDO', tituloCupom: 'CUPOM DE DESCONTO', phCupom: 'CÓDIGO', botaoAplicar: 'APLICAR', tituloInfo: 'INFORMAÇÕES DO PEDIDO', rotuloNome: 'Nome:', phNome: 'Nome Completo', rotuloTelefone: 'Número (WhatsApp):', phTelefone: '(DDD) 9XXXX-XXXX', rotuloData: 'Data de Entrega:', rotuloHorario: 'Horário de Entrega:', chavePix: 'favucozinha@gmail.com', rotuloPagamento: 'Forma de pagamento:', rotuloObs: 'Observações:', phObs: 'EX: Retirar Itens, Alergias, Etc.', botaoEditar: 'EDITAR PEDIDO', botaoAdicionar: 'ADICIONAR ITENS', botaoConfirmar: 'CONFIRMAR PEDIDO', saudacaoWhatsapp: 'Olá, Favu!\nGostaria de encomendar os itens abaixo:',
+            rotuloBarraCarrinho: 'Ver pedido', cabItem: 'ITEM', cabTamanho: 'Tamanho', cabTamanhoCel: 'TAM.', cabMinimo: 'Mínimo', cabMinimoCel: 'MÍN.', cabUnidade: 'Unidade', cabUnidadeCel: 'UNID.', cabQuantidade: 'Quantidade', cabQuantidadeCel: 'QTD' },
         rodape: { assinatura: 'FAVU Cozinha Afetiva', copyright: '© 2026 Todos os direitos reservados.' }, menuIcone: 'fa-solid fa-bars'
     };
 }
@@ -14486,22 +14759,23 @@ window.carregarEditorSite = carregarEditorSite;
 
 // Layout: Página inicial | Cardápio. A página escolhida define o que o editor do tema mostra.
 window.__paginaLayout = 'inicio';
+// 2026-12-02: as subabas saíram; o tema é um só para o site todo.
 window.trocarSubAbaLayout = function(sub) {
     window.__paginaLayout = sub === 'cardapio' ? 'cardapio' : 'inicio';
     document.querySelectorAll('#t-tema [data-sub-layout]').forEach(b => b.classList.toggle('active', b.dataset.subLayout === window.__paginaLayout));
     document.querySelectorAll('#t-tema [data-painel-layout]').forEach(p => { p.style.display = p.dataset.painelLayout === window.__paginaLayout ? '' : 'none'; });
     const titulo = document.getElementById('titulo-temas-layout');
-    if (titulo) titulo.textContent = window.__paginaLayout === 'cardapio' ? 'Temas do cardápio' : 'Temas da página inicial';
+    if (titulo) titulo.textContent = 'Temas';
 };
 
-const LINK_PADRAO_ACAO = { cardapio: 'cardapio.html', inicio: 'index.html' };
+const LINK_PADRAO_ACAO = { cardapio: 'pedido.html', inicio: 'index.html' };
 function linhaItemSite(site, lista, item, idx, total, opc) {
     const acaoId = item.acao || 'link';
     const acao = ACOES_SITE[acaoId] || ACOES_SITE.link;
     const base = `window.editarItemSite('${site}','${lista}',${idx}`;
     // Link visível em todas as ações (dá para trocar no futuro). "Quem somos" não usa link.
     const cardapioId = item.cardapio || 'padrao';
-    const linkCardapioAcao = cardapioId === 'padrao' ? 'cardapio.html' : `cardapio.html?menu=${cardapioId}`;
+    const linkCardapioAcao = cardapioId === 'padrao' ? 'pedido.html' : `pedido.html?menu=${cardapioId}`;
     const campoLink = acaoId === 'quem_somos'
         ? `<div class="site-campo site-campo-link"><label>Link</label><input type="text" value="Abre a janela (sem link)" disabled></div>`
         : acaoId === 'cardapio'
@@ -14562,13 +14836,7 @@ function renderEditorSite(site) {
         if (pagina) pagina.innerHTML = `
             <section class="panel-card secao-aba"><div class="secao-aba-cabecalho"><h2 class="font-display">Topo</h2></div>${seletorIconeMenu('inicio', d.menuIcone)}</section>
             ${blocoListaSite('inicio', 'botoesCapa', 'Botões da capa', 'Os cartões grandes da página inicial. Cada botão pode ter as próprias cores.', { legenda: true, icone: true })}
-            <section class="panel-card secao-aba">
-                <div class="secao-aba-cabecalho"><h2 class="font-display">Rodapé — textos</h2></div>
-                <div class="form-grid" data-destaque="footer" data-abrir="">
-                    <div><label>Assinatura (computador)</label><input type="text" id="rodape-assinatura" value="${escapeHtmlPedido(rd.assinatura || '')}"></div>
-                    <div><label>Direitos reservados</label><input type="text" id="rodape-copyright" value="${escapeHtmlPedido(rd.copyright || '')}"></div>
-                </div>
-            </section>`;
+`;
         if (menu) menu.innerHTML = `
             ${blocoListaSite('inicio', 'menuLateral', 'Links do menu', 'Links do menu ☰ da página inicial.', {})}
             ${blocoListaSite('inicio', 'redes', 'Redes sociais', 'Links que ficam no fim do menu lateral.', { icone: true })}`;
@@ -14593,19 +14861,26 @@ function renderEditorSite(site) {
         const padroes = padraoSiteCardapio().textos;
         const destino = { tituloResumo: ['#popup-resumo h2', 'resumo'], botaoFazerPedido: ['#popup-resumo .btn-fazer-pedido', 'resumo'], tituloCupom: ['#cupom-container strong', 'resumo'], phCupom: ['#cupom-input', 'resumo'], botaoAplicar: ['#apply-cupom-btn', 'resumo'],
             tituloInfo: ['#popup-pedido h2', 'info'], rotuloNome: ['#popup-pedido label[for="nome"]', 'info'], phNome: ['#nome', 'info'], rotuloTelefone: ['#popup-pedido label[for="telefone"]', 'info'], phTelefone: ['#telefone', 'info'],
-            rotuloData: ['#popup-pedido label[for="data"]', 'info'], rotuloPagamento: ['#popup-pedido label[for="pagamento"]', 'info'], rotuloObs: ['#popup-pedido label[for="observacoes"]', 'info'], phObs: ['#observacoes', 'info'],
+            rotuloData: ['#popup-pedido label[for="data"]', 'info'], rotuloHorario: ['#popup-pedido label[for="horario"]', 'info'], chavePix: ['', 'info'], rotuloBarraCarrinho: ['#summary-label', ''],
+            cabItem: ['.table-card th.col-item', ''], cabTamanho: ['.table-card th.col-sec', ''], cabTamanhoCel: ['.cab-item-mobile', ''], cabMinimo: ['.table-card th.col-sec', ''], cabMinimoCel: ['.cab-item-mobile', ''],
+            cabUnidade: ['.table-card th.col-unid', ''], cabUnidadeCel: ['.cab-item-mobile', ''], cabQuantidade: ['.table-card th.col-qtd', ''], cabQuantidadeCel: ['.cab-item-mobile', ''], rotuloPagamento: ['#popup-pedido label[for="pagamento"]', 'info'], rotuloObs: ['#popup-pedido label[for="observacoes"]', 'info'], phObs: ['#observacoes', 'info'],
             botaoEditar: ['#popup-pedido .btn-secondary[onclick*="editarPedido"]', 'info'], botaoAdicionar: ['#popup-pedido .btn-secondary[onclick*="fecharPopup"]', 'info'], botaoConfirmar: ['#popup-pedido .btn-primary-large', 'info'], saudacaoWhatsapp: ['', 'info'] };
         const campoTexto = (k, label) => `<div data-destaque='${escapeHtmlPedido(destino[k]?.[0] || '')}' data-abrir="${destino[k]?.[1] || ''}"><label>${label}</label><input type="text" id="txt-cardapio-${k}" value="${escapeHtmlPedido(t[k] != null && t[k] !== '' ? t[k] : (padroes[k] || ''))}"></div>`;
         const menu = por('cont-cardapio-menu'), resumo = por('cont-cardapio-resumo'), info = por('cont-cardapio-info'), paginaC = por('cont-cardapio-pagina');
         const rdc = d.rodape || {};
         if (paginaC) paginaC.innerHTML = `
             <section class="panel-card secao-aba">
-                <div class="secao-aba-cabecalho"><h2 class="font-display">Topo e rodapé</h2></div>
+                <div class="secao-aba-cabecalho"><h2 class="font-display">Topo</h2></div>
                 ${seletorIconeMenu('cardapio', d.menuIcone)}
-                <div class="form-grid" data-destaque="footer" data-abrir="">
-                    <div><label>Rodapé — assinatura</label><input type="text" id="rodape-c-assinatura" value="${escapeHtmlPedido(rdc.assinatura || 'FAVU Cozinha Afetiva')}"></div>
-                    <div><label>Rodapé — direitos reservados</label><input type="text" id="rodape-c-copyright" value="${escapeHtmlPedido(rdc.copyright || '© 2026 Todos os direitos reservados.')}"></div>
-                </div>
+            </section>
+            <section class="panel-card secao-aba">
+                <div class="secao-aba-cabecalho"><h2 class="font-display">Títulos das colunas dos itens</h2></div>
+                <small class="tema-campo-ajuda">No computador aparecem no topo da tabela; no celular, em cada cartão (versão curta).</small>
+                <div class="form-grid">${campoTexto('cabItem', 'Item (computador)')}${campoTexto('cabTamanho', 'Tamanho (computador)')}${campoTexto('cabTamanhoCel', 'Tamanho (celular)')}${campoTexto('cabMinimo', 'Mínimo (computador)')}${campoTexto('cabMinimoCel', 'Mínimo (celular)')}${campoTexto('cabUnidade', 'Unidade (computador)')}${campoTexto('cabUnidadeCel', 'Unidade (celular)')}${campoTexto('cabQuantidade', 'Quantidade (computador)')}${campoTexto('cabQuantidadeCel', 'Quantidade (celular)')}</div>
+            </section>
+            <section class="panel-card secao-aba">
+                <div class="secao-aba-cabecalho"><h2 class="font-display">Barra do carrinho</h2></div>
+                <div class="form-grid">${campoTexto('rotuloBarraCarrinho', 'Texto da barra (ex.: Ver pedido)')}</div>
             </section>`;
         if (menu) menu.innerHTML = `
             ${blocoListaSite('cardapio', 'menuLateral', 'Links do menu', 'Links do menu ☰ do cardápio.', {})}
@@ -14614,7 +14889,7 @@ function renderEditorSite(site) {
         if (info) info.innerHTML = `<section class="panel-card secao-aba"><div class="secao-aba-cabecalho"><h2 class="font-display">Textos</h2></div>
             <div class="form-grid">${campoTexto('tituloInfo', 'Título da janela (75)')}</div>
             <h4 class="tema-sub-rotulo">Títulos dos campos (79) e texto dentro deles (81)</h4>
-            <div class="form-grid">${campoTexto('rotuloNome', 'Título "Nome"')}${campoTexto('phNome', 'Dentro do campo "Nome"')}${campoTexto('rotuloTelefone', 'Título "Número"')}${campoTexto('phTelefone', 'Dentro do campo "Número"')}${campoTexto('rotuloData', 'Título "Data"')}${campoTexto('rotuloPagamento', 'Título "Pagamento"')}${campoTexto('rotuloObs', 'Título "Observações"')}${campoTexto('phObs', 'Dentro do campo "Observações"')}</div>
+            <div class="form-grid">${campoTexto('rotuloNome', 'Título "Nome"')}${campoTexto('phNome', 'Dentro do campo "Nome"')}${campoTexto('rotuloTelefone', 'Título "Número"')}${campoTexto('phTelefone', 'Dentro do campo "Número"')}${campoTexto('rotuloData', 'Título "Data"')}${campoTexto('rotuloHorario', 'Título "Horário"')}${campoTexto('rotuloPagamento', 'Título "Pagamento"')}${campoTexto('rotuloObs', 'Título "Observações"')}${campoTexto('phObs', 'Dentro do campo "Observações"')}</div>
             <h4 class="tema-sub-rotulo">Botões (83, 85, 87)</h4>
             <div class="form-grid">${campoTexto('botaoEditar', 'Botão "Editar pedido"')}${campoTexto('botaoAdicionar', 'Botão "Adicionar itens"')}${campoTexto('botaoConfirmar', 'Botão "Confirmar pedido"')}</div>
             <div style="margin-top:12px;" data-destaque="" data-abrir="info"><label>Saudação da mensagem do WhatsApp</label><textarea id="txt-cardapio-saudacaoWhatsapp" rows="2">${escapeHtmlPedido(t.saudacaoWhatsapp || padroes.saudacaoWhatsapp)}</textarea></div></section>`;
@@ -14638,7 +14913,7 @@ function lerCamposFixosSite(site) {
             botaoLink: document.getElementById('qs-botao-link')?.value.trim() || '',
             botaoVisivel: document.getElementById('qs-botao-visivel')?.value !== '0'
         };
-        d.rodape = { assinatura: document.getElementById('rodape-assinatura')?.value.trim() || '', copyright: document.getElementById('rodape-copyright')?.value.trim() || '' };
+        if (document.getElementById('rodape-assinatura')) d.rodape = { assinatura: document.getElementById('rodape-assinatura').value.trim(), copyright: document.getElementById('rodape-copyright')?.value.trim() || '' };
     }
     if (site === 'cardapio' && document.getElementById('txt-cardapio-tituloResumo')) {
         const t = {};
@@ -14809,7 +15084,10 @@ window.filtrarBuscaGastos = function() {
             copia.querySelectorAll('select').forEach((sel, i) => { const o = origSelects[i]; sel.replaceWith(document.createTextNode(' ' + (o && o.selectedIndex >= 0 ? o.options[o.selectedIndex].text : '') + ' ')); });
             copia.querySelectorAll('input, textarea').forEach((inp, i) => { const o = origInputs[i]; inp.replaceWith(document.createTextNode(' ' + (o ? o.value : '') + ' ')); });
             const texto = copia.textContent.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
-            tr.style.display = !termo || texto.includes(termo) ? '' : 'none';
+            // 2026-12-02: o CSS das tabelas força "display: table" nas linhas (com !important),
+            // então só esconder com style.display não funcionava. Agora esconde com prioridade.
+            if (!termo || texto.includes(termo)) tr.style.removeProperty('display');
+            else tr.style.setProperty('display', 'none', 'important');
         });
     });
 };
@@ -14938,7 +15216,7 @@ async function carregarCardapios() {
 }
 window.carregarCardapios = carregarCardapios;
 async function salvarCardapios() {
-    const lista = window.__cardapios.map((c, i) => ({ id: c.id, nome: c.nome, ativo: c.id === 'padrao' ? true : c.ativo !== false, ordem: i, marca: c.id === 'padrao' ? 0 : (c.marca || 0) }));
+    const lista = window.__cardapios.map((c, i) => ({ id: c.id, nome: c.nome, ativo: c.id === 'padrao' ? true : c.ativo !== false, ordem: i, marca: c.id === 'padrao' ? 0 : (c.marca || 0), ...(c.brinde ? { brinde: c.brinde } : {}) }));
     await setDoc(doc(db, 'config', 'cardapios'), { lista, atualizadoEm: Date.now() });
 }
 function renderSeletoresCardapio() {
@@ -15004,8 +15282,8 @@ window.baseNomeCategoria = baseNomeCategoria;
 // ---------- Gerenciar cardápios ----------
 const slugCardapio = nome => String(nome || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 40) || 'cardapio';
 function linkCardapioSite(id) {
-    const base = (window.URL_SITE_CLIENTES || 'https://favucozinha.github.io/Favu/').replace(/\/?$/, '/');
-    return id === 'padrao' ? `${base}cardapio.html` : `${base}cardapio.html?menu=${id}`;
+    const base = (window.URL_SITE_CLIENTES || 'https://favucozinha.com.br/').replace(/\/?$/, '/');
+    return id === 'padrao' ? `${base}pedido` : `${base}pedido?menu=${id}`;
 }
 window.abrirGerenciarCardapios = function() {
     let m = document.getElementById('modal-cardapios');
@@ -15019,9 +15297,10 @@ window.abrirGerenciarCardapios = function() {
                 <div class="cardapio-linha ${c.ativo === false ? 'pausado' : ''}">
                     <div class="cardapio-linha-info">
                         <input type="text" value="${escapeHtmlPedido(c.nome)}" onchange="window.renomearCardapio(${i}, this.value)">
-                        <small><i class="fas fa-link"></i> <span class="cardapio-link">cardapio.html${c.id === 'padrao' ? '' : `?menu=${c.id}`}</span> · ${contarCats(c.id)} categoria(s)${c.id === 'padrao' ? ' · padrão' : ''}</small>
+                        <small><i class="fas fa-link"></i> <span class="cardapio-link">pedido${c.id === 'padrao' ? '' : `?menu=${c.id}`}</span> · ${contarCats(c.id)} categoria(s)${c.id === 'padrao' ? ' · padrão' : ''}</small>
                     </div>
                     <div class="cardapio-linha-acoes">
+                        <button type="button" class="btn-action ${c.brinde && c.brinde.ativo ? 'brinde-ativo' : ''}" title="Brinde / campanha${c.brinde && c.brinde.ativo ? ` (a partir de R$ ${formatarNumeroMoedaPedido(c.brinde.minimo)})` : ''}" onclick="window.abrirCampanhaBrinde(${i})"><i class="fas fa-gift"></i></button>
                         <button type="button" class="btn-action" title="Copiar o link" onclick="window.copiarLinkCardapio('${c.id}')"><i class="fas fa-copy"></i></button>
                         ${c.id === 'padrao' ? '' : `<button type="button" class="btn-action toggle" title="${c.ativo === false ? 'Pausado — ativar' : 'Ativo — pausar'}" onclick="window.alternarCardapio(${i})"><i class="fas fa-${c.ativo === false ? 'pause' : 'check'}"></i></button>
                         <button type="button" class="btn-action del" title="Excluir" onclick="window.excluirCardapio(${i})"><i class="fas fa-trash"></i></button>`}
@@ -15280,7 +15559,7 @@ window.renderizarExcecoesAgendaLista = function() {
 // ---------- Editor do cardápio: trocar o cardápio que está sendo editado ----------
 function guardarConteudoDoEscopo() {
     const ed = window.__temaEdicao;
-    if (!ed || ed.pagina !== 'cardapio' || !window.__siteEd?.cardapio) return;
+    if (!ed || !window.__siteEd?.cardapio) return;
     lerCamposFixosSite('cardapio');
     if (!ed.escopo || ed.escopo === 'padrao') ed.conteudoPadraoCardapio = window.__siteEd.cardapio;
     else {
@@ -15479,3 +15758,639 @@ if (formEditExcecaoAgenda) formEditExcecaoAgenda.onsubmit = async function(e) {
     } catch (er) { console.error(er); window.showToast('Erro ao salvar data específica.', true); }
     window.mostrarLoading(false);
 };
+
+
+// =====================================================================
+// ESTOQUE DE PRODUÇÃO (2026-12-07)
+// Itens do estoque = itens dos cardápios (um item do estoque pode valer para o mesmo
+// produto em vários cardápios). Cada item é contado POR UNIDADE ou PELO PESO
+// (lançado em gramas e dividido pelo peso de uma unidade).
+//   estoque_itens/{id}        { nome, tipo: 'unidade'|'peso', pesoUnidade, produtos: [ids],
+//                               nomesProdutos: [nomes], inicio: 'AAAA-MM-DD', criadoEm }
+//   estoque_lancamentos/{id}  { itemId, qtd (gramas ou unidades, com sinal), tipo: 'producao'|'ajuste',
+//                               data: 'AAAA-MM-DD', obs, criadoEm }
+// Os pedidos NÃO gravam nada no estoque: tudo é calculado a partir deles.
+//   - pedido cancelado/excluído: não conta;
+//   - pedido entregue: as unidades saíram do estoque;
+//   - qualquer outro (orçado, recebido, confirmado, retirada): unidades reservadas.
+// Só contam pedidos com entrega a partir do dia em que o item entrou no estoque.
+// Quando falta, quem fica com o "−" são os pedidos de entrega mais tarde.
+// Nunca bloqueia nada no site dos clientes: é só um aviso para o painel.
+// =====================================================================
+window.__estItens = [];
+window.__estLanc = [];
+window.__estCalc = null;
+window.__estErro = '';
+const EST_ITENS = 'estoque_itens', EST_LANC = 'estoque_lancamentos';
+const normEst = s => String(s || '').replace(/​/g, '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/\s+/g, ' ').trim();
+const escEst = s => escapeHtmlPedido(String(s ?? ''));
+function hojeISOEst() { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; }
+function isoParaBREst(iso) { const [a, m, d] = String(iso || '').split('-'); return d ? `${d}/${m}/${a}` : ''; }
+function fmtEst(n) { return Number(n || 0).toLocaleString('pt-BR', { maximumFractionDigits: 3 }); }
+function nomeProdutoEst(p) { const base = String(p?.nome || '').replace(/​/g, '').trim(); return p?.tamanho ? `${base} - ${p.tamanho}` : base; }
+function cardapioDoProdutoEst(p) { const c = globalCategories.find(x => x.nome === p.categoria); return c ? cardapioDaCategoriaAdmin(c) : 'padrao'; }
+function nomeCardapioEst(id) { return ((window.__cardapios || []).find(c => c.id === id) || {}).nome || 'Cardápio padrão'; }
+function plural(n, um, varios) { return `${fmtEst(n)} ${Math.abs(n) === 1 ? um : varios}`; }
+
+function mapaProdutosEst() {
+    const porId = {}, porNome = {};
+    window.__estItens.forEach(it => {
+        (it.produtos || []).forEach(pid => {
+            porId[pid] = it.id;
+            const pr = allProducts.find(x => x.id === pid);
+            if (pr && !porNome[normEst(nomeProdutoEst(pr))]) porNome[normEst(nomeProdutoEst(pr))] = it.id;
+        });
+        (it.nomesProdutos || []).forEach(n => { if (!porNome[normEst(n)]) porNome[normEst(n)] = it.id; });
+    });
+    return { porId, porNome };
+}
+function itemEstDaLinha(linha, mapa) {
+    return mapa.porId[linha.produtoId] || mapa.porNome[normEst(linha.nome)] || (linha.tamanho ? mapa.porNome[normEst(`${linha.nome} - ${linha.tamanho}`)] : '') || '';
+}
+function linhasDoPedidoEst(p) {
+    let itens = getItensCongeladosPedido(p);
+    if (!itens) { try { itens = parseResumoEditPedido(p.Resumo_dos_Itens || ''); } catch (e) { itens = []; } }
+    return (itens || []).map(i => ({ produtoId: i.produtoId || '', nome: i.nome || '', tamanho: i.tamanho || '', qtd: parseInt(i.qtd) || 0 })).filter(i => i.qtd > 0);
+}
+function baseItemEst(it) { return window.__estLanc.filter(l => l.itemId === it.id).reduce((a, l) => a + (Number(l.qtd) || 0), 0); }
+function unidadesDaBaseEst(it, base) { return it.tipo === 'peso' ? Math.floor((base + 1e-9) / (Number(it.pesoUnidade) || 1)) : Math.round(base); }
+
+// Calcula estoque, reservas e o que falta em cada pedido. "extra" substitui ou acrescenta
+// um pedido (edição em andamento, orçamento sendo montado).
+function calcularEstoque(extra) {
+    const res = { porItem: {}, porPedido: {} };
+    const itens = window.__estItens;
+    if (!itens.length) return res;
+    const mapa = mapaProdutosEst();
+    itens.forEach(it => {
+        const base = baseItemEst(it);
+        res.porItem[it.id] = { base, bruto: unidadesDaBaseEst(it, base), entregues: 0, reservado: 0, pedidos: [], fisico: 0, disponivel: 0 };
+    });
+    let pedidos = (window.todosPedidos || []).filter(p => !isPedidoExcluidoPainel(p));
+    if (extra) { pedidos = pedidos.filter(p => p.ID_do_Pedido !== extra.ID_do_Pedido); pedidos.push(extra); }
+    const ativos = [];
+    pedidos.forEach(p => {
+        const st = normalizarStatusPedidoFluxo(p.Status_do_Pedido);
+        if (st === 'Cancelado') return;
+        const data = parseDataBR(p.Data_Entrega);
+        const linhas = {}; const todas = linhasDoPedidoEst(p);
+        todas.forEach(l => {
+            const id = itemEstDaLinha(l, mapa); if (!id || !res.porItem[id]) return;
+            const it = itens.find(x => x.id === id);
+            const ini = it.inicio ? parseDataBR(isoParaBREst(it.inicio)) : null;
+            if (!data || (ini && data < ini)) return;
+            linhas[id] = (linhas[id] || 0) + l.qtd;
+        });
+        if (!Object.keys(linhas).length) return;
+        if (st === 'Entregue') {
+            Object.entries(linhas).forEach(([id, q]) => { res.porItem[id].entregues += q; res.porItem[id].pedidos.push({ p, qtd: q, entregue: true }); });
+            return;
+        }
+        ativos.push({ p, linhas, nLinhas: todas.length, data: data ? data.getTime() : 0, hora: parseHorario(p.Horario_Entrega) });
+    });
+    Object.values(res.porItem).forEach(r => { r.fisico = r.bruto - r.entregues; });
+    ativos.sort((a, b) => (a.data - b.data) || (a.hora - b.hora) || String(a.p.ID_do_Pedido).localeCompare(String(b.p.ID_do_Pedido)));
+    const sobra = {}; Object.entries(res.porItem).forEach(([id, r]) => { sobra[id] = r.fisico; });
+    ativos.forEach(a => {
+        const pp = res.porPedido[a.p.ID_do_Pedido] = { falta: 0, itens: {}, nLinhas: a.nLinhas };
+        Object.entries(a.linhas).forEach(([id, q]) => {
+            const r = res.porItem[id]; r.reservado += q; r.pedidos.push({ p: a.p, qtd: q });
+            const antes = sobra[id]; const f = Math.max(0, q - Math.max(0, antes));
+            sobra[id] = antes - q; pp.itens[id] = { qtd: q, falta: f }; pp.falta += f;
+        });
+    });
+    Object.values(res.porItem).forEach(r => { r.disponivel = r.fisico - r.reservado; });
+    return res;
+}
+window.calcularEstoque = calcularEstoque;
+function atualizarCalculoEstoque() { window.__estCalc = calcularEstoque(); return window.__estCalc; }
+
+// ---------- etiqueta no cartão do pedido ----------
+window.estoqueBadgePedido = function(p) {
+    const r = window.__estCalc?.porPedido?.[p.ID_do_Pedido];
+    if (!r) return '';
+    const n = r.nLinhas;
+    return r.falta > 0
+        ? `<div class="card-estoque falta" title="Falta estoque para ${plural(r.falta, 'unidade', 'unidades')} deste pedido"><i class="fas fa-triangle-exclamation"></i> ${plural(n, 'item', 'itens')} <b>(−${fmtEst(r.falta)})</b></div>`
+        : `<div class="card-estoque ok" title="O estoque cobre os itens deste pedido"><i class="fas fa-check"></i> ${plural(n, 'item', 'itens')}</div>`;
+};
+// Os cartões são redesenhados por filtrarPedidos: o cálculo vem antes.
+(function() {
+    const original = window.filtrarPedidos;
+    if (typeof original !== 'function') return;
+    window.filtrarPedidos = function(...args) {
+        atualizarCalculoEstoque();
+        const r = original.apply(this, args);
+        if (document.getElementById('t-estoque-prod')?.classList.contains('active')) window.renderEstoque();
+        return r;
+    };
+})();
+
+// ---------- Firestore ----------
+window.iniciarEstoque = function() {
+    const erro = e => { console.error('Estoque:', e); window.__estErro = /permission/i.test(String(e?.code || e?.message || '')) ? 'sem-permissao' : 'erro'; window.renderEstoque(); };
+    onSnapshot(collection(db, EST_ITENS), snap => {
+        window.__estItens = []; snap.forEach(d => window.__estItens.push({ id: d.id, ...d.data() }));
+        window.__estItens.sort((a, b) => String(a.nome || '').localeCompare(String(b.nome || ''), 'pt-BR'));
+        window.__estErro = ''; aoMudarEstoque();
+    }, erro);
+    onSnapshot(collection(db, EST_LANC), snap => {
+        window.__estLanc = []; snap.forEach(d => window.__estLanc.push({ id: d.id, ...d.data() }));
+        aoMudarEstoque();
+    }, erro);
+};
+function aoMudarEstoque() {
+    atualizarCalculoEstoque();
+    try { if (window.todosPedidos) window.filtrarPedidos(); } catch (e) {}
+    try { window.calcOrcamentoTotal?.(); } catch (e) {}
+    try { if (document.getElementById('edit-modal-pedido')?.classList.contains('show')) window.renderItensPedidoEdit(); } catch (e) {}
+    window.renderEstoque();
+}
+
+// ---------- página ----------
+window.__estFiltro = 'todos';
+window.__estBusca = '';
+window.renderEstoque = function() {
+    const box = document.getElementById('estoque-prod-conteudo');
+    if (!box) return;
+    if (window.__estErro === 'sem-permissao') {
+        box.innerHTML = `<div class="panel-card est-vazio"><i class="fas fa-lock"></i><b>O Firebase não deixou ler o estoque.</b><span>As regras do banco precisam liberar as coleções <code>estoque_itens</code> e <code>estoque_lancamentos</code> para quem está logado no painel.</span></div>`;
+        return;
+    }
+    const calc = window.__estCalc || atualizarCalculoEstoque();
+    const itens = window.__estItens;
+    const hoje = new Date();
+    const dataTxt = hoje.toLocaleDateString('pt-BR', { weekday: 'long', day: '2-digit', month: '2-digit' });
+    const faltando = itens.filter(it => (calc.porItem[it.id]?.disponivel || 0) < 0).length;
+    const totDisp = itens.reduce((a, it) => a + Math.max(0, calc.porItem[it.id]?.disponivel || 0), 0);
+    const totRes = itens.reduce((a, it) => a + (calc.porItem[it.id]?.reservado || 0), 0);
+    const busca = normEst(window.__estBusca);
+    const visiveis = itens.filter(it => {
+        const r = calc.porItem[it.id] || {};
+        if (window.__estFiltro === 'unidade' && it.tipo !== 'unidade') return false;
+        if (window.__estFiltro === 'peso' && it.tipo !== 'peso') return false;
+        if (window.__estFiltro === 'faltam' && !((r.disponivel || 0) < 0)) return false;
+        return !busca || normEst(it.nome).includes(busca);
+    });
+    const linha = it => {
+        const r = calc.porItem[it.id] || {};
+        const d = r.disponivel || 0;
+        const cls = d < 0 ? 'falta' : d === 0 ? 'zero' : 'ok';
+        const ico = d < 0 ? 'fa-triangle-exclamation' : d === 0 ? 'fa-circle-exclamation' : 'fa-check';
+        const nPed = (r.pedidos || []).filter(x => !x.entregue).length;
+        return `<div class="est-linha">
+            <div class="est-c-nome"><b>${escEst(it.nome)}</b><small>${it.tipo === 'peso' ? `${fmtEst(it.pesoUnidade)} g a unidade` : 'por unidade'}</small></div>
+            <div class="est-c-num"><span class="est-rot">Em estoque</span>${plural(r.fisico || 0, 'un', 'un')}${it.tipo === 'peso' ? `<small>${fmtEst(Math.max(0, r.base || 0))} g lançados</small>` : ''}</div>
+            <div class="est-c-num"><span class="est-rot">Reservado</span>${plural(r.reservado || 0, 'un', 'un')}<small>${nPed ? plural(nPed, 'pedido', 'pedidos') : '—'}</small></div>
+            <div class="est-c-disp"><span class="est-st ${cls}"><i class="fas ${ico}"></i> ${d < 0 ? '−' + fmtEst(-d) : fmtEst(d)} un</span></div>
+            <div class="est-c-acao"><button type="button" class="est-mais" onclick="window.menuItemEstoque('${it.id}', this, event)" aria-label="Opções"><i class="fas fa-ellipsis"></i></button></div>
+        </div>`;
+    };
+    const grupo = (tipo, titulo, icone) => {
+        const lista = visiveis.filter(it => it.tipo === tipo);
+        return lista.length ? `<div class="est-grupo"><i class="fas ${icone}"></i> ${titulo}</div>${lista.map(linha).join('')}` : '';
+    };
+    const ultimos = [...window.__estLanc].sort((a, b) => (b.criadoEm || 0) - (a.criadoEm || 0)).slice(0, 10);
+    const descLanc = l => {
+        const it = itens.find(x => x.id === l.itemId);
+        if (!it) return null;
+        const un = it.tipo === 'peso' ? `${fmtEst(l.qtd)} g ÷ ${fmtEst(it.pesoUnidade)} g` : '';
+        const unidades = it.tipo === 'peso' ? Math.round((Number(l.qtd) || 0) / (Number(it.pesoUnidade) || 1)) : Number(l.qtd) || 0;
+        return { it, un, unidades };
+    };
+    box.innerHTML = `
+        <div class="panel-card est-cab">
+            <div><h2 class="font-display">Estoque</h2><small>${dataTxt.charAt(0).toUpperCase() + dataTxt.slice(1)} · atualizado com os pedidos em tempo real</small></div>
+            <div class="est-cab-bts"><button type="button" class="btn btn-outline" onclick="window.abrirNovoItemEstoque()"><i class="fas fa-plus"></i> Novo item</button><button type="button" class="btn btn-primary" onclick="window.abrirLancarProducao()" ${itens.length ? '' : 'disabled'}><i class="fas fa-mortar-pestle"></i> Lançar produção</button></div>
+        </div>
+        ${itens.length ? `
+        <div class="est-resumos">
+            <div class="est-resumo"><span>Itens no estoque</span><b>${itens.length}</b></div>
+            <div class="est-resumo"><span>Unidades disponíveis</span><b>${fmtEst(totDisp)}</b></div>
+            <div class="est-resumo"><span>Reservado em pedidos</span><b>${fmtEst(totRes)}</b></div>
+            <div class="est-resumo ${faltando ? 'alerta' : 'tudo-ok'}"><span>${faltando ? '<i class="fas fa-triangle-exclamation"></i> Faltando para pedidos' : '<i class="fas fa-check"></i> Faltando para pedidos'}</span><b>${faltando ? plural(faltando, 'item', 'itens') : 'Nada'}</b></div>
+        </div>
+        <div class="est-duas">
+            <div class="panel-card est-lista">
+                <div class="est-filtros">
+                    ${[['todos', 'Todos'], ['unidade', 'Por unidade'], ['peso', 'Pelo peso'], ['faltam', 'Só os que faltam']].map(([v, t]) => `<button type="button" class="est-filtro ${window.__estFiltro === v ? 'on' : ''}" onclick="window.__estFiltro='${v}'; window.renderEstoque();">${t}</button>`).join('')}
+                    <input type="search" class="est-busca" placeholder="Buscar item…" value="${escEst(window.__estBusca)}" oninput="window.__estBusca=this.value; clearTimeout(window.__estBuscaT); window.__estBuscaT=setTimeout(()=>{ window.renderEstoque(); const b=document.querySelector('.est-busca'); if(b){ b.focus(); b.setSelectionRange(b.value.length,b.value.length); } }, 250);">
+                </div>
+                <div class="est-cab-tab"><span>Item</span><span>Em estoque</span><span>Reservado em pedidos</span><span>Disponível</span><span></span></div>
+                ${grupo('peso', 'Contados pelo peso', 'fa-weight-scale')}${grupo('unidade', 'Contados por unidade', 'fa-hashtag')}
+                ${visiveis.length ? '' : '<div class="est-nada">Nenhum item neste filtro.</div>'}
+            </div>
+            <div class="panel-card est-hist">
+                <h3 class="font-display">Últimos lançamentos</h3>
+                ${ultimos.map(l => { const d = descLanc(l); if (!d) return ''; const pos = (Number(l.qtd) || 0) >= 0; return `<div class="est-lanc"><i class="fas ${l.tipo === 'ajuste' ? 'fa-scale-balanced aj' : 'fa-arrow-down ent'}"></i><div><b>${escEst(d.it.nome)} · ${l.tipo === 'ajuste' ? 'correção' : 'produção'}</b><span>${isoParaBREst(l.data)}${d.un ? ` · ${d.un}` : ''}${l.obs ? ` · ${escEst(l.obs)}` : ''}</span></div><div class="q ${pos ? 'pos' : 'neg'}">${pos ? '+' : '−'}${fmtEst(Math.abs(d.unidades))} un</div></div>`; }).join('') || '<div class="est-nada">Nenhum lançamento ainda.</div>'}
+                <small class="est-hist-nota">Os pedidos não aparecem aqui: eles entram em "Reservado" e saem do estoque quando são marcados como Entregue. O botão <i class="fas fa-ellipsis"></i> de cada item mostra tudo.</small>
+            </div>
+        </div>` : `
+        <div class="panel-card est-vazio"><i class="fas fa-boxes-stacked"></i><b>Nenhum item no estoque ainda.</b><span>Clique em <b>Novo item</b> e escolha os itens do cardápio que vocês produzem (doces, salgados…).</span></div>`}`;
+};
+
+// ---------- menu ⋯ ----------
+window.menuItemEstoque = function(id, btn, ev) {
+    ev?.stopPropagation();
+    document.querySelectorAll('.est-menu').forEach(m => m.remove());
+    const m = document.createElement('div'); m.className = 'est-menu';
+    m.innerHTML = `<button type="button" onclick="window.abrirEditarItemEstoque('${id}')"><i class="fas fa-pen"></i> Editar item</button>
+        <button type="button" onclick="window.abrirCorrigirEstoque('${id}')"><i class="fas fa-scale-balanced"></i> Corrigir o estoque à mão</button>
+        <button type="button" onclick="window.abrirHistoricoItemEstoque('${id}')"><i class="fas fa-clock-rotate-left"></i> Ver lançamentos e pedidos</button>
+        <button type="button" class="del" onclick="window.tirarItemEstoque('${id}')"><i class="fas fa-trash"></i> Tirar do estoque</button>`;
+    document.body.appendChild(m);
+    const r = btn.getBoundingClientRect();
+    m.style.top = `${window.scrollY + r.bottom + 6}px`;
+    m.style.left = `${Math.max(8, window.scrollX + r.right - m.offsetWidth)}px`;
+    setTimeout(() => document.addEventListener('click', function f() { m.remove(); document.removeEventListener('click', f); }), 0);
+};
+
+// ---------- modal genérico ----------
+function modalEst(id, titulo, corpo, largura = 520) {
+    let m = document.getElementById(id);
+    if (!m) { m = document.createElement('div'); m.id = id; m.className = 'modal modal-estoque'; document.body.appendChild(m); }
+    m.innerHTML = `<div class="modal-content" style="max-width:${largura}px;"><div class="modal-header"><h3>${titulo}</h3><button class="close-modal" onclick="window.closeModal('${id}')">&times;</button></div><div class="modal-body">${corpo}</div></div>`;
+    if (!m.classList.contains('show')) window.openModal(id);
+    return m;
+}
+
+// ---------- novo item: escolher do cardápio ----------
+window.__estNovo = null;
+window.abrirNovoItemEstoque = function(ligarEm = '') {
+    window.__estNovo = { passo: 1, sel: new Set(), filtro: 'todos', busca: '', ligarEm, tipo: 'peso', peso: '', nome: '' };
+    renderNovoItemEst();
+};
+function produtosLigadosEst() { const s = new Set(); window.__estItens.forEach(it => (it.produtos || []).forEach(p => s.add(p))); return s; }
+function renderNovoItemEst() {
+    const n = window.__estNovo; if (!n) return;
+    const ligadoEm = n.ligarEm ? window.__estItens.find(x => x.id === n.ligarEm) : null;
+    const titulo = ligadoEm ? `<i class="fas fa-link"></i> Ligar itens · ${escEst(ligadoEm.nome)}` : '<i class="fas fa-plus"></i> Adicionar ao estoque';
+    if (n.passo === 1) {
+        const ja = produtosLigadosEst();
+        const cards = window.__cardapios || [{ id: 'padrao', nome: 'Cardápio padrão' }];
+        const busca = normEst(n.busca);
+        const grupos = {};
+        allProducts.forEach(p => {
+            const cid = cardapioDoProdutoEst(p);
+            if (n.filtro !== 'todos' && cid !== n.filtro) return;
+            if (busca && !normEst(nomeProdutoEst(p)).includes(busca)) return;
+            const chave = `${cid}|||${baseNomeCategoria(p.categoria || 'Sem categoria')}`;
+            (grupos[chave] = grupos[chave] || []).push(p);
+        });
+        const ordemCard = id => Math.max(0, cards.findIndex(c => c.id === id));
+        const chaves = Object.keys(grupos).sort((a, b) => (ordemCard(a.split('|||')[0]) - ordemCard(b.split('|||')[0])) || a.localeCompare(b, 'pt-BR'));
+        const lista = chaves.map(k => {
+            const [cid, cat] = k.split('|||');
+            const itens = grupos[k].sort((a, b) => nomeProdutoEst(a).localeCompare(nomeProdutoEst(b), 'pt-BR'));
+            return `<div class="est-pk-cat">${escEst(cat)}<small>${escEst(nomeCardapioEst(cid))}</small></div>${itens.map(p => {
+                const jaNo = ja.has(p.id);
+                const on = n.sel.has(p.id);
+                return `<label class="est-pk-op ${on ? 'on' : ''} ${jaNo ? 'des' : ''}"><input type="checkbox" ${on ? 'checked' : ''} ${jaNo ? 'disabled' : ''} onchange="window.marcarProdutoEst('${p.id}', this.checked)"><span>${escEst(nomeProdutoEst(p))}</span>${jaNo ? '<em><i class="fas fa-check"></i> já no estoque</em>' : ''}</label>`;
+            }).join('')}`;
+        }).join('') || '<div class="est-nada">Nenhum item encontrado.</div>';
+        const selNomes = [...n.sel].map(id => allProducts.find(p => p.id === id)).filter(Boolean);
+        modalEst('modal-est-novo', titulo, `
+            <input type="search" class="est-pk-busca" placeholder="Buscar item do cardápio…" value="${escEst(n.busca)}" oninput="window.__estNovo.busca=this.value; clearTimeout(window.__estNovoT); window.__estNovoT=setTimeout(()=>{ const pos=this.selectionStart; window.renderNovoItemEstoque(); const b=document.querySelector('.est-pk-busca'); if(b){ b.focus(); b.setSelectionRange(pos,pos); } }, 200);">
+            ${cards.length > 1 ? `<div class="est-filtros pequeno">${[{ id: 'todos', nome: 'Todos os cardápios' }, ...cards].map(c => `<button type="button" class="est-filtro ${n.filtro === c.id ? 'on' : ''}" onclick="window.__estNovo.filtro='${c.id}'; window.renderNovoItemEstoque();">${escEst(c.id === 'padrao' ? 'Padrão' : c.nome)}</button>`).join('')}</div>` : ''}
+            <div class="est-pk-lista">${lista}</div>
+            <p class="est-pk-sel">${selNomes.length ? `Selecionado: <b>${escEst([...new Set(selNomes.map(nomeProdutoEst))].join(', '))}</b>${selNomes.length > 1 ? ` · ${selNomes.length} itens do cardápio usando o mesmo estoque` : ''}` : 'Marque o item (ou o mesmo item em mais de um cardápio).'}</p>
+            <div class="est-bts"><button type="button" class="btn btn-outline" onclick="window.closeModal('modal-est-novo')">Cancelar</button><button type="button" class="btn btn-primary" ${n.sel.size ? '' : 'disabled'} onclick="window.avancarNovoItemEstoque()">${ligadoEm ? '<i class="fas fa-check"></i> Ligar' : 'Continuar <i class="fas fa-arrow-right"></i>'}</button></div>`, 560);
+        return;
+    }
+    const selNomes = [...n.sel].map(id => allProducts.find(p => p.id === id)).filter(Boolean);
+    const cardsSel = [...new Set(selNomes.map(p => nomeCardapioEst(cardapioDoProdutoEst(p)).replace(/^Cardápio\s*/i, '')))].join(' e ');
+    const peso = parseFloat(String(n.peso).replace(',', '.')) || 0;
+    modalEst('modal-est-novo', titulo, `
+        <div class="est-item-cab"><i class="fas fa-cookie-bite"></i><div><b>${escEst(selNomes.map(nomeProdutoEst)[0] || '')}</b><small>${escEst(baseNomeCategoria(selNomes[0]?.categoria || ''))} · ${escEst(cardsSel || 'Padrão')}</small></div></div>
+        <label>Nome no estoque</label>
+        <input type="text" id="est-novo-nome" value="${escEst(n.nome)}" oninput="window.__estNovo.nome=this.value">
+        <label>Como é contado</label>
+        <div class="est-tipos">
+            <button type="button" class="${n.tipo === 'unidade' ? 'on' : ''}" onclick="window.__estNovo.tipo='unidade'; window.renderNovoItemEstoque();"><i class="fas fa-hashtag"></i><b>Por unidade</b><span>Você lança quantas unidades fez</span></button>
+            <button type="button" class="${n.tipo === 'peso' ? 'on' : ''}" onclick="window.__estNovo.tipo='peso'; window.renderNovoItemEstoque();"><i class="fas fa-weight-scale"></i><b>Pelo peso</b><span>Você lança em gramas e o sistema divide</span></button>
+        </div>
+        ${n.tipo === 'peso' ? `
+        <label>Peso de cada unidade</label>
+        <div class="est-linha2"><input type="number" id="est-novo-peso" min="0" step="0.1" inputmode="decimal" placeholder="Ex.: 12" value="${escEst(n.peso)}" oninput="window.__estNovo.peso=this.value; window.atualizarExemploPesoEst();"><span class="est-un">g</span></div>
+        <div class="est-exemplo" id="est-novo-exemplo">${peso > 0 ? `Exemplo: se lançar <b>1.200 g</b>, entram <b>${fmtEst(Math.floor(1200 / peso))} unidades</b> (1.200 ÷ ${fmtEst(peso)}).` : 'Coloque o peso de uma unidade, em gramas.'}</div>` : ''}
+        <label>Já tem pronto agora? (opcional)</label>
+        <div class="est-linha2"><input type="number" id="est-novo-inicial" min="0" step="any" inputmode="decimal" placeholder="0"><span class="est-un">${n.tipo === 'peso' ? 'g' : 'un'}</span></div>
+        <div class="est-bts"><button type="button" class="btn btn-outline" onclick="window.__estNovo.passo=1; window.renderNovoItemEstoque();">Voltar</button><button type="button" class="btn btn-primary" onclick="window.salvarNovoItemEstoque()"><i class="fas fa-check"></i> Adicionar</button></div>`, 520);
+}
+window.renderNovoItemEstoque = renderNovoItemEst;
+window.atualizarExemploPesoEst = function() {
+    const peso = parseFloat(String(window.__estNovo?.peso || '').replace(',', '.')) || 0;
+    const ex = document.getElementById('est-novo-exemplo');
+    if (ex) ex.innerHTML = peso > 0 ? `Exemplo: se lançar <b>1.200 g</b>, entram <b>${fmtEst(Math.floor(1200 / peso))} unidades</b> (1.200 ÷ ${fmtEst(peso)}).` : 'Coloque o peso de uma unidade, em gramas.';
+};
+window.marcarProdutoEst = function(pid, marcado) {
+    const n = window.__estNovo; if (!n) return;
+    const ja = produtosLigadosEst();
+    const p = allProducts.find(x => x.id === pid);
+    if (marcado) {
+        n.sel.add(pid);
+        // O mesmo item (mesmo nome e tamanho) nos outros cardápios já vem marcado junto.
+        if (p) allProducts.forEach(o => { if (o.id !== pid && !ja.has(o.id) && normEst(nomeProdutoEst(o)) === normEst(nomeProdutoEst(p))) n.sel.add(o.id); });
+    } else {
+        n.sel.delete(pid);
+    }
+    renderNovoItemEst();
+};
+window.avancarNovoItemEstoque = async function() {
+    const n = window.__estNovo; if (!n || !n.sel.size) return;
+    if (n.ligarEm) {
+        const it = window.__estItens.find(x => x.id === n.ligarEm); if (!it) return;
+        const novos = [...new Set([...(it.produtos || []), ...n.sel])];
+        const nomes = [...new Set([...(it.nomesProdutos || []), ...[...n.sel].map(id => nomeProdutoEst(allProducts.find(p => p.id === id) || {}))])].filter(Boolean);
+        try { await updateDoc(doc(db, EST_ITENS, it.id), { produtos: novos, nomesProdutos: nomes }); window.showToast('Itens ligados!'); window.closeModal('modal-est-novo'); setTimeout(() => window.abrirEditarItemEstoque(it.id), 350); }
+        catch (e) { console.error(e); window.showToast('Não foi possível salvar.', true); }
+        return;
+    }
+    const primeiro = allProducts.find(p => n.sel.has(p.id));
+    n.nome = n.nome || nomeProdutoEst(primeiro || {});
+    const cat = normEst(primeiro?.categoria || '');
+    n.tipo = /salgad/.test(cat) ? 'unidade' : 'peso';
+    n.passo = 2; renderNovoItemEst();
+};
+window.salvarNovoItemEstoque = async function() {
+    const n = window.__estNovo; if (!n) return;
+    const nome = String(document.getElementById('est-novo-nome')?.value || n.nome || '').trim();
+    const peso = parseFloat(String(document.getElementById('est-novo-peso')?.value || n.peso || '').replace(',', '.')) || 0;
+    const inicial = parseFloat(String(document.getElementById('est-novo-inicial')?.value || '').replace(',', '.')) || 0;
+    if (!nome) return window.showToast('Coloque o nome do item.', true);
+    if (n.tipo === 'peso' && !(peso > 0)) return window.showToast('Coloque o peso de cada unidade, em gramas.', true);
+    const produtos = [...n.sel];
+    const dados = { nome, tipo: n.tipo, pesoUnidade: n.tipo === 'peso' ? peso : 0, produtos, nomesProdutos: produtos.map(id => nomeProdutoEst(allProducts.find(p => p.id === id) || {})).filter(Boolean), inicio: hojeISOEst(), criadoEm: Date.now() };
+    try {
+        window.mostrarLoading?.(true);
+        const ref = await addDoc(collection(db, EST_ITENS), dados);
+        if (inicial > 0) await addDoc(collection(db, EST_LANC), { itemId: ref.id, qtd: inicial, tipo: 'producao', data: hojeISOEst(), obs: 'Estoque inicial', criadoEm: Date.now() });
+        window.closeModal('modal-est-novo'); window.showToast('Item adicionado ao estoque!');
+    } catch (e) { console.error(e); window.showToast(/permission/i.test(String(e?.code || e)) ? 'O Firebase não deixou salvar (regras do banco).' : 'Erro ao salvar o item.', true); }
+    window.mostrarLoading?.(false);
+};
+
+// ---------- editar item ----------
+window.__estEd = null;
+window.abrirEditarItemEstoque = function(id) {
+    const it = window.__estItens.find(x => x.id === id); if (!it) return;
+    window.__estEd = { id, nome: it.nome, tipo: it.tipo, peso: it.tipo === 'peso' ? String(it.pesoUnidade) : '', produtos: [...(it.produtos || [])] };
+    renderEditarItemEst();
+};
+function renderEditarItemEst() {
+    const e = window.__estEd; if (!e) return;
+    const it = window.__estItens.find(x => x.id === e.id); if (!it) return;
+    const base = baseItemEst(it);
+    const peso = parseFloat(String(e.peso).replace(',', '.')) || 0;
+    const unAntes = unidadesDaBaseEst(it, base);
+    let aviso = '';
+    if (it.tipo === 'peso' && e.tipo === 'peso' && peso > 0 && peso !== Number(it.pesoUnidade)) {
+        aviso = `<div class="est-mudanca">Hoje há <b>${fmtEst(base)} g</b> lançados.<br>Com ${fmtEst(it.pesoUnidade)} g eram <b>${fmtEst(unAntes)} un</b>; com ${fmtEst(peso)} g passam a ser <b>${fmtEst(Math.floor(base / peso))} un</b>.</div><p class="est-nota"><i class="fas fa-circle-info"></i> Os gramas lançados continuam os mesmos; muda só a conta das unidades.</p>`;
+    } else if (e.tipo !== it.tipo) {
+        aviso = `<div class="est-mudanca">As <b>${fmtEst(unAntes)} unidades</b> que existem hoje continuam as mesmas; daqui para frente você lança ${e.tipo === 'peso' ? 'em gramas' : 'em unidades'}.</div>`;
+    }
+    const chips = e.produtos.map(pid => { const p = allProducts.find(x => x.id === pid); const nome = p ? `${nomeProdutoEst(p)} · ${nomeCardapioEst(cardapioDoProdutoEst(p)).replace(/^Cardápio\s*/i, '')}` : 'Item apagado do cardápio'; return `<span class="est-chip">${escEst(nome)}<button type="button" onclick="window.__estEd.produtos=window.__estEd.produtos.filter(x=>x!=='${pid}'); window.renderEditarItemEstoque();" aria-label="Tirar"><i class="fas fa-xmark"></i></button></span>`; }).join('');
+    modalEst('modal-est-editar', `<i class="fas fa-pen"></i> Editar · ${escEst(it.nome)}`, `
+        <label>Nome no estoque</label>
+        <input type="text" value="${escEst(e.nome)}" oninput="window.__estEd.nome=this.value">
+        <label>Como é contado</label>
+        <div class="est-tipos">
+            <button type="button" class="${e.tipo === 'unidade' ? 'on' : ''}" onclick="window.__estEd.tipo='unidade'; window.renderEditarItemEstoque();"><i class="fas fa-hashtag"></i><b>Por unidade</b></button>
+            <button type="button" class="${e.tipo === 'peso' ? 'on' : ''}" onclick="window.__estEd.tipo='peso'; if(!window.__estEd.peso) window.__estEd.peso=''; window.renderEditarItemEstoque();"><i class="fas fa-weight-scale"></i><b>Pelo peso</b></button>
+        </div>
+        ${e.tipo === 'peso' ? `<label>Peso de cada unidade</label><div class="est-linha2"><input type="number" min="0" step="0.1" inputmode="decimal" value="${escEst(e.peso)}" onchange="window.__estEd.peso=this.value; window.renderEditarItemEstoque();"><span class="est-un">g</span></div>` : ''}
+        ${aviso}
+        <label>Ligado a estes itens do cardápio</label>
+        <div class="est-chips">${chips || '<small class="est-nota">Nenhum item ligado: este estoque não desconta de nenhum pedido.</small>'}<button type="button" class="est-chip mais" onclick="window.closeModal('modal-est-editar'); setTimeout(()=>window.abrirNovoItemEstoque('${it.id}'), 320);"><i class="fas fa-plus"></i> Ligar mais</button></div>
+        <div class="est-bts"><button type="button" class="btn btn-outline" onclick="window.closeModal('modal-est-editar')">Cancelar</button><button type="button" class="btn btn-primary" onclick="window.salvarEditarItemEstoque()"><i class="fas fa-check"></i> Salvar</button></div>`, 520);
+}
+window.renderEditarItemEstoque = renderEditarItemEst;
+window.salvarEditarItemEstoque = async function() {
+    const e = window.__estEd; if (!e) return;
+    const it = window.__estItens.find(x => x.id === e.id); if (!it) return;
+    const peso = parseFloat(String(e.peso).replace(',', '.')) || 0;
+    if (!String(e.nome).trim()) return window.showToast('Coloque o nome do item.', true);
+    if (e.tipo === 'peso' && !(peso > 0)) return window.showToast('Coloque o peso de cada unidade, em gramas.', true);
+    try {
+        window.mostrarLoading?.(true);
+        // Mudou o jeito de contar: um ajuste mantém as mesmas unidades de hoje.
+        if (e.tipo !== it.tipo) {
+            const base = baseItemEst(it);
+            const unidades = unidadesDaBaseEst(it, base);
+            const novaBase = e.tipo === 'peso' ? unidades * peso : unidades;
+            if (Math.abs(novaBase - base) > 1e-9) await addDoc(collection(db, EST_LANC), { itemId: it.id, qtd: novaBase - base, tipo: 'ajuste', data: hojeISOEst(), obs: `Mudou para ${e.tipo === 'peso' ? 'pelo peso' : 'por unidade'}`, criadoEm: Date.now() });
+        }
+        await updateDoc(doc(db, EST_ITENS, it.id), { nome: String(e.nome).trim(), tipo: e.tipo, pesoUnidade: e.tipo === 'peso' ? peso : 0, produtos: e.produtos, nomesProdutos: e.produtos.map(id => nomeProdutoEst(allProducts.find(p => p.id === id) || {})).filter(Boolean) });
+        window.closeModal('modal-est-editar'); window.showToast('Item atualizado!');
+    } catch (er) { console.error(er); window.showToast('Erro ao salvar o item.', true); }
+    window.mostrarLoading?.(false);
+};
+
+// ---------- lançar produção ----------
+window.abrirLancarProducao = function(itemId = '') {
+    const itens = window.__estItens; if (!itens.length) return;
+    const id = itemId || itens[0].id;
+    modalEst('modal-est-lancar', '<i class="fas fa-mortar-pestle"></i> Lançar produção', `
+        <label>Data</label>
+        <input type="date" id="est-l-data" value="${hojeISOEst()}">
+        <label>Item</label>
+        <select id="est-l-item" onchange="window.atualizarLancarProducao(true)">${itens.map(it => `<option value="${it.id}" ${it.id === id ? 'selected' : ''}>${escEst(it.nome)} — ${it.tipo === 'peso' ? `pelo peso · ${fmtEst(it.pesoUnidade)} g a unidade` : 'por unidade'}</option>`).join('')}</select>
+        <label>Quanto foi feito</label>
+        <div class="est-linha2"><input type="number" id="est-l-qtd" min="0" step="any" inputmode="decimal" placeholder="0" oninput="window.atualizarLancarProducao()"><select id="est-l-un" onchange="window.atualizarLancarProducao()"></select></div>
+        <div class="est-calc" id="est-l-calc"></div>
+        <label>Observação (opcional)</label>
+        <input type="text" id="est-l-obs" placeholder="Ex.: lote da manhã">
+        <div class="est-bts"><button type="button" class="btn btn-outline" onclick="window.closeModal('modal-est-lancar')">Cancelar</button><button type="button" class="btn btn-primary" onclick="window.salvarLancarProducao()"><i class="fas fa-check"></i> Lançar</button></div>`, 480);
+    window.atualizarLancarProducao(true);
+    setTimeout(() => document.getElementById('est-l-qtd')?.focus(), 350);
+};
+window.atualizarLancarProducao = function(trocouItem) {
+    const it = window.__estItens.find(x => x.id === document.getElementById('est-l-item')?.value); if (!it) return;
+    const sel = document.getElementById('est-l-un');
+    if (trocouItem && sel) sel.innerHTML = it.tipo === 'peso' ? '<option value="g">g</option><option value="kg">kg</option>' : '<option value="un">un</option>';
+    const v = parseFloat(String(document.getElementById('est-l-qtd')?.value || '').replace(',', '.')) || 0;
+    const base = it.tipo === 'peso' ? (sel?.value === 'kg' ? v * 1000 : v) : v;
+    const un = it.tipo === 'peso' ? Math.floor(base / (Number(it.pesoUnidade) || 1)) : Math.round(base);
+    const r = window.__estCalc?.porItem?.[it.id] || {};
+    const box = document.getElementById('est-l-calc');
+    if (box) box.innerHTML = `<div class="big">${fmtEst(un)}</div><div class="txt"><b>${un === 1 ? 'unidade' : 'unidades'} de ${escEst(it.nome)}</b><br>${it.tipo === 'peso' ? `${fmtEst(base)} g ÷ ${fmtEst(it.pesoUnidade)} g por unidade` : 'lançadas direto'}</div>
+        <div class="depois">Em estoque agora: <b>${fmtEst(r.fisico || 0)} un</b> · Depois: <b>${fmtEst((r.fisico || 0) + un)} un</b> · Reservado: <b>${fmtEst(r.reservado || 0)} un</b></div>`;
+};
+window.salvarLancarProducao = async function() {
+    const it = window.__estItens.find(x => x.id === document.getElementById('est-l-item')?.value); if (!it) return;
+    const v = parseFloat(String(document.getElementById('est-l-qtd')?.value || '').replace(',', '.')) || 0;
+    if (!(v > 0)) return window.showToast('Coloque quanto foi feito.', true);
+    const base = it.tipo === 'peso' && document.getElementById('est-l-un')?.value === 'kg' ? v * 1000 : v;
+    try {
+        window.mostrarLoading?.(true);
+        await addDoc(collection(db, EST_LANC), { itemId: it.id, qtd: base, tipo: 'producao', data: document.getElementById('est-l-data')?.value || hojeISOEst(), obs: String(document.getElementById('est-l-obs')?.value || '').trim(), criadoEm: Date.now() });
+        window.closeModal('modal-est-lancar'); window.showToast('Produção lançada!');
+    } catch (e) { console.error(e); window.showToast('Erro ao lançar.', true); }
+    window.mostrarLoading?.(false);
+};
+
+// ---------- corrigir à mão ----------
+window.abrirCorrigirEstoque = function(id) {
+    const it = window.__estItens.find(x => x.id === id); if (!it) return;
+    const r = window.__estCalc?.porItem?.[id] || {};
+    modalEst('modal-est-corrigir', `<i class="fas fa-scale-balanced"></i> Corrigir · ${escEst(it.nome)}`, `
+        <p class="est-nota">Pelo sistema há <b>${fmtEst(r.fisico || 0)} unidades</b> em estoque (contando as ${fmtEst(r.reservado || 0)} já reservadas para pedidos). Coloque quantas existem de verdade agora.</p>
+        <label>Quantas unidades existem agora</label>
+        <div class="est-linha2"><input type="number" id="est-c-qtd" min="0" step="1" inputmode="numeric" value="${Math.max(0, r.fisico || 0)}"><span class="est-un">un</span></div>
+        <label>Motivo (opcional)</label>
+        <input type="text" id="est-c-obs" placeholder="Ex.: contagem do fim do dia, perda…">
+        <div class="est-bts"><button type="button" class="btn btn-outline" onclick="window.closeModal('modal-est-corrigir')">Cancelar</button><button type="button" class="btn btn-primary" onclick="window.salvarCorrigirEstoque('${id}')"><i class="fas fa-check"></i> Corrigir</button></div>`, 460);
+};
+window.salvarCorrigirEstoque = async function(id) {
+    const it = window.__estItens.find(x => x.id === id); if (!it) return;
+    const r = window.__estCalc?.porItem?.[id] || {};
+    const alvo = parseInt(document.getElementById('est-c-qtd')?.value, 10);
+    if (isNaN(alvo) || alvo < 0) return window.showToast('Coloque a quantidade.', true);
+    const brutoAlvo = alvo + (r.entregues || 0);
+    const base = baseItemEst(it);
+    const novaBase = it.tipo === 'peso' ? brutoAlvo * (Number(it.pesoUnidade) || 1) : brutoAlvo;
+    const delta = novaBase - base;
+    if (Math.abs(delta) < 1e-9) { window.closeModal('modal-est-corrigir'); return; }
+    try {
+        await addDoc(collection(db, EST_LANC), { itemId: id, qtd: delta, tipo: 'ajuste', data: hojeISOEst(), obs: String(document.getElementById('est-c-obs')?.value || '').trim() || `Corrigido para ${alvo} un`, criadoEm: Date.now() });
+        window.closeModal('modal-est-corrigir'); window.showToast('Estoque corrigido!');
+    } catch (e) { console.error(e); window.showToast('Erro ao corrigir.', true); }
+};
+
+// ---------- histórico do item ----------
+window.abrirHistoricoItemEstoque = function(id) {
+    const it = window.__estItens.find(x => x.id === id); if (!it) return;
+    const r = window.__estCalc?.porItem?.[id] || { pedidos: [] };
+    const lancs = window.__estLanc.filter(l => l.itemId === id).sort((a, b) => (b.criadoEm || 0) - (a.criadoEm || 0));
+    const unidadesL = l => it.tipo === 'peso' ? (Number(l.qtd) || 0) / (Number(it.pesoUnidade) || 1) : Number(l.qtd) || 0;
+    const peds = [...(r.pedidos || [])].sort((a, b) => (parseDataBR(a.p.Data_Entrega)?.getTime() || 0) - (parseDataBR(b.p.Data_Entrega)?.getTime() || 0));
+    const faltaDe = p => window.__estCalc?.porPedido?.[p.ID_do_Pedido]?.itens?.[id]?.falta || 0;
+    modalEst('modal-est-hist', `<i class="fas fa-clock-rotate-left"></i> ${escEst(it.nome)}`, `
+        <div class="est-hist-res"><span>Em estoque <b>${fmtEst(r.fisico || 0)}</b></span><span>Reservado <b>${fmtEst(r.reservado || 0)}</b></span><span>Disponível <b class="${(r.disponivel || 0) < 0 ? 'neg' : ''}">${(r.disponivel || 0) < 0 ? '−' + fmtEst(-(r.disponivel || 0)) : fmtEst(r.disponivel || 0)}</b></span></div>
+        <h4 class="est-sub">Pedidos com este item</h4>
+        ${peds.map(x => { const f = x.entregue ? 0 : faltaDe(x.p); return `<div class="est-lanc"><i class="fas ${x.entregue ? 'fa-check-double sai' : 'fa-bookmark res'}"></i><div><b>${escEst(x.p.Nome_Cliente || 'Cliente')}</b><span>${escEst(x.p.Data_Entrega || '')} · ${escEst(x.entregue ? 'Entregue (saiu do estoque)' : normalizarStatusPedidoFluxo(x.p.Status_do_Pedido))}</span></div><div class="q">${fmtEst(x.qtd)} un${f ? ` <em class="neg">(−${fmtEst(f)})</em>` : ''}</div></div>`; }).join('') || '<div class="est-nada">Nenhum pedido com este item.</div>'}
+        <h4 class="est-sub">Lançamentos</h4>
+        ${lancs.map(l => { const u = unidadesL(l); return `<div class="est-lanc"><i class="fas ${l.tipo === 'ajuste' ? 'fa-scale-balanced aj' : 'fa-arrow-down ent'}"></i><div><b>${l.tipo === 'ajuste' ? 'Correção' : 'Produção'} · ${isoParaBREst(l.data)}</b><span>${it.tipo === 'peso' ? `${fmtEst(l.qtd)} g` : ''}${l.obs ? `${it.tipo === 'peso' ? ' · ' : ''}${escEst(l.obs)}` : ''}</span></div><div class="q ${u >= 0 ? 'pos' : 'neg'}">${u >= 0 ? '+' : '−'}${fmtEst(Math.abs(Math.round(u * 10) / 10))} un</div><button type="button" class="est-lanc-del" title="Apagar este lançamento" onclick="window.apagarLancamentoEstoque('${l.id}', '${id}')"><i class="fas fa-trash"></i></button></div>`; }).join('') || '<div class="est-nada">Nenhum lançamento.</div>'}
+        <p class="est-nota">Só contam os pedidos com entrega a partir de ${isoParaBREst(it.inicio) || 'quando o item entrou no estoque'}.</p>`, 560);
+};
+window.apagarLancamentoEstoque = function(lid, itemId) {
+    window.customConfirm('Apagar este lançamento? O estoque volta a ficar como antes dele.', async () => {
+        try { await deleteDoc(doc(db, EST_LANC, lid)); window.showToast('Lançamento apagado.'); setTimeout(() => window.abrirHistoricoItemEstoque(itemId), 300); }
+        catch (e) { console.error(e); window.showToast('Erro ao apagar.', true); }
+    });
+};
+window.tirarItemEstoque = function(id) {
+    const it = window.__estItens.find(x => x.id === id); if (!it) return;
+    window.customConfirm(`Tirar "${it.nome}" do estoque? Os lançamentos dele também são apagados. O item continua no cardápio.`, async () => {
+        try {
+            await Promise.all(window.__estLanc.filter(l => l.itemId === id).map(l => deleteDoc(doc(db, EST_LANC, l.id))));
+            await deleteDoc(doc(db, EST_ITENS, id));
+            window.showToast('Item tirado do estoque.');
+        } catch (e) { console.error(e); window.showToast('Erro ao tirar o item.', true); }
+    });
+};
+
+// ---------- Itens do pedido (modal de edição): ver / editar ----------
+window.__itensPedidoModoVer = true;
+function pedidoEmEdicaoEst() {
+    const id = window.editPedidoModoCopia ? '__copia__' : (document.getElementById('edit-id-pedido')?.value || '');
+    const orig = (window.todosPedidos || []).find(p => p.ID_do_Pedido === id) || {};
+    const dataIn = document.getElementById('edit-data-pedido')?.value || '';
+    return {
+        ...orig,
+        ID_do_Pedido: id,
+        Status_do_Pedido: window.editPedidoModoCopia ? (window.editPedidoStatusCopia || 'Pedidos Orçados') : (orig.Status_do_Pedido || 'Pedidos Orçados'),
+        Data_Entrega: dataIn ? formatarDataInputParaBR(dataIn) : orig.Data_Entrega,
+        Horario_Entrega: document.getElementById('edit-hora-pedido')?.value || orig.Horario_Entrega,
+        Itens: (window.editPedidoItens || []).map(i => ({ produtoId: i.outros ? '' : i.produtoId, nome: i.nome, tamanho: i.tamanho || '', qtd: parseInt(i.qtd) || 0, preco: i.preco }))
+    };
+}
+function statusLinhaEst(item, pp, mapa) {
+    if (!window.__estItens.length) return null;
+    const id = itemEstDaLinha({ produtoId: item.outros ? '' : item.produtoId, nome: item.nome, tamanho: item.tamanho }, mapa);
+    if (!id) return { cls: 'sem', html: 'Fora do estoque' };
+    const info = pp?.itens?.[id];
+    if (!info) return { cls: 'sem', html: 'Não conta no estoque' };
+    return info.falta > 0 ? { cls: 'falta', html: `<i class="fas fa-triangle-exclamation"></i> −${fmtEst(info.falta)}` } : { cls: 'ok', html: '<i class="fas fa-check"></i> OK' };
+}
+function atualizarItensPedidoEst() {
+    const box = document.querySelector('#edit-modal-pedido .edit-itens-pedido-box');
+    if (!box) return;
+    const itens = window.editPedidoItens || [];
+    const temEstoque = window.__estItens.length > 0;
+    let pp = null, mapa = null;
+    if (temEstoque) { const ped = pedidoEmEdicaoEst(); pp = calcularEstoque(ped).porPedido[ped.ID_do_Pedido] || null; mapa = mapaProdutosEst(); }
+    // resumo no topo
+    const resumo = document.getElementById('edit-itens-estoque-resumo');
+    if (resumo) {
+        const n = itens.filter(i => (parseInt(i.qtd) || 0) > 0).length;
+        resumo.className = 'itens-est-resumo ' + (pp ? (pp.falta > 0 ? 'falta' : 'ok') : '');
+        resumo.innerHTML = pp ? (pp.falta > 0 ? `<i class="fas fa-triangle-exclamation"></i> ${plural(n, 'item', 'itens')} <b>(−${fmtEst(pp.falta)})</b>` : `<i class="fas fa-check"></i> ${plural(n, 'item', 'itens')}`) : `${plural(n, 'item', 'itens')}`;
+    }
+    // linha do estoque embaixo de cada item (modo editar)
+    box.querySelectorAll('.edit-item-estoque').forEach(e => e.remove());
+    if (temEstoque) box.querySelectorAll('#edit-itens-pedido-list .edit-item-row[data-id]').forEach(row => {
+        const item = itens.find(i => i.id === row.dataset.id); if (!item) return;
+        const st = statusLinhaEst(item, pp, mapa); if (!st) return;
+        const d = document.createElement('div'); d.className = `edit-item-estoque ${st.cls}`; d.innerHTML = st.html;
+        row.insertAdjacentElement('afterend', d);
+    });
+    // lista "só para ver"
+    const ver = document.getElementById('edit-itens-pedido-ver');
+    if (ver) {
+        const ord = [...itens].filter(i => String(i.nome || '').trim()).sort((a, b) => (a.categoria || '').localeCompare(b.categoria || '', 'pt-BR') || (a.nome || '').localeCompare(b.nome || '', 'pt-BR'));
+        let cat = null, html = '', soma = 0;
+        ord.forEach(i => {
+            if ((i.categoria || 'Sem categoria') !== cat) { cat = i.categoria || 'Sem categoria'; html += `<div class="itens-ver-cat">${escEst(baseNomeCategoria(cat))}</div>`; }
+            const tot = (parseInt(i.qtd) || 0) * (parseFloat(i.preco) || 0); soma += tot;
+            const st = temEstoque ? statusLinhaEst(i, pp, mapa) : null;
+            html += `<div class="itens-ver-linha"><span class="n">${escEst(i.nome)}</span><span class="q">${parseInt(i.qtd) || 0}</span><span class="v">R$ ${formatarNumeroMoedaPedido(tot)}</span><span class="s">${st ? `<em class="est-st ${st.cls}">${st.html}</em>` : ''}</span></div>`;
+        });
+        ver.innerHTML = html ? html + `<div class="itens-ver-total"><span>Total dos itens</span><b>R$ ${formatarNumeroMoedaPedido(soma)}</b></div>` : '<div class="est-nada">Nenhum item no pedido.</div>';
+    }
+    box.classList.toggle('modo-ver', !!window.__itensPedidoModoVer);
+    const bt = document.getElementById('btn-modo-itens-pedido');
+    if (bt) bt.innerHTML = window.__itensPedidoModoVer ? '<i class="fas fa-pen"></i> Editar itens' : '<i class="fas fa-check"></i> Concluir';
+    bt?.classList.toggle('on', !window.__itensPedidoModoVer);
+}
+window.atualizarItensPedidoEst = atualizarItensPedidoEst;
+window.alternarModoItensPedido = function() { window.__itensPedidoModoVer = !window.__itensPedidoModoVer; atualizarItensPedidoEst(); };
+(function() {
+    const render = window.renderItensPedidoEdit;
+    if (typeof render === 'function') window.renderItensPedidoEdit = function(...a) { const r = render.apply(this, a); try { atualizarItensPedidoEst(); } catch (e) { console.warn(e); } return r; };
+    const abrir = window.abrirModalEdicao;
+    if (typeof abrir === 'function') window.abrirModalEdicao = function(...a) { window.__itensPedidoModoVer = true; const r = abrir.apply(this, a); try { atualizarItensPedidoEst(); } catch (e) {} return r; };
+    const copiar = window.copiarPedido;
+    if (typeof copiar === 'function') window.copiarPedido = function(...a) { window.__itensPedidoModoVer = false; const r = copiar.apply(this, a); try { atualizarItensPedidoEst(); } catch (e) {} return r; };
+    document.addEventListener('change', ev => { if (ev.target && (ev.target.id === 'edit-data-pedido' || ev.target.id === 'edit-hora-pedido')) { try { atualizarItensPedidoEst(); } catch (e) {} } });
+})();
+
+// ---------- simulador de orçamentos ----------
+(function() {
+    const calc = window.calcOrcamentoTotal;
+    if (typeof calc !== 'function') return;
+    window.calcOrcamentoTotal = function(...a) {
+        const r = calc.apply(this, a);
+        try { atualizarEstoqueOrcamento(); } catch (e) { console.warn(e); }
+        return r;
+    };
+})();
+function atualizarEstoqueOrcamento() {
+    const aviso = document.getElementById('summary-estoque-orc');
+    document.querySelectorAll('#orc-menu-container .orc-estoque-disp').forEach(e => { e.textContent = ''; e.className = 'orc-estoque-disp'; });
+    if (!window.__estItens.length) { if (aviso) aviso.innerHTML = ''; return; }
+    const base = window.__estCalc || atualizarCalculoEstoque();
+    const mapa = mapaProdutosEst();
+    const pedido = {};
+    Object.entries(orcQtdState).forEach(([pid, q]) => { if (!(q > 0)) return; const id = mapa.porId[pid]; if (id) pedido[id] = (pedido[id] || 0) + q; });
+    let nFalta = 0, falta = 0;
+    Object.entries(pedido).forEach(([id, q]) => { const d = Math.max(0, base.porItem[id]?.disponivel || 0); if (q > d) { nFalta++; falta += q - d; } });
+    document.querySelectorAll('#orc-menu-container .orc-estoque-disp[data-est-prod]').forEach(el => {
+        const id = mapa.porId[el.dataset.estProd]; if (!id) return;
+        const d = Math.max(0, base.porItem[id]?.disponivel || 0);
+        const q = pedido[id] || 0;
+        el.className = 'orc-estoque-disp' + (q > d ? ' falta' : '');
+        el.innerHTML = q > d ? `só ${fmtEst(d)} disponíve${d === 1 ? 'l' : 'is'}` : `${fmtEst(d)} disponíve${d === 1 ? 'l' : 'is'}`;
+    });
+    if (aviso) aviso.innerHTML = nFalta ? `<i class="fas fa-triangle-exclamation"></i> ${plural(nFalta, 'item', 'itens')} sem estoque (−${fmtEst(falta)})` : '';
+}
