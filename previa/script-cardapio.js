@@ -275,17 +275,18 @@ function aplicarTemaSite(t) {
     // Guarda a imagem original para voltar a ela quando o campo fica vazio (prévia ao vivo).
     const trocarImg = (sel, v) => { document.querySelectorAll(sel).forEach(img => {
         if (img.dataset.orig === undefined) img.dataset.orig = img.getAttribute('src') || '';
-        if (!v) { img.style.display = ''; img.src = img.dataset.orig; }
+        if (!v) { if (img.dataset.temaCedo && document.getElementById('tema-cedo-css')) return; img.style.display = ''; img.src = img.dataset.orig; }
         else if (v === SEM) img.style.display = 'none';
         else { img.style.display = ''; img.src = v; } }); };
     const trocarFundo = (sel, v) => { const el = document.querySelector(sel); if (!el) return; el.style.backgroundImage = !v ? '' : (v === SEM ? 'none' : `url('${v}')`); };
     // 2026-10-15: o cardápio tem topo, rodapé e logo do menu próprios (e cada cardápio pode ter os seus).
+    // 2026-11-25: em branco no cardápio = imagem padrão do site (não copia mais a da página inicial).
     const idCardImg = ehCardapio && window.__cardapioAtual ? window.__cardapioAtual.id : 'padrao';
     const doCard = (t.porCardapio && t.porCardapio[idCardImg] && t.porCardapio[idCardImg].imgs) || {};
-    const imgTopoUsar = ehCardapio ? (doCard.imgTopoCardapio || t.imgTopoCardapio || t.imgTopo) : t.imgTopo;
-    const imgRodapeUsar = ehCardapio ? (doCard.imgRodapeCardapio || t.imgRodapeCardapio || t.imgRodape) : t.imgRodape;
+    const imgTopoUsar = ehCardapio ? (doCard.imgTopoCardapio || t.imgTopoCardapio) : t.imgTopo;
+    const imgRodapeUsar = ehCardapio ? (doCard.imgRodapeCardapio || t.imgRodapeCardapio) : t.imgRodape;
     trocarImg('.hero-logo-big', t.logoPrincipal);
-    trocarImg('.menu-logo-img', ehCardapio ? (doCard.logoMenuCardapio || t.logoMenuCardapio || t.logoMenu || t.logoPrincipal) : (t.logoMenu || t.logoPrincipal));
+    trocarImg('.menu-logo-img', ehCardapio ? (doCard.logoMenuCardapio || t.logoMenuCardapio) : (t.logoMenu || t.logoPrincipal));
     trocarImg('.footer-logo', t.logoRodape);
     trocarFundo('header', imgTopoUsar);
     // Sem imagem no topo: tira também a sombra que marcava o espaço.
@@ -307,7 +308,7 @@ function aplicarTemaSite(t) {
     add(t.corTituloCategorias, '.categoria-title { color: $C !important; }');
     add(t.corBotoesCategorias, '#categorias-horizontal a:not(.active-link) { background: $C !important; }');
     add(t.corTextoCategorias, '#categorias-horizontal a:not(.active-link) { color: $C !important; }');
-    add(t.corFundoItens, '.table-card { background: $C !important; }');
+    add(t.corFundoItens, '.table-card { background: $C !important; --fundo-itens: $C; }');
     add(t.corTituloItens, 'td.col-item, td.col-item .item-nome-texto { color: $C !important; }');
     add(t.corDescricoes, '.descricao, .peso-mobile { color: $C !important; }');
     add(t.corResumoPedido, '#fixed-summary { background: $C !important; }');
@@ -343,7 +344,14 @@ function prepararPreviaAoVivo() {
             const abrir = ev.data.abrir || '';
             // Na prévia, o comunicado não fica na frente do que está sendo editado.
             const aviso = document.getElementById('popup-aviso');
-            if (aviso) { aviso.classList.remove('show'); aviso.style.display = 'none'; }
+            if (aviso) {
+                if (abrir === 'aviso') {
+                    const tt = document.getElementById('aviso-titulo'), tx = document.getElementById('aviso-texto');
+                    if (tt && !tt.textContent.trim()) tt.textContent = 'Título do comunicado';
+                    if (tx && !tx.textContent.trim()) tx.textContent = 'Texto do comunicado, como aparece para o cliente ao abrir o cardápio.';
+                    aviso.style.display = 'flex'; aviso.classList.add('show');
+                } else { aviso.classList.remove('show'); aviso.style.display = 'none'; }
+            }
             const menu = document.getElementById('side-menu');
             if (menu) menu.classList.toggle('active', abrir === 'menu');
             const about = document.getElementById('aboutModal');
@@ -453,10 +461,11 @@ async function resolverImagensTema(t) {
 function escSite(v) { return String(v ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
 function hrefAcaoSite(item) {
     const acao = item.acao || 'link';
-    const link = String(item.link || '').trim();
+    // 2026-11-25: "index.html" vira "./" (o endereço principal do site), para abrir sempre a página inicial atual.
+    const link = String(item.link || '').trim().replace(/^(\.\/)?index\.html(?=$|[?#])/i, './');
     if (acao === 'quem_somos') return { href: '#', abreQuemSomos: true };
     if (acao === 'cardapio') return { href: link || (item.cardapio && item.cardapio !== 'padrao' ? `cardapio.html?menu=${encodeURIComponent(item.cardapio)}` : 'cardapio.html') };
-    if (acao === 'inicio') return { href: link || 'index.html' };
+    if (acao === 'inicio') return { href: link || './' };
     if (acao === 'whatsapp') { const n = link.replace(/\D/g, ''); return { href: n ? `https://wa.me/${n}` : link, externo: true }; }
     return { href: link || '#', externo: /^https?:/i.test(link) };
 }
@@ -514,7 +523,19 @@ async function carregarDadosSite(id) {
 
 // Textos do cardápio editáveis no painel (Layout > Cardápio).
 window.__textosCardapio = { tituloResumo: 'RESUMO DO PEDIDO', botaoFazerPedido: 'FAZER PEDIDO', tituloInfo: 'INFORMAÇÕES DO PEDIDO', botaoConfirmar: 'CONFIRMAR PEDIDO', saudacaoWhatsapp: 'Olá, Favu!\nGostaria de encomendar os itens abaixo:',
-    tituloCupom: '', phCupom: '', botaoAplicar: '', rotuloNome: '', phNome: '', rotuloTelefone: '', phTelefone: '', rotuloData: '', rotuloPagamento: '', rotuloObs: '', phObs: '', botaoEditar: '', botaoAdicionar: '' };
+    tituloCupom: '', phCupom: '', botaoAplicar: '', rotuloNome: '', phNome: '', rotuloTelefone: '', phTelefone: '', rotuloData: '', rotuloHorario: '', rotuloPagamento: '', rotuloObs: '', phObs: '', botaoEditar: '', botaoAdicionar: '',
+    // 2026-12-02: barra do carrinho e títulos das colunas (computador / celular).
+    chavePix: 'favucozinha@gmail.com', rotuloBarraCarrinho: 'Ver pedido', cabItem: 'ITEM', cabTamanho: 'Tamanho', cabTamanhoCel: 'TAM.', cabMinimo: 'Mínimo', cabMinimoCel: 'MÍN.', cabUnidade: 'Unidade', cabUnidadeCel: 'UNID.', cabQuantidade: 'Quantidade', cabQuantidadeCel: 'QTD' };
+// Escreve os títulos das colunas com os textos do painel (tabelas já montadas e as próximas).
+function atualizarCabecalhosTabela() {
+    const T = window.__textosCardapio;
+    const txt = (el, v) => { if (el && v != null) el.textContent = v; };
+    document.querySelectorAll('.table-card th.col-item').forEach(el => txt(el, T.cabItem));
+    document.querySelectorAll('.table-card th.col-sec').forEach(el => { const m = el.dataset.tipo === 'Mínimo'; txt(el.querySelector('.th-mobile'), m ? T.cabMinimoCel : T.cabTamanhoCel); txt(el.querySelector('.th-desktop'), m ? T.cabMinimo : T.cabTamanho); });
+    document.querySelectorAll('.table-card th.col-unid').forEach(el => { txt(el.querySelector('.th-mobile'), T.cabUnidadeCel); txt(el.querySelector('.th-desktop'), T.cabUnidade); });
+    document.querySelectorAll('.table-card th.col-qtd').forEach(el => { txt(el.querySelector('.th-mobile'), T.cabQuantidadeCel); txt(el.querySelector('.th-desktop'), T.cabQuantidade); });
+    document.querySelectorAll('.cab-item-mobile').forEach(el => { const sp = el.children; const tipo = el.dataset.tipo || ''; txt(sp[0], tipo === 'Mínimo' ? T.cabMinimoCel : (tipo && tipo !== 'Nenhuma' ? T.cabTamanhoCel : '')); txt(sp[1], T.cabUnidadeCel); txt(sp[2], T.cabQuantidadeCel); });
+}
 async function aplicarSiteCardapio() {
     const tema = window.__temaAtual || {};
     const idCard = (window.__cardapioAtual && window.__cardapioAtual.id) || 'padrao';
@@ -537,6 +558,8 @@ function aplicarConteudoCardapio(cardapio, inicio) {
     texto('#popup-pedido label[for="nome"]', T.rotuloNome); dentro('#nome', T.phNome);
     texto('#popup-pedido label[for="telefone"]', T.rotuloTelefone); dentro('#telefone', T.phTelefone);
     texto('#popup-pedido label[for="data"]', T.rotuloData); texto('#popup-pedido label[for="pagamento"]', T.rotuloPagamento);
+    texto('#popup-pedido label[for="horario"]', T.rotuloHorario); texto('#summary-label', T.rotuloBarraCarrinho);
+    atualizarCabecalhosTabela();
     texto('#popup-pedido label[for="observacoes"]', T.rotuloObs); dentro('#observacoes', T.phObs);
     texto('#popup-pedido .btn-secondary[onclick*="editarPedido"]', T.botaoEditar); texto('#popup-pedido .btn-secondary[onclick*="fecharPopup"]', T.botaoAdicionar);
     if (cardapio.rodape) aplicarRodapeSite(cardapio.rodape);
@@ -617,6 +640,9 @@ async function aplicarTemaComImagens(t, antesDasImagens) {
         if (antesDasImagens) await antesDasImagens();
         aplicarTemaSite(await resolverImagensTema(t));
     } catch (e) {}
+    // O tema completo já está na tela: sai o tema "adiantado" do início da página.
+    document.getElementById('tema-cedo-css')?.remove();
+    document.documentElement.classList.remove('tema-esperando');
 }
 async function obterTemaComCache(aoMudar) {
     const previa = new URLSearchParams(location.search).has('tema_previa');
@@ -654,14 +680,17 @@ function snapRestFs(docs) {
     const lista = docs.map(d => { const dados = camposRestFs(d.fields); const id = String(d.name || '').split('/').pop(); return { id, exists: () => true, data: () => dados }; });
     return { docs: lista, empty: !lista.length, size: lista.length, forEach: fn => lista.forEach(fn) };
 }
+// 2026-11-20: os itens vêm sem as fotos (as fotos guardadas no banco somavam 16 MB).
+const MASCARA_PRODUTOS = '&mask.fieldPaths=nome&mask.fieldPaths=categoria&mask.fieldPaths=categoriaAnterior&mask.fieldPaths=min&mask.fieldPaths=minimo&mask.fieldPaths=minimoExigido&mask.fieldPaths=descricaoItem&mask.fieldPaths=descricaoPopup&mask.fieldPaths=descricaoResumo&mask.fieldPaths=ativo&mask.fieldPaths=tamanho&mask.fieldPaths=preco&mask.fieldPaths=ordem&mask.fieldPaths=cardapio&mask.fieldPaths=cardapios&mask.fieldPaths=peso&mask.fieldPaths=unidade&mask.fieldPaths=visivel&mask.fieldPaths=oculto&mask.fieldPaths=destaque&mask.fieldPaths=temFoto';
 async function colecaoRestFs(nome) {
     const docs = []; let token = '';
+    const mascara = nome === 'produtos' ? MASCARA_PRODUTOS : '';
     const pre = preCarregado(nome);
     for (let n = 0; n < 20; n++) {
         let j;
         if (n === 0 && pre) j = await pre;
         else {
-            const r = await fetch(`${URL_REST_FS}/${nome}?pageSize=300&key=${firebaseConfig.apiKey}${token ? `&pageToken=${encodeURIComponent(token)}` : ''}`);
+            const r = await fetch(`${URL_REST_FS}/${nome}?pageSize=300&key=${firebaseConfig.apiKey}${mascara}${token ? `&pageToken=${encodeURIComponent(token)}` : ''}`);
             if (!r.ok) throw new Error('rest ' + r.status);
             j = await r.json();
         }
@@ -687,6 +716,85 @@ async function docRestFs(colecao, id) {
     return { id, exists: () => true, data: () => dados };
 }
 // ---------- Cardápio guardado no aparelho (2026-11-19) ----------
+
+// =====================================================================
+// 2026-12-02 (TESTE): FOTO DO ITEM NA LISTA DO CARDÁPIO
+// Liga com ?fotos=1 no endereço (fica ligado neste aparelho) e desliga com ?fotos=0.
+// Cada foto é buscada só quando o item aparece na tela, reduzida para miniatura
+// e guardada no aparelho; nas próximas visitas aparece na hora.
+// =====================================================================
+const FOTOS_NA_LISTA = (() => {
+    // Ligado para todos. Só desliga se alguém abrir com ?fotos=0 (para teste).
+    try {
+        const q = new URLSearchParams(location.search).get('fotos');
+        if (q === '0') localStorage.setItem('favu_fotos_lista', '0');
+        if (q === '1') localStorage.removeItem('favu_fotos_lista');
+        return localStorage.getItem('favu_fotos_lista') !== '0' && window.__fotosNaLista !== false;
+    } catch (e) { return new URLSearchParams(location.search).get('fotos') !== '0'; }
+})();
+if (FOTOS_NA_LISTA) document.documentElement.classList.add('fotos-na-lista');
+try { Object.keys(localStorage).forEach(k => { if (k.startsWith('favu_mini_') || k.startsWith('favu_mini2_')) localStorage.removeItem(k); }); } catch (e) {}
+function imagensDoProduto(p) { return [...new Set([...(Array.isArray(p && p.imagensUrls) ? p.imagensUrls : []), p && p.imagemUrl].filter(Boolean))]; }
+function chaveMiniFoto(id) { const p = bancoDeProdutos[id] || {}; return 'favu_mini3_' + id + '_' + (Number(p.temFoto) || 0); }
+function reduzirFoto(src, lado = 480) {
+    // Reduz sem cortar: o lado maior fica com "lado" pixels e a proporção é mantida.
+    return new Promise(resolve => {
+        const img = new Image();
+        img.onload = () => {
+            try {
+                const w = img.naturalWidth, h = img.naturalHeight, k = Math.min(1, lado / Math.max(w, h));
+                const c = document.createElement('canvas'); c.width = Math.round(w * k); c.height = Math.round(h * k);
+                c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+                resolve(c.toDataURL('image/jpeg', 0.72));
+            } catch (e) { resolve(src); }
+        };
+        img.onerror = () => resolve('');
+        img.src = src;
+    });
+}
+function mostrarMiniFoto(el, src) {
+    el.style.backgroundImage = `url("${src}")`; el.classList.add('pronta');
+    const im = new Image(); im.onload = () => { if (im.naturalWidth && im.naturalHeight) el.style.setProperty('--ar', im.naturalWidth + ' / ' + im.naturalHeight); }; im.src = src;
+}
+async function obterMiniFoto(id) {
+    const chave = chaveMiniFoto(id);
+    try { const c = localStorage.getItem(chave); if (c) return c; } catch (e) {}
+    const p = bancoDeProdutos[id] || {};
+    let imgs = imagensDoProduto(p);
+    if (!imgs.length) {
+        let snap = null;
+        try { snap = await docRestFs('produtos', id); } catch (e) { try { snap = await getDoc(doc(db, 'produtos', id)); } catch (e2) {} }
+        const d = snap && snap.exists() ? snap.data() : {};
+        p.imagensUrls = Array.isArray(d.imagensUrls) ? d.imagensUrls : []; p.imagemUrl = d.imagemUrl || '';
+        imgs = imagensDoProduto(p);
+    }
+    if (!imgs.length) return '';
+    const mini = await reduzirFoto(imgs[0]);
+    if (mini && mini.startsWith('data:')) { try { localStorage.setItem(chave, mini); } catch (e) {} }
+    return mini;
+}
+let filaMini = [], ativasMini = 0, observadorMini = null;
+function proximaMini() {
+    while (ativasMini < 3 && filaMini.length) {
+        const el = filaMini.shift(); ativasMini++;
+        obterMiniFoto(el.dataset.miniId).then(src => {
+            if (src) mostrarMiniFoto(el, src); else el.classList.add('sem-foto');
+        }).catch(() => el.classList.add('sem-foto')).finally(() => { ativasMini--; proximaMini(); });
+    }
+}
+window.observarMiniFotos = function() {
+    if (!FOTOS_NA_LISTA) return;
+    const caixas = document.querySelectorAll('.mini-foto[data-mini-id]:not([data-vista])');
+    if (!caixas.length) return;
+    // Mostra na hora as que já estão guardadas no aparelho.
+    caixas.forEach(el => { try { const c = localStorage.getItem(chaveMiniFoto(el.dataset.miniId)); if (c) { mostrarMiniFoto(el, c); el.dataset.vista = '1'; } } catch (e) {} });
+    const resto = [...caixas].filter(el => !el.dataset.vista);
+    if (!('IntersectionObserver' in window)) { resto.forEach(el => { el.dataset.vista = '1'; filaMini.push(el); }); proximaMini(); return; }
+    if (!observadorMini) observadorMini = new IntersectionObserver(ents => ents.forEach(en => {
+        if (en.isIntersecting) { observadorMini.unobserve(en.target); en.target.dataset.vista = '1'; filaMini.push(en.target); proximaMini(); }
+    }), { rootMargin: '250px' });
+    resto.forEach(el => observadorMini.observe(el));
+};
 const CHAVE_CACHE_MENU = 'favu_menu_cache_v1';
 function serializarMenu([cat, prod]) {
     const lista = snap => (snap.docs || []).map(d => ({ id: d.id, d: d.data() }));
@@ -741,13 +849,20 @@ function primeiroQueChegar(promessas) {
         promessas.forEach(p => Promise.resolve(p).then(ok, e => { if (++erros === promessas.length) falha(e); }));
     });
 }
-function buscarColecaoRapido(nome, consultaSdk, filtro) {
+function buscarColecaoRapido(nome, consultaSdk, filtro, opcoes) {
     const viaRest = colecaoRestFs(nome).then(snap => {
         if (!filtro) return snap;
         const lista = snap.docs.filter(d => filtro(d.data()));
         return { docs: lista, empty: !lista.length, size: lista.length, forEach: fn => lista.forEach(fn) };
     });
-    return primeiroQueChegar([getDocs(consultaSdk), viaRest]);
+    if (!opcoes || !opcoes.sdkSoSeDemorar) return primeiroQueChegar([getDocs(consultaSdk), viaRest]);
+    const viaSdk = new Promise((ok, falha) => {
+        let iniciou = false;
+        const iniciar = () => { if (iniciou) return; iniciou = true; getDocs(consultaSdk).then(ok, falha); };
+        const espera = setTimeout(iniciar, opcoes.sdkSoSeDemorar);
+        viaRest.then(() => clearTimeout(espera), () => { clearTimeout(espera); iniciar(); });
+    });
+    return primeiroQueChegar([viaSdk, viaRest]);
 }
 function buscarDocRapido(colecao, id) {
     return primeiroQueChegar([getDoc(doc(db, colecao, id)), docRestFs(colecao, id)]);
@@ -958,7 +1073,9 @@ document.addEventListener("DOMContentLoaded", async function () {
     async function carregarAvisos() {
         try {
             await carregarCardapioAtual();
-            const avisosSnap = await buscarColecaoRapido('avisos', collection(db, "avisos"));
+            // 2026-11-20: os comunicados têm fotos pesadas; esperam o cardápio aparecer.
+            if (window.__menuPronto) await window.__menuPronto;
+            const avisosSnap = await buscarColecaoRapido('avisos', collection(db, "avisos"), null, { sdkSoSeDemorar: 7000 });
             const agora = Date.now();
             const avisosAtivos = [];
 
@@ -1020,7 +1137,7 @@ document.addEventListener("DOMContentLoaded", async function () {
         const [, cat, prod] = await Promise.all([
             carregarCardapioAtual(),
             buscarColecaoRapido('categorias', collection(db, "categorias")),
-            buscarColecaoRapido('produtos', query(collection(db, "produtos"), where("ativo", "==", true)), d => d.ativo === true)
+            buscarColecaoRapido('produtos', query(collection(db, "produtos"), where("ativo", "==", true)), d => d.ativo === true, { sdkSoSeDemorar: 7000 })
         ]);
         return [cat, prod];
     }
@@ -1220,19 +1337,20 @@ document.addEventListener("DOMContentLoaded", async function () {
         function gerarEstruturaTabela(idTabela, nomeCat, tipoColuna) {
             let thSecundaria = '';
             if (tipoColuna && tipoColuna !== 'Nenhuma') {
-                const lblMobile = tipoColuna === 'Mínimo' ? 'MÍN.' : 'TAM.';
-                const lblDesktop = tipoColuna === 'Mínimo' ? 'Mínimo' : 'Tamanho';
-                thSecundaria = `<th class="col-sec"><span class="th-mobile">${lblMobile}</span><span class="th-desktop">${lblDesktop}</span></th>`;
+                const T = window.__textosCardapio;
+                const lblMobile = tipoColuna === 'Mínimo' ? T.cabMinimoCel : T.cabTamanhoCel;
+                const lblDesktop = tipoColuna === 'Mínimo' ? T.cabMinimo : T.cabTamanho;
+                thSecundaria = `<th class="col-sec" data-tipo="${tipoColuna}"><span class="th-mobile">${lblMobile}</span><span class="th-desktop">${lblDesktop}</span></th>`;
             }
             return `<div class="table-card" style="margin-bottom: 20px;">
                 <table id="${idTabela}">
                     <caption>${nomeCat}</caption>
                     <thead><tr>
-                        <th class="col-item">ITEM</th>
+                        <th class="col-item">${window.__textosCardapio.cabItem}</th>
                         <th class="col-icon"></th>
                         ${thSecundaria}
-                        <th class="col-unid"><span class="th-mobile">UNID.</span><span class="th-desktop">Unidade</span></th>
-                        <th class="col-qtd"><span class="th-mobile">QTD</span><span class="th-desktop">Quantidade</span></th>
+                        <th class="col-unid"><span class="th-mobile">${window.__textosCardapio.cabUnidadeCel}</span><span class="th-desktop">${window.__textosCardapio.cabUnidade}</span></th>
+                        <th class="col-qtd"><span class="th-mobile">${window.__textosCardapio.cabQuantidadeCel}</span><span class="th-desktop">${window.__textosCardapio.cabQuantidade}</span></th>
                     </tr></thead>
                     <tbody></tbody>
                 </table>
@@ -1334,7 +1452,7 @@ document.addEventListener("DOMContentLoaded", async function () {
                 </div>`;
 
             const imagensProdutoItem = getProdutoImagensCliente(item);
-            const temFoto = imagensProdutoItem.length > 0;
+            const temFoto = imagensProdutoItem.length > 0 || Number(item.temFoto) > 0;
             // 2026-10-15: a descrição do produto é a descrição da imagem. Não aparece
             // embaixo do nome: abre na janela da foto, ou pelo ícone (i) quando não há foto.
             const textoDescricaoItem = String(item.descricaoItem || item.descricaoPopup || '').trim();
@@ -1351,9 +1469,19 @@ document.addEventListener("DOMContentLoaded", async function () {
             const cssClickable = isClickable ? 'item-nome-clickable tem-foto' : '';
             const inlineClickable = isClickable ? `data-item-id="${itemId}" style="cursor: pointer;"` : ``;
 
-            const celulaNomeHTML = `
-                <div class="item-nome-texto" style="line-height: 1.2;">${window.formatText(itemNameClean)}</div>
-            `;
+            const comMini = FOTOS_NA_LISTA && temFoto;
+            if (comMini) iconeHint = '';
+            const T_ = window.__textosCardapio;
+            const rotuloSecMobile = configCategoria.tipoColuna === 'Mínimo' ? T_.cabMinimoCel : (configCategoria.tipoColuna && configCategoria.tipoColuna !== 'Nenhuma' ? T_.cabTamanhoCel : '');
+            const cabecalhoMobile = `<div class="cab-item-mobile" data-tipo="${configCategoria.tipoColuna || ''}"><span>${rotuloSecMobile}</span><span>${T_.cabUnidadeCel}</span><span>${T_.cabQuantidadeCel}</span></div>`;
+            // 2026-12-02: a descrição aparece no próprio item (depois da foto), no lugar do ícone (i).
+            const descricaoListaHTML = temDescPopup ? `<div class="item-descricao-lista">${window.formatText(textoDescricaoItem)}</div>` : '';
+            if (temDescPopup) iconeHint = '';
+            const celulaNomeHTML = (comMini ? `
+                <div class="item-com-mini"><div class="mini-foto" data-mini-id="${itemId}"></div><div class="item-textos"><div class="item-nome-texto" style="line-height: 1.2;">${window.formatText(itemNameClean)}</div>${descricaoListaHTML}</div></div>
+            ` : `
+                <div class="item-nome-texto" style="line-height: 1.2;">${window.formatText(itemNameClean)}</div>${descricaoListaHTML}
+            `) + cabecalhoMobile;
             
             let tdSecundaria = '';
             if (configCategoria.tipoColuna && configCategoria.tipoColuna !== 'Nenhuma') {
@@ -1361,7 +1489,7 @@ document.addEventListener("DOMContentLoaded", async function () {
                 if (typeof exibicaoColuna2 === 'string' && exibicaoColuna2.includes(' (')) {
                     exibicaoColuna2 = exibicaoColuna2.replace(' (', ' <span class="peso-mobile">(') + '</span>';
                 }
-                tdSecundaria = `<td class="col-sec">${exibicaoColuna2}</td>`;
+                tdSecundaria = `<td class="col-sec"${configCategoria.tipoColuna === 'Mínimo' ? ' data-rotulo="Mín."' : ''}>${exibicaoColuna2}</td>`;
             }
 
             const celulasRestantesHTML = `${tdSecundaria}<td class="col-unid"><span class="moeda">R$</span> <span class="valor">${precoFormatado}</span></td><td class="col-qtd"><div class="quantidade-container">${inputHtml}${erroHtml}</div></td>`;
@@ -1369,6 +1497,7 @@ document.addEventListener("DOMContentLoaded", async function () {
             if (agruparPorNome) {
                 if (chaveAgrupamento !== chaveAtual) {
                     chaveAtual = chaveAgrupamento; const rows = contagemNomes[chaveAgrupamento];
+                    tr.classList.add('grupo-inicio'); if (comMini) tr.classList.add('com-foto');
                     tr.innerHTML = `
                         <td rowspan="${rows}" class="item-group-cell col-item ${cssClickable}" ${inlineClickable}>
                             ${celulaNomeHTML}
@@ -1394,10 +1523,11 @@ document.addEventListener("DOMContentLoaded", async function () {
                     </td>
                     ${celulasRestantesHTML}
                 `; 
-                tr.classList.add('group-separator');
+                tr.classList.add('group-separator', 'grupo-inicio'); if (comMini) tr.classList.add('com-foto');
             }
             tbodyBase.appendChild(tr);
         }
+        setTimeout(() => window.observarMiniFotos && window.observarMiniFotos(), 0);
 
         tbodyBase.querySelectorAll('.quantidade-input').forEach(input => {
             input.addEventListener("input", function() {
@@ -1425,7 +1555,8 @@ document.addEventListener("DOMContentLoaded", async function () {
         if(!itemInfo) return;
 
         const imagensProdutoPopup = getProdutoImagensCliente(itemInfo);
-        const temFoto = imagensProdutoPopup.length > 0;
+        const fotoPendente = !imagensProdutoPopup.length && Number(itemInfo.temFoto) > 0;
+        const temFoto = imagensProdutoPopup.length > 0 || fotoPendente;
         const textoDescricao = String(itemInfo.descricaoItem || itemInfo.descricaoPopup || '').trim();
         const temDescPopup = textoDescricao !== '';
         
@@ -1438,6 +1569,23 @@ document.addEventListener("DOMContentLoaded", async function () {
         window.produtoPopupImagens = imagensProdutoPopup;
         window.produtoPopupImagemAtual = 0;
         window.renderProdutoImagemPopup();
+        if (fotoPendente) {
+            // A foto vem do banco só agora, quando o cliente pede para ver.
+            const carrossel = document.getElementById('item-imagem-carousel');
+            if (carrossel) { carrossel.style.display = 'block'; carrossel.classList.add('foto-carregando'); }
+            const idFoto = itemInfo.id || itemId;
+            window.__fotoPedida = idFoto;
+            docRestFs('produtos', idFoto).catch(() => getDoc(doc(db, 'produtos', idFoto))).then(snap => {
+                const d = snap && snap.exists() ? snap.data() : {};
+                itemInfo.imagensUrls = Array.isArray(d.imagensUrls) ? d.imagensUrls : [];
+                itemInfo.imagemUrl = d.imagemUrl || '';
+                if (window.__fotoPedida !== idFoto) return;
+                if (carrossel) carrossel.classList.remove('foto-carregando');
+                window.produtoPopupImagens = getProdutoImagensCliente(itemInfo);
+                window.produtoPopupImagemAtual = 0;
+                window.renderProdutoImagemPopup();
+            }).catch(() => { if (carrossel) { carrossel.classList.remove('foto-carregando'); carrossel.style.display = 'none'; } });
+        }
         
         modal.style.display = 'flex'; 
         modal.classList.add('show'); 
@@ -1484,6 +1632,7 @@ document.addEventListener("DOMContentLoaded", async function () {
                 document.querySelectorAll('.categoria-group').forEach(group => group.classList.remove('active-group'));
                 this.classList.add('active-link'); const targetId = this.getAttribute('data-target');
                 document.getElementById(targetId).classList.add('active-group');
+                setTimeout(() => window.observarMiniFotos && window.observarMiniFotos(), 50);
                 setTimeout(() => { const container = document.getElementById('categorias-horizontal'); const scrollAmount = this.offsetLeft - container.offsetLeft - 50; container.scrollTo({ left: Math.max(0, scrollAmount), behavior: 'smooth' }); }, 100);
             });
         });
@@ -2017,6 +2166,7 @@ document.addEventListener("DOMContentLoaded", async function () {
         const resumoItensPopup = document.getElementById("popup-resumo-itens"); const resumoTotalPopup = document.getElementById("popup-resumo-total");
         const fixedSummary = document.getElementById("fixed-summary"); const btnContainer = document.getElementById("fazer-pedido-button-container");
         if (!resumoItensPopup) return; resumoItensPopup.innerHTML = ''; 
+        document.querySelectorAll('.quantidade-input').forEach(i => { const tr = i.closest('tr'); if (tr) tr.classList.toggle('tem-qtd', (parseInt(i.value) || 0) > 0); });
         const gruposResumo = {}; const totaisPorGrupo = {};
         
         let temErroMinimo = false;
@@ -2147,7 +2297,9 @@ document.addEventListener("DOMContentLoaded", async function () {
         } else {
             resumoTotalPopup.style.display = ''; fixedSummary.style.display = 'flex';
             document.getElementById("summary-total").textContent = `R$ ${totalLiquido.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}`;
-            document.getElementById("summary-item-count").textContent = ` / ${totalItens} itens`;
+            document.getElementById("summary-item-count").textContent = `${totalItens} ${totalItens === 1 ? 'item' : 'itens'}`;
+            const selo = document.getElementById("summary-badge");
+            if (selo && selo.textContent !== String(totalItens)) { selo.textContent = totalItens; fixedSummary.classList.remove('pulsar'); void fixedSummary.offsetWidth; fixedSummary.classList.add('pulsar'); }
             
             resumoTotalPopup.innerHTML = `TOTAL: R$ ${totalLiquido.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}`;
             
@@ -2173,7 +2325,11 @@ document.addEventListener("DOMContentLoaded", async function () {
 
         const idPedido = gerarIdPedido(); 
         const linhaCardapio = window.__cardapioAtual && window.__cardapioAtual.id !== 'padrao' ? `*Cardápio: ${window.__cardapioAtual.nome}*\n` : '';
-        let txt = `${String(window.__textosCardapio.saudacaoWhatsapp).replace(/\\n/g, '\n')}\n\n*ID: ${idPedido}*\n${linhaCardapio}\n- *Resumo:*\n\n`;
+        // 2026-12-02: o WhatsApp lia o número do pedido (14 dígitos seguidos, como um CNPJ) e o
+        // telefone (55 + DDD + número) como "chave Pix" e mostrava o botão "Copiar chave Pix"
+        // com o número errado. Na mensagem eles vão separados; o ID gravado não muda.
+        const idPedidoMsg = String(idPedido).replace(/^(PED-)?(\d{8})(\d{6})$/, (m, pre, a, b) => `${pre || ''}${a}-${b}`);
+        let txt = `${String(window.__textosCardapio.saudacaoWhatsapp).replace(/\\n/g, '\n')}\n\n*Pedido: ${idPedidoMsg}*\n${linhaCardapio}\n- *Resumo:*\n\n`;
         const moedaWA = (v) => (Number(v) || 0).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
         let total = 0; 
         const gResumo = {}; 
@@ -2299,7 +2455,8 @@ document.addEventListener("DOMContentLoaded", async function () {
         txt += `Valor dos Itens: R$ ${moedaWA(total)}\n`;
         if(cupomAplicado.codigo) { txt += `Cupom: ${cupomAplicado.codigo}\n`; txt += `Desconto: -R$ ${moedaWA(cupomAplicado.desconto)}\n`; }
         txt += `*Total Final: R$ ${moedaWA(totalLiquido)}*\n\n`;
-        txt += `- *Informações:*\nNome: ${nm}\nNúmero: ${validarEFormatarTelefone(tel)}\nData: ${dataFormatada}\nHorário: ${hr.substring(0,5)}\nPagamento: ${formatarPagamentoCliente(pag, modalidadeCredito)}\n`;
+        const telMsg = (() => { let n = String(tel).replace(/\D/g, ''); if (n.length > 11 && n.startsWith('55')) n = n.slice(2); if (n.length === 11) return `(${n.slice(0,2)}) ${n.slice(2,7)}-${n.slice(7)}`; if (n.length === 10) return `(${n.slice(0,2)}) ${n.slice(2,6)}-${n.slice(6)}`; if (n.length === 9) return `${n.slice(0,5)}-${n.slice(5)}`; return tel; })();
+        txt += `- *Informações:*\nNome: ${nm}\nNúmero: ${telMsg}\nData: ${dataFormatada}\nHorário: ${hr.substring(0,5)}\nPagamento: ${formatarPagamentoCliente(pag, modalidadeCredito)}\n`;
         if(obs) txt += `Observações: ${obs}\n`;
 
         const dadosPedido = {

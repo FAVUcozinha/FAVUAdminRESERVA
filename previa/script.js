@@ -1,15 +1,19 @@
-import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
-import { getFirestore, initializeFirestore, collection, getDocs, getDoc, doc } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
-
-const app = initializeApp({
-    apiKey: "AIzaSyD5JlV7R2w629uiescD4AiixNAr-Qt0qI0",
-    authDomain: "favu-app.firebaseapp.com",
-    projectId: "favu-app"
+// 2026-12-02: o Firebase carrega em segundo plano. Antes a página inicial inteira esperava
+// ele baixar para começar, e o tema guardado (ex.: Natal) só aparecia depois de "piscar".
+// Conexão simples ("long polling"): o modo padrão trava no navegador interno do Instagram.
+const SDK_FIREBASE = "https://www.gstatic.com/firebasejs/10.7.1/";
+const sdkPronto = Promise.all([import(SDK_FIREBASE + "firebase-app.js"), import(SDK_FIREBASE + "firebase-firestore.js")]).then(([modApp, f]) => {
+    const app = modApp.initializeApp({ apiKey: "AIzaSyD5JlV7R2w629uiescD4AiixNAr-Qt0qI0", authDomain: "favu-app.firebaseapp.com", projectId: "favu-app" });
+    let banco;
+    try { banco = f.initializeFirestore(app, { experimentalForceLongPolling: true }); } catch (e) { banco = f.getFirestore(app); }
+    return { f, db: banco };
 });
-// 2026-11-19: conexão simples ("long polling"). O modo padrão do Firebase trava no
-// navegador interno do Instagram/Facebook (de onde vem o link da bio) e o cardápio não abria.
-let db;
-try { db = initializeFirestore(app, { experimentalForceLongPolling: true }); } catch (e) { db = getFirestore(app); }
+sdkPronto.catch(e => console.warn('Firebase:', e));
+const db = {};
+function collection(_db, ...partes) { return sdkPronto.then(x => x.f.collection(x.db, ...partes)); }
+function doc(_db, ...partes) { return sdkPronto.then(x => x.f.doc(x.db, ...partes)); }
+async function getDocs(q) { const x = await sdkPronto; return x.f.getDocs(await q); }
+async function getDoc(r) { const x = await sdkPronto; return x.f.getDoc(await r); }
 
 // ==========================================
 // FORMATADOR DE TEXTO RICO SEGURO
@@ -122,17 +126,18 @@ function aplicarTemaSite(t) {
     // Guarda a imagem original para voltar a ela quando o campo fica vazio (prévia ao vivo).
     const trocarImg = (sel, v) => { document.querySelectorAll(sel).forEach(img => {
         if (img.dataset.orig === undefined) img.dataset.orig = img.getAttribute('src') || '';
-        if (!v) { img.style.display = ''; img.src = img.dataset.orig; }
+        if (!v) { if (img.dataset.temaCedo && document.getElementById('tema-cedo-css')) return; img.style.display = ''; img.src = img.dataset.orig; }
         else if (v === SEM) img.style.display = 'none';
         else { img.style.display = ''; img.src = v; } }); };
     const trocarFundo = (sel, v) => { const el = document.querySelector(sel); if (!el) return; el.style.backgroundImage = !v ? '' : (v === SEM ? 'none' : `url('${v}')`); };
     // 2026-10-15: o cardápio tem topo, rodapé e logo do menu próprios (e cada cardápio pode ter os seus).
+    // 2026-11-25: em branco no cardápio = imagem padrão do site (não copia mais a da página inicial).
     const idCardImg = ehCardapio && window.__cardapioAtual ? window.__cardapioAtual.id : 'padrao';
     const doCard = (t.porCardapio && t.porCardapio[idCardImg] && t.porCardapio[idCardImg].imgs) || {};
-    const imgTopoUsar = ehCardapio ? (doCard.imgTopoCardapio || t.imgTopoCardapio || t.imgTopo) : t.imgTopo;
-    const imgRodapeUsar = ehCardapio ? (doCard.imgRodapeCardapio || t.imgRodapeCardapio || t.imgRodape) : t.imgRodape;
+    const imgTopoUsar = ehCardapio ? (doCard.imgTopoCardapio || t.imgTopoCardapio) : t.imgTopo;
+    const imgRodapeUsar = ehCardapio ? (doCard.imgRodapeCardapio || t.imgRodapeCardapio) : t.imgRodape;
     trocarImg('.hero-logo-big', t.logoPrincipal);
-    trocarImg('.menu-logo-img', ehCardapio ? (doCard.logoMenuCardapio || t.logoMenuCardapio || t.logoMenu || t.logoPrincipal) : (t.logoMenu || t.logoPrincipal));
+    trocarImg('.menu-logo-img', ehCardapio ? (doCard.logoMenuCardapio || t.logoMenuCardapio) : (t.logoMenu || t.logoPrincipal));
     trocarImg('.footer-logo', t.logoRodape);
     trocarFundo('header', imgTopoUsar);
     // Sem imagem no topo: tira também a sombra que marcava o espaço.
@@ -291,10 +296,11 @@ async function resolverImagensTema(t) {
 function escSite(v) { return String(v ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
 function hrefAcaoSite(item) {
     const acao = item.acao || 'link';
-    const link = String(item.link || '').trim();
+    // 2026-11-25: "index.html" vira "./" (o endereço principal do site), para abrir sempre a página inicial atual.
+    const link = String(item.link || '').trim().replace(/^(\.\/)?index\.html(?=$|[?#])/i, './');
     if (acao === 'quem_somos') return { href: '#', abreQuemSomos: true };
     if (acao === 'cardapio') return { href: link || (item.cardapio && item.cardapio !== 'padrao' ? `cardapio.html?menu=${encodeURIComponent(item.cardapio)}` : 'cardapio.html') };
-    if (acao === 'inicio') return { href: link || 'index.html' };
+    if (acao === 'inicio') return { href: link || './' };
     if (acao === 'whatsapp') { const n = link.replace(/\D/g, ''); return { href: n ? `https://wa.me/${n}` : link, externo: true }; }
     return { href: link || '#', externo: /^https?:/i.test(link) };
 }
@@ -347,6 +353,7 @@ function aplicarRodapeSite(r) {
     if (r.assinatura) document.querySelectorAll('footer .desktop-signature span').forEach(s => { s.textContent = r.assinatura; });
 }
 function aplicarConteudoInicio(c) {
+    setTimeout(() => document.documentElement.classList.remove('conteudo-esperando'), 0);
     if (!c) return;
     if (Array.isArray(c.botoesCapa)) {
         const grid = document.getElementById('dynamic-grid-links');
@@ -393,6 +400,9 @@ async function aplicarTemaComImagens(t, antesDasImagens) {
         if (antesDasImagens) await antesDasImagens();
         aplicarTemaSite(await resolverImagensTema(t));
     } catch (e) {}
+    // O tema completo já está na tela: sai o tema "adiantado" do início da página.
+    document.getElementById('tema-cedo-css')?.remove();
+    document.documentElement.classList.remove('tema-esperando');
 }
 async function obterTemaComCache(aoMudar) {
     const previa = new URLSearchParams(location.search).has('tema_previa');

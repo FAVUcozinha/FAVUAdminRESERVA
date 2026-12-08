@@ -16679,7 +16679,7 @@ window.criarCardHTML = function(p) {
             : `<span class="rd-ic ok" title="O estoque cobre os itens deste pedido"><i class="fas fa-check"></i></span>`;
     }
     const icObs = obs ? `<span class="rd-ic obs" title="${escapeHtmlPedido(obs)}"><i class="fas fa-note-sticky"></i></span>` : '';
-    const cardapio = p.CardapioId && p.CardapioId !== 'padrao' ? `<div class="rd-pc-cd"><i class="fas fa-book-open"></i>${escapeHtmlPedido(p.Cardapio || p.CardapioId)}</div>` : '';
+    const cardapio = p.CardapioId && p.CardapioId !== 'padrao' ? `<div class="rd-pc-cd">${escapeHtmlPedido(p.Cardapio || p.CardapioId)}</div>` : '';
     const alertas = (al.atraso ? `<div class="rd-pc-al r"><i class="fas fa-circle-exclamation"></i>Em atraso</div>` : '')
         + (al.pagamento ? `<div class="rd-pc-al a"><i class="fas fa-circle-exclamation"></i>Pagamento pendente/incompleto</div>` : '');
     const cupom = rdCupomDescontoPedido(p);

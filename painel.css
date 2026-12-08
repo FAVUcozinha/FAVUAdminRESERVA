@@ -503,3 +503,6 @@ html body.rd #admin-panel #t-pedidos .rd-pc-desc { margin-top: 2px; font-size: 1
 html body.rd #admin-panel #t-orcamentos .rd-orc-qtd .qtd-btn-table::before,
 html body.rd #admin-panel #t-orcamentos .rd-orc-qtd .qtd-btn-table::after { content: none !important; display: none !important; }
 html body.rd #admin-panel #t-orcamentos .rd-orc-qtd .quantidade-input-group .qtd-btn-table { font: 700 20px/1 var(--rd-ui) !important; color: var(--rd-rust-d) !important; }
+
+/* Botão da agenda (buscar contato): só no celular */
+@media (min-width: 641px) { html body.rd button[onclick*="buscarContato"] { display: none !important; } }
