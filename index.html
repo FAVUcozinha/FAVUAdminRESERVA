@@ -5806,7 +5806,7 @@ html body #t-horarios .excecoes-grade .excecao-card-cardapio { align-self: flex-
                 <a class="rd-link" data-tab="t-orcamentos" onclick="window.rdIr('t-orcamentos')"><i class="fas fa-calculator"></i><span class="rd-lbl">Orçamentos</span></a>
                 <a class="rd-link" data-tab="t-estoque-prod" onclick="window.rdIr('t-estoque-prod')"><i class="fas fa-boxes-stacked"></i><span class="rd-lbl">Estoque</span><b class="rd-n" data-rd-n="estoque"></b></a>
                 <div class="rd-grp">Cardápio</div>
-                <a class="rd-link" data-acao="cardapios" onclick="window.rdIr('cardapios')"><i class="fas fa-book-open"></i><span class="rd-lbl">Cardápios</span></a>
+                <a class="rd-link" data-tab="t-cardapios" onclick="window.rdIr('t-cardapios')"><i class="fas fa-book-open"></i><span class="rd-lbl">Cardápios</span></a>
                 <a class="rd-link" data-tab="t-prods" onclick="window.rdIr('t-prods')"><i class="fas fa-cookie-bite"></i><span class="rd-lbl">Produtos</span></a>
                 <a class="rd-link" data-tab="t-cats" onclick="window.rdIr('t-cats')"><i class="fas fa-tags"></i><span class="rd-lbl">Categorias</span></a>
                 <a class="rd-link" data-tab="t-cupons" onclick="window.rdIr('t-cupons')"><i class="fas fa-ticket-alt"></i><span class="rd-lbl">Cupons</span></a>
@@ -5816,7 +5816,7 @@ html body #t-horarios .excecoes-grade .excecao-card-cardapio { align-self: flex-
                 <a class="rd-link" data-tab="t-tema" onclick="window.rdIr('t-tema')"><i class="fas fa-palette"></i><span class="rd-lbl">Layout</span></a>
                 <div class="rd-grp">Financeiro</div>
                 <a class="rd-link" data-tab="t-gastos" onclick="window.rdIr('t-gastos')"><i class="fas fa-receipt"></i><span class="rd-lbl">Gastos</span></a>
-                <a class="rd-link" data-acao="fechamento" onclick="window.rdIr('fechamento')"><i class="fas fa-scale-balanced"></i><span class="rd-lbl">Fechamento</span></a>
+                <a class="rd-link" data-tab="t-fechamento" onclick="window.rdIr('t-fechamento')"><i class="fas fa-scale-balanced"></i><span class="rd-lbl">Fechamento</span></a>
             </nav>
             <div class="rd-rodape"><a class="rd-link" onclick="window.fazerLogout()"><i class="fas fa-right-from-bracket"></i><span class="rd-lbl">Sair</span></a></div>
         </aside>
@@ -5831,14 +5831,14 @@ html body #t-horarios .excecoes-grade .excecao-card-cardapio { align-self: flex-
             <div class="rd-sheet">
                 <div class="rd-sheet-cab"><b>Menu</b><button type="button" class="rd-x" onclick="window.rdMais(false)" aria-label="Fechar"><i class="fas fa-xmark"></i></button></div>
                 <div class="rd-mais-grade">
-                    <a data-acao="cardapios" onclick="window.rdIr('cardapios')"><i class="fas fa-book-open"></i>Cardápios</a>
+                    <a data-tab="t-cardapios" onclick="window.rdIr('t-cardapios')"><i class="fas fa-book-open"></i>Cardápios</a>
                     <a data-tab="t-cats" onclick="window.rdIr('t-cats')"><i class="fas fa-tags"></i>Categorias</a>
                     <a data-tab="t-cupons" onclick="window.rdIr('t-cupons')"><i class="fas fa-ticket-alt"></i>Cupons</a>
                     <a data-tab="t-avisos" onclick="window.rdIr('t-avisos')"><i class="fas fa-bullhorn"></i>Comunicados</a>
                     <a data-tab="t-horarios" onclick="window.rdIr('t-horarios')"><i class="fas fa-clock"></i>Horários</a>
                     <a data-tab="t-tema" onclick="window.rdIr('t-tema')"><i class="fas fa-palette"></i>Layout</a>
                     <a data-tab="t-gastos" onclick="window.rdIr('t-gastos')"><i class="fas fa-receipt"></i>Gastos</a>
-                    <a data-acao="fechamento" onclick="window.rdIr('fechamento')"><i class="fas fa-scale-balanced"></i>Fechamento</a>
+                    <a data-tab="t-fechamento" onclick="window.rdIr('t-fechamento')"><i class="fas fa-scale-balanced"></i>Fechamento</a>
                     <a class="sair" onclick="window.fazerLogout()"><i class="fas fa-right-from-bracket"></i>Sair</a>
                 </div>
             </div>
@@ -5953,16 +5953,16 @@ html body #t-horarios .excecoes-grade .excecao-card-cardapio { align-self: flex-
                         <button class="btn btn-outline" style="background-color: var(--favu-moss); border-color:var(--favu-moss); color: white;" onclick="window.abrirModalResumos()">Resumos</button>
                         <button class="btn btn-danger" onclick="window.limparSelecaoPedidos()">Limpar</button>
                     </div>
-                </div> </div> <div id="t-prods" class="tab-pane"> <div class="buttons-area">
-                    <button class="btn btn-primary" onclick="window.openModal('modal-add-prod')"><i class="fas fa-plus"></i> Adicionar produto</button>
-                </div>
-                <div class="seletor-cardapio-admin" data-seletor-cardapio></div>
-                <div id="prod-cats-nav" class="prod-tabs"></div>
-                <div class="panel-card" style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 15px; padding: 15px 20px;">
-                    <h2 class="font-display" style="margin: 0; font-size: 1.8rem; color: var(--favu-green);">Produtos Cadastrados</h2>
-                    <div class="search-filter-actions">
-                        <input type="text" id="search-prod" class="search-bar" style="margin: 0;" placeholder="Buscar produto...">
-                        <button type="button" class="btn btn-outline btn-clear-filter" onclick="const c=document.getElementById('search-prod'); c.value=''; c.dispatchEvent(new Event('input', { bubbles: true })); window.renderProdsTable && window.renderProdsTable();"><i class="fas fa-eraser"></i> Limpar Filtros</button>
+                </div> </div> <div id="t-prods" class="tab-pane">
+                <div class="rd-topo"><h1 class="rd-tit">Produtos</h1><div class="rd-topo-acoes"><button class="btn btn-primary rd-btn-topo" onclick="window.openModal('modal-add-prod')" title="Adicionar produto"><i class="fas fa-plus"></i><span>Adicionar produto</span></button></div></div>
+                <div class="seletor-cardapio-admin" data-seletor-cardapio style="display:none"></div>
+                <div id="prod-cats-nav" class="prod-tabs" style="display:none"></div>
+                <div class="panel-card rd-filtros-card"><button type="button" class="rd-filtros-toggle" onclick="this.parentElement.classList.toggle('aberto')"><i class="fas fa-filter"></i> Filtros</button>
+                    <div class="rd-filtros rd-f-prod">
+                        <div class="rd-fi"><label class="rd-rot">Cardápio</label><select id="rd-prod-card" onchange="window.__prodCard=this.value; window.__prodCat=''; window.renderProdsTable();"></select></div>
+                        <div class="rd-fi"><label class="rd-rot">Categoria</label><select id="rd-prod-cat" onchange="window.__prodCat=this.value; window.renderProdsTable();"></select></div>
+                        <div class="rd-fi"><label class="rd-rot">Buscar</label><input type="text" id="search-prod" class="search-bar" placeholder="Buscar produto..."></div>
+                        <div class="rd-fi rd-fi-btn"><button type="button" class="btn btn-outline btn-clear-filter" onclick="window.rdLimparFiltrosProd()"><i class="fas fa-eraser"></i> Limpar filtros</button></div>
                     </div>
                 </div>
                 <div id="bulk-actions-produtos" class="bulk-actions-bar">
@@ -5974,27 +5974,17 @@ html body #t-horarios .excecoes-grade .excecao-card-cardapio { align-self: flex-
                         <button class="btn btn-outline" style="border-color: #999; color: #666;" onclick="window.clearSelection('produtos')">Cancelar</button>
                     </div>
                 </div>
-                <div class="panel-card table-responsive">
-                    <table class="favu-table" id="tbl-produtos">
-                        <thead>
-                            <tr>
-                                <th style="width: 40px; text-align: center;"><input type="checkbox" class="bulk-checkbox" onchange="window.toggleAll(this, 'produtos')"></th>
-                                <th class="prod-th-produto">Produto</th><th class="col-categoria">Categoria</th><th>Desc. Produto</th><th style="width: 9%;">Tam.</th><th style="width: 6%;">Mín.</th><th style="width: 10%;">Preço</th><th style="width: 12%;">Status</th><th style="width: 120px;">Ações</th>
-                            </tr>
-                        </thead>
-                        <tbody></tbody>
-                    </table>
-                </div>
+                <div id="tbl-produtos" class="rd-boxes rd-prodx"></div>
             </div>
 
             <div id="t-cats" class="tab-pane">
-                <div class="buttons-area"><button class="btn btn-primary" onclick="window.openModal('modal-add-cat')"><i class="fas fa-plus"></i> Nova Categoria</button></div>
-                <div class="seletor-cardapio-admin" data-seletor-cardapio></div>
-                <div class="panel-card cat-list-header" style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 15px; padding: 15px 20px;">
-                    <h2 class="font-display" style="margin: 0; font-size: 1.8rem; color: var(--favu-green);">Categorias Cadastradas</h2>
-                    <div class="search-filter-actions">
-                        <input type="text" id="search-cat" class="search-bar" style="margin: 0;" placeholder="Buscar categoria...">
-                        <button type="button" class="btn btn-outline btn-clear-filter" onclick="window.limparFiltroCategorias()"><i class="fas fa-eraser"></i> Limpar Filtros</button>
+                <div class="rd-topo"><h1 class="rd-tit">Categorias</h1><div class="rd-topo-acoes"><button class="btn btn-primary rd-btn-topo" onclick="window.openModal('modal-add-cat')" title="Nova categoria"><i class="fas fa-plus"></i><span>Nova categoria</span></button></div></div>
+                <div class="seletor-cardapio-admin" data-seletor-cardapio style="display:none"></div>
+                <div class="panel-card rd-filtros-card"><button type="button" class="rd-filtros-toggle" onclick="this.parentElement.classList.toggle('aberto')"><i class="fas fa-filter"></i> Filtros</button>
+                    <div class="rd-filtros rd-f-cat">
+                        <div class="rd-fi"><label class="rd-rot">Cardápio</label><select id="rd-cat-card" onchange="window.__catCard=this.value; window.renderCatsTable();"></select></div>
+                        <div class="rd-fi"><label class="rd-rot">Buscar</label><input type="text" id="search-cat" class="search-bar" placeholder="Buscar categoria..."></div>
+                        <div class="rd-fi rd-fi-btn"><button type="button" class="btn btn-outline btn-clear-filter" onclick="window.limparFiltroCategorias()"><i class="fas fa-eraser"></i> Limpar filtros</button></div>
                     </div>
                 </div>
                 <div id="bulk-actions-categorias" class="bulk-actions-bar">
@@ -6006,40 +5996,31 @@ html body #t-horarios .excecoes-grade .excecao-card-cardapio { align-self: flex-
                         <button class="btn btn-outline" onclick="window.clearSelection('categorias')">Cancelar</button>
                     </div>
                 </div>
-                <div class="panel-card table-responsive">
-                    <table class="favu-table" id="tbl-categorias">
-                        <thead><tr>
-                            <th class="cat-th-order" style="width: 70px;"></th>
-                            <th class="cat-th-select" style="width: 60px;"><input type="checkbox" class="bulk-checkbox" onchange="window.toggleAll(this, 'categorias')"></th>
-                            <th>Categoria</th>
-                            <th style="width: 82px;">Mínimo</th>
-                            <th style="width: 140px;">Medida</th>
-                            <th style="width: 250px;">Programação</th>
-                            <th>Aviso</th>
-                            <th style="width: 105px;">Status</th>
-                            <th style="width: 120px;">Ações</th>
-                        </tr></thead>
-                        <tbody></tbody>
-                    </table>
-                </div>
+                <div id="tbl-categorias" class="rd-boxes rd-catx"></div>
+            </div>
+
+            <div id="t-cardapios" class="tab-pane">
+                <div class="rd-topo"><h1 class="rd-tit">Cardápios</h1><div class="rd-topo-acoes"><button class="btn btn-primary rd-btn-topo" onclick="window.rdNovoCardapio()" title="Novo cardápio"><i class="fas fa-plus"></i><span>Novo cardápio</span></button></div></div>
+                <div id="rd-cardapios-lista" class="rd-boxes"></div>
+            </div>
+
+            <div id="t-fechamento" class="tab-pane">
+                <div class="rd-topo"><h1 class="rd-tit">Fechamento</h1><div class="rd-topo-acoes"><button class="btn btn-primary rd-btn-topo" onclick="window.rdRegistrarFechamento()" title="Registrar fechamento"><i class="fas fa-check"></i><span>Registrar fechamento</span></button></div></div>
+                <div class="rd-seg" id="rd-fech-sub"><button type="button" class="active" data-f="mes" onclick="window.rdFechSub('mes')">Mês</button><button type="button" data-f="hist" onclick="window.rdFechSub('hist')">Histórico</button></div>
+                <div id="rd-fech-conteudo"></div>
             </div>
 
             <div id="t-avisos" class="tab-pane">
-                <div class="buttons-area"><button class="btn btn-primary" onclick="window.openModal('modal-add-aviso')"><i class="fas fa-plus"></i> Criar Comunicado</button></div>
-                <div class="seletor-cardapio-admin" data-seletor-cardapio></div>
-                <div class="panel-card aviso-list-header" style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 15px; padding: 15px 20px;">
-                    <h2 class="font-display" style="margin: 0; font-size: 1.8rem; color: var(--favu-green);">Comunicados Cadastrados</h2>
-                    <div class="search-filter-actions">
-                        <input type="text" id="search-aviso" class="search-bar" style="margin: 0;" placeholder="Buscar comunicado...">
-                        <button type="button" class="btn btn-outline btn-clear-filter" onclick="window.limparFiltroComunicados()"><i class="fas fa-eraser"></i> Limpar Filtros</button>
+                <div class="rd-topo"><h1 class="rd-tit">Comunicados</h1><div class="rd-topo-acoes"><button class="btn btn-primary rd-btn-topo" onclick="window.openModal('modal-add-aviso')" title="Criar comunicado"><i class="fas fa-plus"></i><span>Criar comunicado</span></button></div></div>
+                <div class="seletor-cardapio-admin" data-seletor-cardapio style="display:none"></div>
+                <div class="rd-seg"><button type="button" id="tab-avisos-ativos" class="active" onclick="window.switchAvisosTab('ativos')">Comunicados ativos</button><button type="button" id="tab-avisos-inativos" onclick="window.switchAvisosTab('inativos')">Comunicados inativos</button></div>
+                <div class="panel-card rd-filtros-card"><button type="button" class="rd-filtros-toggle" onclick="this.parentElement.classList.toggle('aberto')"><i class="fas fa-filter"></i> Filtros</button>
+                    <div class="rd-filtros rd-f-aviso">
+                        <div class="rd-fi rd-fi-card"><label class="rd-rot">Cardápio</label><select id="rd-aviso-card" onchange="window.__avisoCard=this.value; window.renderAvisosTable();"></select></div>
+                        <div class="rd-fi"><label class="rd-rot">Buscar</label><input type="text" id="search-aviso" class="search-bar" placeholder="Buscar comunicado..."></div>
+                        <div class="rd-fi rd-fi-btn"><button type="button" class="btn btn-outline btn-clear-filter" onclick="window.limparFiltroComunicados()"><i class="fas fa-eraser"></i> Limpar filtros</button></div>
                     </div>
                 </div>
-
-                <div class="avisos-tabs" role="tablist" aria-label="Filtro de comunicados">
-                    <button type="button" id="tab-avisos-ativos" class="avisos-tab-btn active" onclick="window.switchAvisosTab('ativos')">Comunicados Ativos</button>
-                    <button type="button" id="tab-avisos-inativos" class="avisos-tab-btn" onclick="window.switchAvisosTab('inativos')">Comunicados Inativos</button>
-                </div>
-
                 <div id="bulk-actions-avisos" class="bulk-actions-bar favu-selection-menu">
                     <span class="bulk-selected-label" id="bulk-label-avisos"><strong id="count-avisos">0</strong> comunicados</span>
                     <div class="bulk-actions-btns">
@@ -6049,31 +6030,15 @@ html body #t-horarios .excecoes-grade .excecao-card-cardapio { align-self: flex-
                         <button class="btn btn-outline" onclick="window.clearSelection('avisos')">Cancelar</button>
                     </div>
                 </div>
-                <div class="panel-card table-responsive">
-                    <table class="favu-table" id="tbl-avisos">
-                        <thead><tr>
-                            <th class="aviso-th-select" style="width: 60px; text-align: center;"><input type="checkbox" class="bulk-checkbox" onchange="window.toggleAll(this, 'avisos')"></th>
-                            <th style="width: 90px;">Imagem</th>
-                            <th>Título</th>
-                            <th>Mensagem</th>
-                            <th style="width: 210px;">Programação</th>
-                            <th style="width: 105px;">Status</th>
-                            <th style="width: 150px;">Ações</th>
-                        </tr></thead>
-                        <tbody></tbody>
-                    </table>
-                </div>
+                <div id="tbl-avisos" class="rd-boxes rd-avx"></div>
             </div>
 
             <div id="t-tema" class="tab-pane">
                 <!-- 2026-10-15: o tema é um dado de cada página. Escolha a página e abra o
                      tema: o editor mostra os botões, textos, cores e imagens só daquela página. -->
-                <div class="buttons-area layout-topo-botoes"><button type="button" class="btn btn-primary" onclick="window.abrirEditorTema()"><i class="fas fa-plus"></i> Adicionar tema</button></div>
-                <div class="panel-card aba-titulo-card aba-titulo-centro"><h2 class="font-display">Layout</h2></div>
-                <section class="panel-card secao-aba" id="secao-temas">
-                    <div class="secao-aba-cabecalho secao-aba-cabecalho-centro">
-                        <h2 class="font-display" id="titulo-temas-layout">Temas</h2>
-                    </div>
+                <div class="rd-topo"><h1 class="rd-tit">Layout do site</h1><div class="rd-topo-acoes"><button type="button" class="btn btn-primary rd-btn-topo" onclick="window.abrirEditorTema()" title="Adicionar tema"><i class="fas fa-plus"></i><span>Adicionar tema</span></button></div></div>
+                <section class="secao-aba rd-temas" id="secao-temas">
+                    <h3 class="rd-sec-tit" id="titulo-temas-layout">Temas</h3>
                     <div id="lista-temas" class="temas-grid"></div>
                 </section>
                 <!-- O carrossel fica guardado aqui e aparece dentro do tema (bloco Página inicial). -->
@@ -6146,22 +6111,15 @@ html body #t-horarios .excecoes-grade .excecao-card-cardapio { align-self: flex-
 
             <!-- 2026-10-15: mesmo padrão da aba Categorias. O cadastro abre numa janela. -->
             <div id="t-cupons" class="tab-pane">
-                <div class="buttons-area"><button type="button" class="btn btn-primary" onclick="window.abrirCadastroCupom()"><i class="fas fa-plus"></i> Cadastrar cupom</button></div>
-                <div class="panel-card cupons-cabecalho" style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 15px; padding: 15px 20px;">
-                    <h2 class="font-display" style="margin: 0; font-size: 1.8rem; color: var(--favu-green);">Cupons</h2>
-                    <div class="search-filter-actions">
-                        <input type="text" id="search-cupom" class="search-bar" style="margin: 0;" placeholder="Buscar cupom..." oninput="window.renderCupons()">
-                        <button type="button" class="btn btn-outline btn-clear-filter" onclick="window.limparFiltroCupons()"><i class="fas fa-eraser"></i> Limpar Filtros</button>
+                <div class="rd-topo"><h1 class="rd-tit">Cupons</h1><div class="rd-topo-acoes"><button type="button" class="btn btn-primary rd-btn-topo" onclick="window.abrirCadastroCupom()" title="Cadastrar cupom"><i class="fas fa-plus"></i><span>Cadastrar cupom</span></button></div></div>
+                <div class="rd-seg"><button type="button" id="tab-cupons-ativos" class="active" onclick="window.setFiltroCupons('ativos')">Cupons ativos</button><button type="button" id="tab-cupons-inativos" onclick="window.setFiltroCupons('inativos')">Cupons inativos</button></div>
+                <div class="panel-card rd-filtros-card"><button type="button" class="rd-filtros-toggle" onclick="this.parentElement.classList.toggle('aberto')"><i class="fas fa-filter"></i> Filtros</button>
+                    <div class="rd-filtros rd-f-busca">
+                        <div class="rd-fi"><label class="rd-rot">Buscar</label><input type="text" id="search-cupom" class="search-bar" placeholder="Buscar cupom..." oninput="window.renderCupons()"></div>
+                        <div class="rd-fi rd-fi-btn"><button type="button" class="btn btn-outline btn-clear-filter" onclick="window.limparFiltroCupons()"><i class="fas fa-eraser"></i> Limpar filtros</button></div>
                     </div>
                 </div>
-
-                <div class="avisos-tabs cupons-tabs-como-avisos">
-                    <button type="button" id="tab-cupons-ativos" class="cupons-tab-btn avisos-tab-btn active" onclick="window.setFiltroCupons('ativos')">Cupons Ativos</button>
-                    <button type="button" id="tab-cupons-inativos" class="cupons-tab-btn avisos-tab-btn" onclick="window.setFiltroCupons('inativos')">Cupons Inativos</button>
-                </div>
-                <div class="panel-card cupom-list-card">
-                    <div id="cupons-lista" class="cupons-lista"></div>
-                </div>
+                <div id="cupons-lista" class="rd-cupx"></div>
             </div>
 
             <div id="modal-cadastrar-cupom" class="modal" onclick="if(event.target === this) window.fecharCadastroCupom()">
@@ -6273,27 +6231,21 @@ html body #t-horarios .excecoes-grade .excecao-card-cardapio { align-self: flex-
             </div>
 
             <div id="t-gastos" class="tab-pane gastos-rebuild-pane">
-                <div class="buttons-area gastos-rebuild-buttons">
-                    <button class="btn btn-primary gastos-rebuild-new-btn" onclick="window.abrirModalGastosLote()"><i class="fas fa-plus"></i> Lançar gastos</button>
-                </div>
-
-                <!-- 2026-10-15: mesmo padrão de Cupons — título da aba e Tabela/Lista como
-                     Ativos/Inativos. Marcas, Itens e Local ficam no cartão acima da tabela. -->
-                <div class="panel-card aba-titulo-card aba-titulo-centro"><h2 class="font-display">Gastos</h2></div>
-                <div class="avisos-tabs gastos-tabs-tl">
-                    <button type="button" class="avisos-tab-btn gastos-subtab-btn active" data-subaba="gastos" onclick="window.trocarSubAbaGastos('gastos')">Tabela</button>
-                    <button type="button" class="avisos-tab-btn gastos-subtab-btn" data-subaba="lancamentos" onclick="window.trocarSubAbaGastos('lancamentos')">Lista</button>
-                </div>
-
-                <div class="panel-card gastos-rebuild-header">
-                    <h2 class="font-display gastos-rebuild-title" id="gastos-titulo-painel" style="display:none;">Planilha de Gastos</h2>
-                    <div class="gastos-gerenciar">
+                <div class="rd-topo"><h1 class="rd-tit">Gastos</h1><div class="rd-topo-acoes"><button class="btn btn-primary rd-btn-topo" onclick="window.abrirModalGastosLote()" title="Lançar gastos"><i class="fas fa-plus"></i><span>Lançar gastos</span></button></div></div>
+                <div class="rd-gastos-barra">
+                    <div class="rd-seg gastos-tabs-tl">
+                        <button type="button" class="gastos-subtab-btn active" data-subaba="gastos" onclick="window.trocarSubAbaGastos('gastos')">Tabela</button>
+                        <button type="button" class="gastos-subtab-btn" data-subaba="lancamentos" onclick="window.trocarSubAbaGastos('lancamentos')">Lista</button>
+                    </div>
+                    <div class="gastos-gerenciar rd-gastos-ger">
                         <button type="button" class="btn btn-outline" onclick="window.abrirModalMarcasGasto()"><i class="fas fa-tags"></i> Marcas</button>
                         <button type="button" class="btn btn-outline" onclick="window.abrirModalProdutosGasto()"><i class="fas fa-box"></i> Itens</button>
                         <button type="button" class="btn btn-outline" onclick="window.abrirModalLocaisGasto()"><i class="fas fa-store"></i> Local</button>
                         <button type="button" class="btn btn-outline" onclick="window.exportarGastos()"><i class="fas fa-file-export"></i> Exportar</button>
                     </div>
-
+                </div>
+                <div class="panel-card gastos-rebuild-header rd-filtros-card">
+                    <h2 class="font-display gastos-rebuild-title" id="gastos-titulo-painel" style="display:none;">Planilha de Gastos</h2>
                     <div id="filter-toggle-btn-gastos" onclick="document.getElementById('filter-bar-gastos').classList.toggle('show')">
                         <span class="gastos-filtro-toggle-label"><i class="fas fa-filter"></i> Filtros</span>
                     </div>
@@ -6343,7 +6295,8 @@ html body #t-horarios .excecoes-grade .excecao-card-cardapio { align-self: flex-
                     <!-- NOVO (2026-08): cabeçalho simplificado de 2 colunas, só aparece no celular
                          (ver CSS ".gastos-planilha-mobile-cols-header") - no Desktop fica oculto e
                          o <thead> de verdade (com os 12 meses) continua sendo o único cabeçalho. -->
-                    <div class="panel-card table-responsive gastos-rebuild-table-card">
+                    <div id="rd-gastos-tab" class="rd-boxes"></div>
+                    <div class="panel-card table-responsive gastos-rebuild-table-card rd-oculto">
                         <table class="favu-table gastos-rebuild-table">
                             <thead>
                                 <tr>
@@ -6370,8 +6323,9 @@ html body #t-horarios .excecoes-grade .excecao-card-cardapio { align-self: flex-
                     </div>
                 </div>
 
-                <div id="gastos-painel-lancamentos" class="panel-card table-responsive gastos-rebuild-table-card" style="display:none;">
-                    <table class="favu-table gastos-rebuild-table">
+                <div id="gastos-painel-lancamentos" style="display:none;">
+                    <div id="rd-gastos-lista" class="rd-boxes"></div>
+                    <table class="favu-table gastos-rebuild-table rd-oculto">
                         <thead>
                             <tr>
                                 <th>Item</th>
@@ -6398,15 +6352,11 @@ html body #t-horarios .excecoes-grade .excecao-card-cardapio { align-self: flex-
 
 
             <div id="t-horarios" class="tab-pane">
-                <div class="buttons-area">
-                    <button class="btn btn-primary" onclick="window.abrirModalNovaDataEspecifica()"><i class="fas fa-plus"></i> Nova Data Específica</button>
-                </div>
+                <div class="rd-topo"><h1 class="rd-tit">Horários</h1><div class="rd-topo-acoes"><button class="btn btn-primary rd-btn-topo" onclick="window.abrirModalNovaDataEspecifica()" title="Nova data específica"><i class="fas fa-plus"></i><span>Nova data específica</span></button></div></div>
                 <div class="seletor-cardapio-admin" data-seletor-cardapio></div>
-                <div class="panel-card aba-titulo-card"><h2 class="font-display">Horários</h2></div>
-                <!-- 2026-10-15: Atendimento | Datas específicas, como Tabela | Lista -->
-                <div class="avisos-tabs horarios-tabs">
-                    <button type="button" class="avisos-tab-btn active" data-sub-horarios="atendimento" onclick="window.trocarSubAbaHorarios('atendimento')">Atendimento</button>
-                    <button type="button" class="avisos-tab-btn" data-sub-horarios="datas" onclick="window.trocarSubAbaHorarios('datas')">Datas específicas</button>
+                <div class="rd-seg horarios-tabs">
+                    <button type="button" class="active" data-sub-horarios="atendimento" onclick="window.trocarSubAbaHorarios('atendimento')">Atendimento</button>
+                    <button type="button" data-sub-horarios="datas" onclick="window.trocarSubAbaHorarios('datas')">Datas específicas</button>
                 </div>
                 <div class="panel-card agenda-form-card" data-painel-horarios="atendimento">
                     <div class="agenda-dias-grade">
@@ -6441,12 +6391,12 @@ html body #t-horarios .excecoes-grade .excecao-card-cardapio { align-self: flex-
                     </div>
                 </div>
                 <div data-painel-horarios="datas" class="painel-oculto">
-                    <div class="panel-card agenda-datas-bloco">
-                        <h3 class="font-display agenda-title">Datas ativas</h3>
+                    <div class="rd-datas-bloco">
+                        <h3 class="rd-sec-tit">Datas ativas</h3>
                         <div id="lista-excecoes-container" class="excecoes-grade"></div>
                     </div>
-                    <div class="panel-card agenda-datas-bloco">
-                        <h3 class="font-display agenda-title">Datas passadas</h3>
+                    <div class="rd-datas-bloco passadas">
+                        <h3 class="rd-sec-tit">Datas passadas</h3>
                         <div id="lista-excecoes-passadas" class="excecoes-grade"></div>
                     </div>
                 </div>
@@ -13249,7 +13199,7 @@ html body #t-orcamentos > .buttons-area { display: flex; justify-content: flex-e
 #modal-editor-tema .tema-sub-rotulo { font-family: 'Basic Choice', cursive; color: var(--favu-rust); font-size: 0.9rem; text-transform: uppercase; margin: 14px 0 6px; }
 </style>
 
-<script type="module" src="./admin.js?v=20261208-rd3"></script>
+<script type="module" src="./admin.js?v=20261208-rd4"></script>
 
 
     <div id="modal-gasto-item" class="modal">
@@ -13742,6 +13692,6 @@ html body #summary-estoque-orc:empty { display: none; }
     .est-rec-linha select { grid-area: sel; } .est-rec-linha .est-vinc-qtd { grid-area: qtd; } .est-rec-linha .est-vinc-x { grid-area: x; }
 }
 </style>
-<link rel="stylesheet" href="./painel.css?v=20261208-rd3">
+<link rel="stylesheet" href="./painel.css?v=20261208-rd4">
 </body>
 </html>
