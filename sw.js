@@ -1,8 +1,9 @@
-const CACHE_NAME = 'favu-app-v192-estoque-3';
+const CACHE_NAME = 'favu-app-v195-rd2';
 const urlsToCache = [
   './',
   './index.html',
   './admin.js',
+  './painel.css',
   './manifest.json',
   './images/favu.png'
 ];

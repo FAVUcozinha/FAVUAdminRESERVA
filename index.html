@@ -5689,7 +5689,7 @@ html body #t-horarios .excecoes-grade .excecao-card-cardapio { align-self: flex-
 }
 </style>
 </head>
-<body>
+<body class="rd">
 
     <div id="loading-overlay"><div class="spinner"></div><p style="color:var(--favu-green); font-weight:bold; margin-top:10px; font-family: 'Basic Choice', cursive;">Sincronizando...</p></div>
     <div id="toast">Operação realizada!</div>
@@ -5796,6 +5796,53 @@ html body #t-horarios .excecoes-grade .excecao-card-cardapio { align-self: flex-
     </nav>
 
     <div id="admin-panel" style="display: none;">
+        <!-- 2026-12 redesign: menu lateral (computador), trilho (tablet) e barra inferior (celular) -->
+        <aside id="rd-side" aria-label="Menu">
+            <div class="rd-faixa"></div>
+            <div class="rd-logo"><img src="images/favu.png" alt="FAVU"><span>Painel</span></div>
+            <nav class="rd-nav">
+                <div class="rd-grp">Dia a dia</div>
+                <a class="rd-link active" data-tab="t-pedidos" onclick="window.rdIr('t-pedidos')"><i class="fas fa-clipboard-list"></i><span class="rd-lbl">Pedidos</span><b class="rd-n" data-rd-n="pedidos"></b></a>
+                <a class="rd-link" data-tab="t-orcamentos" onclick="window.rdIr('t-orcamentos')"><i class="fas fa-calculator"></i><span class="rd-lbl">Orçamentos</span></a>
+                <a class="rd-link" data-tab="t-estoque-prod" onclick="window.rdIr('t-estoque-prod')"><i class="fas fa-boxes-stacked"></i><span class="rd-lbl">Estoque</span><b class="rd-n" data-rd-n="estoque"></b></a>
+                <div class="rd-grp">Cardápio</div>
+                <a class="rd-link" data-acao="cardapios" onclick="window.rdIr('cardapios')"><i class="fas fa-book-open"></i><span class="rd-lbl">Cardápios</span></a>
+                <a class="rd-link" data-tab="t-prods" onclick="window.rdIr('t-prods')"><i class="fas fa-cookie-bite"></i><span class="rd-lbl">Produtos</span></a>
+                <a class="rd-link" data-tab="t-cats" onclick="window.rdIr('t-cats')"><i class="fas fa-tags"></i><span class="rd-lbl">Categorias</span></a>
+                <a class="rd-link" data-tab="t-cupons" onclick="window.rdIr('t-cupons')"><i class="fas fa-ticket-alt"></i><span class="rd-lbl">Cupons</span></a>
+                <a class="rd-link" data-tab="t-avisos" onclick="window.rdIr('t-avisos')"><i class="fas fa-bullhorn"></i><span class="rd-lbl">Comunicados</span></a>
+                <div class="rd-grp">Loja</div>
+                <a class="rd-link" data-tab="t-horarios" onclick="window.rdIr('t-horarios')"><i class="fas fa-clock"></i><span class="rd-lbl">Horários</span></a>
+                <a class="rd-link" data-tab="t-tema" onclick="window.rdIr('t-tema')"><i class="fas fa-palette"></i><span class="rd-lbl">Layout</span></a>
+                <div class="rd-grp">Financeiro</div>
+                <a class="rd-link" data-tab="t-gastos" onclick="window.rdIr('t-gastos')"><i class="fas fa-receipt"></i><span class="rd-lbl">Gastos</span></a>
+                <a class="rd-link" data-acao="fechamento" onclick="window.rdIr('fechamento')"><i class="fas fa-scale-balanced"></i><span class="rd-lbl">Fechamento</span></a>
+            </nav>
+            <div class="rd-rodape"><a class="rd-link" onclick="window.fazerLogout()"><i class="fas fa-right-from-bracket"></i><span class="rd-lbl">Sair</span></a></div>
+        </aside>
+        <nav id="rd-bnav" aria-label="Menu">
+            <a class="rd-blink active" data-tab="t-pedidos" onclick="window.rdIr('t-pedidos')"><span class="rd-bic"><i class="fas fa-clipboard-list"></i><b class="rd-n" data-rd-n="pedidos"></b></span>Pedidos</a>
+            <a class="rd-blink" data-tab="t-orcamentos" onclick="window.rdIr('t-orcamentos')"><span class="rd-bic"><i class="fas fa-calculator"></i></span>Orçamento</a>
+            <a class="rd-blink" data-tab="t-estoque-prod" onclick="window.rdIr('t-estoque-prod')"><span class="rd-bic"><i class="fas fa-boxes-stacked"></i><b class="rd-n" data-rd-n="estoque"></b></span>Estoque</a>
+            <a class="rd-blink" data-tab="t-prods" onclick="window.rdIr('t-prods')"><span class="rd-bic"><i class="fas fa-cookie-bite"></i></span>Produtos</a>
+            <a class="rd-blink" data-mais="1" onclick="window.rdMais(true)"><span class="rd-bic"><i class="fas fa-ellipsis"></i></span>Mais</a>
+        </nav>
+        <div id="rd-mais" class="rd-sheet-fundo" onclick="if(event.target===this) window.rdMais(false)">
+            <div class="rd-sheet">
+                <div class="rd-sheet-cab"><b>Menu</b><button type="button" class="rd-x" onclick="window.rdMais(false)" aria-label="Fechar"><i class="fas fa-xmark"></i></button></div>
+                <div class="rd-mais-grade">
+                    <a data-acao="cardapios" onclick="window.rdIr('cardapios')"><i class="fas fa-book-open"></i>Cardápios</a>
+                    <a data-tab="t-cats" onclick="window.rdIr('t-cats')"><i class="fas fa-tags"></i>Categorias</a>
+                    <a data-tab="t-cupons" onclick="window.rdIr('t-cupons')"><i class="fas fa-ticket-alt"></i>Cupons</a>
+                    <a data-tab="t-avisos" onclick="window.rdIr('t-avisos')"><i class="fas fa-bullhorn"></i>Comunicados</a>
+                    <a data-tab="t-horarios" onclick="window.rdIr('t-horarios')"><i class="fas fa-clock"></i>Horários</a>
+                    <a data-tab="t-tema" onclick="window.rdIr('t-tema')"><i class="fas fa-palette"></i>Layout</a>
+                    <a data-tab="t-gastos" onclick="window.rdIr('t-gastos')"><i class="fas fa-receipt"></i>Gastos</a>
+                    <a data-acao="fechamento" onclick="window.rdIr('fechamento')"><i class="fas fa-scale-balanced"></i>Fechamento</a>
+                    <a class="sair" onclick="window.fazerLogout()"><i class="fas fa-right-from-bracket"></i>Sair</a>
+                </div>
+            </div>
+        </div>
         <header>
             <button class="menu-btn" onclick="toggleMenu(true)"><i class="fas fa-bars"></i></button>
             <img src="images/favu.png" alt="FAVU" class="header-logo" style="margin: 0;">
@@ -5839,7 +5886,11 @@ html body #t-horarios .excecoes-grade .excecao-card-cardapio { align-self: flex-
             <div id="t-estoque-prod" class="tab-pane"><div id="estoque-prod-conteudo"></div></div>
 
             <div id="t-pedidos" class="tab-pane active">
-                <div class="header-pedidos-moderno">
+                <div class="rd-topo">
+                    <h1 class="rd-tit">Pedidos</h1>
+                    <div class="rd-topo-acoes"><span id="rd-conferir" class="rd-conferir" style="display:none;"></span></div>
+                </div>
+                <div class="header-pedidos-moderno" style="display:none;">
                     <h2 class="font-display">Gestão de Pedidos</h2>
                     
                     <div class="card-faturamento" id="dashboard-totals" onclick="window.abrirModalFechamento()" style="cursor: pointer; transition: 0.2s;" onmouseover="this.style.transform='scale(0.98)'" onmouseout="this.style.transform='none'">
@@ -6061,11 +6112,15 @@ html body #t-horarios .excecoes-grade .excecao-card-cardapio { align-self: flex-
             </div>
 
             <div id="t-orcamentos" class="tab-pane" style="position: relative; padding-bottom: 80px; background-color: var(--bg-color);">
-                <div class="buttons-area"><button type="button" class="btn btn-primary" onclick="window.abrirOutroItemOrcamento()"><i class="fas fa-plus"></i> Outro item</button></div>
+                <div class="rd-topo">
+                    <h1 class="rd-tit">Orçamentos</h1>
+                    <div class="rd-topo-acoes"><button type="button" class="btn btn-outline rd-btn-manual" onclick="window.abrirOutroItemOrcamento()" title="Inserir manualmente"><i class="fas fa-keyboard"></i><span>Inserir manualmente</span></button></div>
+                </div>
                 <div class="seletor-cardapio-admin" data-seletor-cardapio></div>
                 <div class="panel-card orcamento-header-panel" style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 15px; padding: 15px 20px;">
-                    <h2 class="font-display orcamento-title" style="margin: 0; font-size: 1.8rem; color: var(--favu-green);">Simulador de Orçamentos</h2>
+                    <h2 class="font-display orcamento-title" style="display:none;">Simulador de Orçamentos</h2>
                     <div class="search-filter-actions">
+                        <label class="rd-rot" for="search-orcamento">Buscar</label>
                         <input type="text" id="search-orcamento" class="search-bar" style="margin: 0;" placeholder="Buscar item no orçamento..." oninput="window.renderOrcamentoMenu()">
                         <button type="button" class="btn btn-outline btn-clear-filter" onclick="window.limparFiltroOrcamento()"><i class="fas fa-eraser"></i> Limpar Filtros</button>
                     </div>
@@ -6859,6 +6914,7 @@ html body #t-horarios .excecoes-grade .excecao-card-cardapio { align-self: flex-
                     <input type="hidden" id="edit-id-pedido">
                     <label>Nome do Cliente:</label> <input type="text" id="edit-nome-pedido" required style="margin-bottom:10px;">
                     <label>Telefone:</label> <input type="text" id="edit-telefone-pedido" required style="margin-bottom:10px;">
+                    <label>Cardápio do pedido:</label> <select id="edit-cardapio-pedido" style="margin-bottom:10px;"></select>
                     <div class="edit-pedido-pair-grid">
                         <div><label>Data Entrega:</label> <input type="date" id="edit-data-pedido" required></div>
                         <div><label>Horário:</label> <input type="text" id="edit-hora-pedido" class="time-free-input" placeholder="" inputmode="numeric" autocomplete="off" maxlength="5" oninput="window.formatarCampoHoraPedido(this)" onblur="window.normalizarCampoHoraPedido(this)" required></div>
@@ -13193,7 +13249,7 @@ html body #t-orcamentos > .buttons-area { display: flex; justify-content: flex-e
 #modal-editor-tema .tema-sub-rotulo { font-family: 'Basic Choice', cursive; color: var(--favu-rust); font-size: 0.9rem; text-transform: uppercase; margin: 14px 0 6px; }
 </style>
 
-<script type="module" src="./admin.js?v=20261207-estoque-3"></script>
+<script type="module" src="./admin.js?v=20261208-rd2"></script>
 
 
     <div id="modal-gasto-item" class="modal">
@@ -13486,6 +13542,24 @@ html body .card-pedido-actions .btn-card-brinde.ativo { background: #2E9E54 !imp
 #t-estoque-prod .est-controles { padding: 15px 20px; margin-bottom: 18px; }
 #t-estoque-prod .est-gerenciar { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; padding-bottom: 14px; margin-bottom: 14px; border-bottom: 1px solid #F0E2CC; }
 #t-estoque-prod .est-gerenciar .btn { width: 100%; display: inline-flex; align-items: center; justify-content: center; gap: 8px; background: #fff; border: 1px solid #DDD5C6 !important; color: #1D2814 !important; }
+#t-estoque-prod .est-lista-topo { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 4px 0 10px; }
+#t-estoque-prod .est-lista-topo > span { font-family: var(--font-numbers); font-size: .85rem; color: #5B5E4E; }
+#t-estoque-prod .est-lista-topo > span { white-space: nowrap; }
+html body #t-estoque-prod .est-novo-item { width: auto; flex: 0 0 auto; margin: 0; height: 32px; display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; padding: 0 12px; border: 1px solid #F0D7AE; border-radius: 999px; background: transparent; color: var(--favu-rust, #E09F41); font-family: 'Basic Choice', cursive; text-transform: uppercase; font-size: .78rem; cursor: pointer; }
+html body #t-estoque-prod .est-novo-item:hover { background: #FFF4E2; }
+#t-estoque-prod .est-resumos.tres { grid-template-columns: repeat(3, 1fr); }
+html body #t-estoque-prod .avisos-tabs.est-abas { grid-template-columns: repeat(3, 1fr); }
+#t-estoque-prod .est-cab-tab.itm, #t-estoque-prod .est-linha.itm { grid-template-columns: minmax(0, 1.2fr) minmax(0, 2fr) 60px; }
+#t-estoque-prod .est-cab-tab.itm span:nth-child(2) { text-align: left; }
+#t-estoque-prod .est-linha.itm .est-c-nome b { color: #1D2814; }
+#t-estoque-prod .est-c-usa { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.est-usa-chip { background: #FFF5EB; border: 1px solid #F0D7AE; border-radius: 999px; padding: 4px 11px; font-family: var(--font-numbers); font-size: .82rem; white-space: nowrap; }
+.est-usado-em { display: flex; flex-wrap: wrap; gap: 6px; }
+.est-recs { display: flex; flex-direction: column; gap: 8px; margin-top: 6px; }
+.est-rec-linha { display: grid; grid-template-columns: minmax(0, 1fr) 190px 32px; gap: 8px; align-items: center; background: #fff; border: 1px solid #EAD9BD; border-radius: 12px; padding: 8px 10px; }
+.modal-estoque .modal-body .est-rec-linha select { margin: 0; height: 40px; }
+.modal-estoque .modal-body .est-rec-linha .est-vinc-qtd input { margin: 0; }
+#t-estoque-prod .est-vazio .btn { margin-top: 8px; display: inline-flex; align-items: center; gap: 8px; }
 #t-estoque-prod .est-filtros-toggle { display: none; width: 100%; height: 42px; border-radius: 12px; border: 1px solid #F0D7AE; background: #fff; font-family: 'Basic Choice', cursive; text-transform: uppercase; font-size: .85rem; color: #1D2814; cursor: pointer; }
 #t-estoque-prod .est-filter-bar { display: flex; flex-wrap: wrap; gap: 10px; align-items: flex-end; }
 #t-estoque-prod .est-filter-item { display: flex; flex-direction: column; gap: 6px; flex: 0 0 220px; min-width: 0; }
@@ -13598,9 +13672,11 @@ html body .card-pedido-actions .btn-card-brinde.ativo { background: #2E9E54 !imp
 .edit-itens-pedido-box:not(.modo-ver) #edit-itens-pedido-ver { display: none; }
 #edit-itens-pedido-ver { font-family: var(--font-numbers); }
 .itens-ver-cat { font-family: 'Basic Choice', cursive; font-size: .74rem; color: var(--favu-rust, #E09F41); text-transform: uppercase; border-bottom: 1px dashed #EBCB98; padding: 10px 0 5px; }
-.itens-ver-linha { display: grid; grid-template-columns: minmax(0, 1fr) 42px 86px auto; gap: 8px; align-items: center; padding: 9px 2px; border-bottom: 1px dashed #EAD9BD; font-size: .9rem; }
+.itens-ver-linha { display: grid; grid-template-columns: minmax(0, 1fr) 42px 92px 138px; gap: 8px; align-items: center; padding: 9px 2px; border-bottom: 1px dashed #EAD9BD; font-size: .9rem; }
 .itens-ver-linha .q { text-align: center; font-weight: 700; } .itens-ver-linha .v { text-align: right; white-space: nowrap; } .itens-ver-linha .s { justify-self: end; }
-.itens-ver-linha .est-st { min-width: 0; font-size: .74rem; padding: 4px 9px; }
+.itens-ver-linha .s { justify-self: stretch; }
+.itens-ver-linha .est-st { display: flex; width: 100%; box-sizing: border-box; font-size: .74rem; padding: 5px 8px; }
+.est-pk-grupo { font-size: .7rem; font-weight: 700; color: #B7791F; background: #FFF4DC; border-radius: 999px; padding: 2px 7px; margin-left: 4px; white-space: nowrap; }
 .itens-ver-total { display: flex; justify-content: space-between; margin-top: 12px; font-weight: 800; }
 .edit-item-estoque { font-family: var(--font-numbers); font-size: .76rem; font-weight: 700; margin: -4px 0 10px 4px; }
 .edit-item-estoque.ok { color: #2E9E54; } .edit-item-estoque.falta { color: #D93025; } .edit-item-estoque.sem { color: #9A958B; font-weight: 600; }
@@ -13656,8 +13732,16 @@ html body #summary-estoque-orc:empty { display: none; }
     .est-vinc { grid-template-columns: minmax(0, 1fr) 32px; grid-template-areas: "nome x" "qtd qtd"; }
     .est-vinc-nome { grid-area: nome; } .est-vinc-qtd { grid-area: qtd; } .est-vinc-x { grid-area: x; }
     .est-bts.tres { grid-template-columns: 1fr 1fr; } .est-bts.tres .btn-danger { grid-column: 1 / -1; order: 3; }
-    .itens-ver-linha { grid-template-columns: minmax(0, 1fr) 34px auto; } .itens-ver-linha .v { display: none; }
+    .itens-ver-linha { grid-template-columns: minmax(0, 1fr) 34px 124px; } .itens-ver-linha .v { display: none; }
+    #t-estoque-prod .est-resumos.tres { grid-template-columns: 1fr 1fr 1fr; gap: 8px; }
+    #t-estoque-prod .est-resumos.tres .est-resumo { padding: 12px; }
+    #t-estoque-prod .est-linha.itm { grid-template-columns: minmax(0, 1fr) 40px; grid-template-areas: "nome acao" "usa usa"; }
+    #t-estoque-prod .est-linha.itm .est-c-usa { grid-area: usa; } #t-estoque-prod .est-linha.itm .est-c-usa .est-rot { width: 100%; }
+    #t-estoque-prod .est-linha.itm.sem-uso .est-c-usa .est-rot { display: none; } #t-estoque-prod .est-linha.itm.sem-uso { row-gap: 6px; padding: 10px 14px; }
+    .est-rec-linha { grid-template-columns: minmax(0, 1fr) 32px; grid-template-areas: "sel x" "qtd qtd"; }
+    .est-rec-linha select { grid-area: sel; } .est-rec-linha .est-vinc-qtd { grid-area: qtd; } .est-rec-linha .est-vinc-x { grid-area: x; }
 }
 </style>
+<link rel="stylesheet" href="./painel.css?v=20261208-rd2">
 </body>
 </html>
