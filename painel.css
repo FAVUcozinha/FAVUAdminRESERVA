@@ -1164,3 +1164,55 @@ html body.rd .modal .rd-seg button.on { background: #fff; color: var(--rd-ink); 
   html body.rd #admin-panel .rd-fh > .rd-cc { flex-direction: row; justify-content: space-between; align-items: center; padding: 3px 0; }
   html body.rd #admin-panel .rd-fh .rd-rl { margin: 0; font-size: 13px; font-weight: 400; text-transform: none; letter-spacing: 0; }
 }
+
+/* ===================================================================
+   CATÁLOGO (2026-12-08): seletor com busca, produtos da categoria,
+   categorias do cardápio, medida do produto; ESTOQUE: materiais
+   =================================================================== */
+html body.rd .modal .rd-seg.rd-seg-form { margin: 0; }
+html body.rd .modal .rd-seg button.on, html body.rd .modal .rd-seg button.active { background: #fff; color: var(--rd-ink); box-shadow: 0 1px 2px rgba(29,40,20,.12); }
+html body.rd .rd-incluir { background: #fff; border: 1px solid var(--rd-line); border-radius: 12px; padding: 12px; margin: 12px 0; font-family: var(--rd-ui); }
+html body.rd .rd-incluir-cab { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 10px; }
+html body.rd .rd-incluir-cab label { margin: 0 !important; }
+html body.rd .btn.rd-mini { height: 32px !important; min-height: 32px !important; padding: 0 12px !important; font-size: 13px !important; }
+html body.rd .btn.rd-mini i { color: var(--rd-rust-d); }
+html body.rd .rd-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+html body.rd .rd-chip { display: inline-flex; align-items: center; gap: 6px; background: var(--rd-soft); border: 1px solid var(--rd-line2); border-radius: 999px; padding: 4px 6px 4px 12px; font-size: 13px; }
+html body.rd .rd-chip button { width: 22px; height: 22px; border-radius: 50%; border: 0; background: #fff; color: var(--rd-mute); cursor: pointer; font-size: 11px; display: inline-flex; align-items: center; justify-content: center; }
+html body.rd .rd-cd-lista > div { justify-content: flex-start; }
+html body.rd .rd-cd-lista > div span { flex: 1; }
+html body.rd .rd-cd-lista .rd-ib { width: 28px; height: 28px; font-size: 11px; }
+/* Seletor com busca */
+html body.rd .rd-sel-mdl { max-width: 560px !important; width: 100% !important; display: flex; flex-direction: column; max-height: 86vh; }
+html body.rd .rd-sel-mdl .modal-body { display: flex; flex-direction: column; min-height: 0; overflow: hidden; }
+html body.rd .rd-sel-busca { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; }
+html body.rd .rd-sel-busca input { height: 46px !important; font-size: 15px !important; width: 100% !important; max-width: none !important; margin: 0 !important; }
+html body.rd .rd-sel-busca .btn { height: 46px; }
+html body.rd .rd-sel-cont { font-size: 12.5px; color: var(--rd-mute); margin: 10px 2px 6px; font-family: var(--rd-ui); }
+html body.rd .rd-sel-lista { overflow-y: auto; min-height: 120px; max-height: 52vh; display: flex; flex-direction: column; gap: 6px; padding-bottom: 4px; }
+html body.rd .rd-sel-it { display: flex !important; align-items: center; gap: 12px; background: #fff; border: 1px solid var(--rd-line); border-radius: 10px; padding: 10px 12px; cursor: pointer; margin: 0 !important; font-family: var(--rd-ui) !important; text-transform: none !important; }
+html body.rd .rd-sel-it.on { border-color: var(--rd-rust); background: #FFFBF3; }
+html body.rd .rd-sel-it input { width: 18px !important; height: 18px !important; min-height: 0 !important; margin: 0 !important; accent-color: var(--rd-rust); flex: 0 0 18px; }
+html body.rd .rd-sel-it span { display: flex; flex-direction: column; min-width: 0; }
+html body.rd .rd-sel-it b { font-size: 14px; color: var(--rd-ink); font-weight: 700; }
+html body.rd .rd-sel-it small { font-size: 12px; color: var(--rd-mute); font-weight: 400; }
+@media (max-width: 640px) { html body.rd .rd-sel-mdl { max-width: 100% !important; max-height: 92vh; } html body.rd .rd-sel-busca { grid-template-columns: 1fr; } }
+/* Aviso de produtos repetidos */
+html body.rd #admin-panel .rd-aviso-dup { display: flex; align-items: center; justify-content: space-between; gap: 12px; background: var(--rd-amber-bg); color: #7A5418; border-radius: 12px; padding: 10px 14px; font-size: 13.5px; margin-bottom: 10px; font-family: var(--rd-ui); }
+/* Produtos sem coluna de categoria: foto, nome e tabela */
+html body.rd #admin-panel .rd-pbox-info .rd-nmb { font-size: 16px; }
+/* Estoque: materiais */
+html body.rd #admin-panel .rd-btn-sec i { color: var(--rd-rust-d); }
+html body.rd #admin-panel .rd-eb-un, html body.rd .rd-tres .rd-eb-un { display: block; font-size: 12px; color: var(--rd-mute); font-weight: 600; margin-top: 1px; }
+html body.rd .rd-ped-lin.tot { background: var(--rd-soft); }
+html body.rd .rd-mat-itens { display: flex; flex-direction: column; gap: 6px; }
+html body.rd .rd-mat-lin { display: grid; grid-template-columns: minmax(0, 1fr) 130px 32px; gap: 8px; align-items: center; background: var(--rd-soft); border: 1px solid var(--rd-line2); border-radius: 10px; padding: 6px 6px 6px 12px; }
+html body.rd .rd-mat-n { font-size: 14px; font-weight: 600; min-width: 0; overflow-wrap: anywhere; }
+html body.rd .rd-mat-q { display: flex; align-items: center; gap: 6px; }
+html body.rd .rd-mat-q input { height: 36px !important; min-height: 36px !important; margin: 0 !important; text-align: right; width: 100% !important; }
+html body.rd .rd-mat-q span { font-size: 13px; color: var(--rd-mute); width: 20px; }
+html body.rd .rd-mat-lin .rd-ib { width: 32px; height: 32px; font-size: 12px; }
+@media (max-width: 640px) {
+  html body.rd #admin-panel .rd-topo-acoes .rd-btn-sec { width: 44px; height: 44px; min-height: 44px; padding: 0 !important; }
+  html body.rd .rd-mat-lin { grid-template-columns: minmax(0, 1fr) 110px 32px; }
+}

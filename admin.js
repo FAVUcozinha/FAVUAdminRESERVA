@@ -2343,7 +2343,7 @@ if (!window.__catFimAutoTimer) {
 
 document.getElementById('form-add-cat').onsubmit = async(e) => {
     e.preventDefault(); 
-    const nm = chaveCategoria(document.getElementById('ac-nome').value, lerCardapiosCategoria('ac')[0]);
+    const nm = chaveCategoria(document.getElementById('ac-nome').value, 'padrao');
     const repetida = nomeCategoriaEmUso(nm);
     if (repetida) return avisoNomeCategoriaRepetido(repetida, nm);
     const schedule = getCatScheduleFromForm('ac');
@@ -2359,7 +2359,7 @@ document.getElementById('form-add-cat').onsubmit = async(e) => {
         ativo: true, 
         minIndividual: true,
         agendarVisibilidade: agendar,
-        cardapios: lerCardapiosCategoria('ac'),
+        cardapios: [],
         ...schedule,
         ...entrega
     }); 
@@ -2398,7 +2398,8 @@ document.getElementById('form-edit-cat').onsubmit = async(e) => {
     const agendar = !!(schedule.inicioData || schedule.inicioHora || schedule.fimData || schedule.fimHora);
     const idCatEditada = document.getElementById('ec-id').value;
     const nomeAntigoCat = (globalCategories.find(c => c.id === idCatEditada) || {}).nome || '';
-    const nomeNovoCat = chaveCategoria(document.getElementById('ec-nome').value, lerCardapiosCategoria('ec')[0]);
+    const catAtualEdit = globalCategories.find(c => c.id === idCatEditada) || {};
+    const nomeNovoCat = chaveCategoria(document.getElementById('ec-nome').value, cardapioDaCategoriaAdmin(catAtualEdit) || 'padrao');
     const repetidaEdit = nomeCategoriaEmUso(nomeNovoCat, idCatEditada);
     if (repetidaEdit) return avisoNomeCategoriaRepetido(repetidaEdit, nomeNovoCat);
 
@@ -2408,7 +2409,6 @@ document.getElementById('form-edit-cat').onsubmit = async(e) => {
         tipoColuna: document.getElementById('ec-col').value, 
         mensagemObs: window.getCatRichText('ec'),
         agendarVisibilidade: agendar,
-        cardapios: lerCardapiosCategoria('ec'),
         ...schedule,
         ...entrega
     });
@@ -2420,9 +2420,12 @@ document.getElementById('form-edit-cat').onsubmit = async(e) => {
     customAlert("Categoria Atualizada!"); window.closeModal('modal-editar-cat', 'form-edit-cat'); syncCats(); loadProds();
 };
 async function renomearCategoriaNosVinculos(antigo, novo) {
-    const produtos = allProducts.filter(p => (p.categoria || '') === antigo);
-    await Promise.all(produtos.map(p => updateDoc(doc(db, "produtos", p.id), { categoria: novo })));
-    produtos.forEach(p => { p.categoria = novo; });
+    const produtos = allProducts.filter(p => catsDoProduto(p).includes(antigo));
+    await Promise.all(produtos.map(p => {
+        const lista = catsDoProduto(p).map(c => c === antigo ? novo : c);
+        p.categorias = lista; p.categoria = lista[0] || '';
+        return updateDoc(doc(db, "produtos", p.id), { categorias: lista, categoria: p.categoria });
+    }));
     try {
         const snap = await getDoc(doc(db, 'config', 'agenda_excecoes'));
         const regras = snap.exists() ? snap.data() : {};
@@ -2491,29 +2494,25 @@ async function apagarCategoriasMovendoProdutos(ids) {
 // Excluir categoria: com itens, pergunta se apaga os itens junto ou se eles vão para
 // "Sem categoria" (não aparecem no site nem no orçamento, mas dá para achar pela busca).
 function escolherExclusaoCategorias(ids, aoTerminar) {
-    const nomes = globalCategories.filter(c => ids.includes(c.id)).map(c => c.nome);
-    const qtd = allProducts.filter(p => nomes.includes(p.categoria || '')).length;
-    if (!qtd) {
-        return customConfirm(textoConfirmarApagarCategorias(ids), async () => { await apagarCategoriasComProdutos(ids); window.showToast('Categoria excluída.'); aoTerminar?.(); });
-    }
-    let m = document.getElementById('modal-excluir-cat');
-    if (!m) { m = document.createElement('div'); m.id = 'modal-excluir-cat'; m.className = 'modal'; document.body.appendChild(m); }
-    const alvo = ids.length > 1 ? `as ${ids.length} categorias` : `a categoria "${escapeHtmlPedido(nomes[0] || '')}"`;
-    m.innerHTML = `<div class="modal-content" style="max-width:460px;">
-        <div class="modal-header"><h3>Excluir categoria</h3><button class="close-modal" onclick="window.closeModal('modal-excluir-cat')">&times;</button></div>
-        <div class="modal-body">
-            <p class="excluir-cat-texto">Você vai excluir ${alvo}, que tem <strong>${qtd} produto(s)</strong>. O que fazer com eles?</p>
-            <div class="excluir-cat-acoes">
-                <button type="button" class="btn btn-danger" id="btn-excat-apagar"><i class="fas fa-trash"></i> Excluir a categoria e os produtos</button>
-                <button type="button" class="btn btn-secondary" id="btn-excat-mover"><i class="fas fa-folder-open"></i> Manter os produtos em "Sem categoria"</button>
-                <button type="button" class="btn btn-outline" onclick="window.closeModal('modal-excluir-cat')">Cancelar</button>
-            </div>
-            <small class="excluir-cat-ajuda">Em "Sem categoria", os produtos não aparecem no site nem no orçamento, mas continuam em Produtos e podem ser achados pela busca.</small>
-        </div>
-    </div>`;
-    m.querySelector('#btn-excat-apagar').onclick = async () => { window.closeModal('modal-excluir-cat'); const n = await apagarCategoriasComProdutos(ids); window.showToast(`Categoria e ${n} produto(s) excluídos.`); aoTerminar?.(); };
-    m.querySelector('#btn-excat-mover').onclick = async () => { window.closeModal('modal-excluir-cat'); const n = await apagarCategoriasMovendoProdutos(ids); window.showToast(`Categoria excluída. ${n} produto(s) em "Sem categoria".`); aoTerminar?.(); };
-    window.openModal('modal-excluir-cat');
+    // 2026-12-08: a categoria não é dona dos produtos. Excluir tira a categoria e
+    // os produtos continuam em Produtos (saem só desta categoria).
+    const nomes = new Set(globalCategories.filter(c => ids.includes(c.id)).map(c => c.nome));
+    const alvo = ids.length > 1 ? `as ${ids.length} categorias` : `a categoria "${baseNomeCategoria([...nomes][0] || '')}"`;
+    customConfirm(`Excluir ${alvo}? Os produtos continuam em Produtos.`, async () => {
+        try {
+            const afetados = allProducts.filter(p => catsDoProduto(p).some(c => nomes.has(c)));
+            await Promise.all(afetados.map(p => {
+                const lista = catsDoProduto(p).filter(c => !nomes.has(c));
+                p.categorias = lista; p.categoria = lista[0] || '';
+                return updateDoc(doc(db, "produtos", p.id), { categorias: lista, categoria: p.categoria });
+            }));
+            await Promise.all(ids.map(id => deleteDoc(doc(db, "categorias", id))));
+            globalCategories = globalCategories.filter(c => !ids.includes(c.id));
+            window.renderCatsTable(); window.renderProdsTable?.(); window.renderOrcamentoMenu?.();
+            window.showToast(ids.length > 1 ? 'Categorias excluídas.' : 'Categoria excluída.');
+            aoTerminar?.();
+        } catch (e) { console.error(e); window.showToast('Erro ao excluir a categoria.', true); }
+    });
 }
 window.delC = async(id) => { escolherExclusaoCategorias([id]); };
 
@@ -2965,8 +2964,8 @@ function getGrupoDoProduto(p) {
 }
 
 function isCategoriaDoProdutoVisivel(p) {
-    const cat = globalCategories.find(c => c.nome === (p.categoria || ''));
-    return cat ? isCategoriaVisivelAgora(cat) : true;
+    const cats = catsDoProduto(p).map(n => globalCategories.find(c => c.nome === n)).filter(Boolean);
+    return cats.length ? cats.some(isCategoriaVisivelAgora) : true;
 }
 
 window.renderProdsTable = function() {
@@ -3098,7 +3097,7 @@ document.getElementById('form-add-prod').onsubmit = async(e) => {
         const urlsProduto = await window.uploadProdutoImagens('a-file');
         const url = urlsProduto[0] || "";
         const nomeBase = document.getElementById('a-nome').value.trim();
-        const categoriaBase = document.getElementById('a-cat').value;
+        const categoriaBase = '';
         const descMenuBase = document.getElementById('a-dmenu').value.trim();
         const descPopupBase = ''; // 2026-10-15: a descrição da imagem passou a ser a própria descrição do produto
         
@@ -3111,7 +3110,7 @@ document.getElementById('form-add-prod').onsubmit = async(e) => {
             const minVariation = minInput && minInput.value ? parseInt(minInput.value) : 1; 
             
             await addDoc(collection(db, "produtos"), {
-                nome: nomeBase, categoria: categoriaBase, min: minVariation, 
+                nome: nomeBase, categoria: categoriaBase, categorias: [], min: minVariation, 
                 descricaoItem: descMenuBase, descricaoPopup: descPopupBase, 
                 imagemUrl: url, imagensUrls: urlsProduto, temFoto: new Set([url, ...(urlsProduto || [])].filter(Boolean)).size, ativo: true, tamanho: v.querySelector('.v-tam').value.trim(), 
                 preco: parseFloat(v.querySelector('.v-preco').value)||0,
@@ -3238,7 +3237,6 @@ document.getElementById('form-edit-prod').onsubmit = async(e) => {
         const descricaoItem = document.getElementById('e-dmenu').value;
         const comuns = {
             nome,
-            categoria: document.getElementById('e-cat').value,
             descricaoItem,
             descricaoPopup: ''
         };
@@ -3279,7 +3277,7 @@ document.getElementById('form-edit-prod').onsubmit = async(e) => {
                 if (comuns.imagensUrls === undefined && window.__produtosSemFotos && !produtoAtual.__fotosCarregadas) { try { const sp = await getDoc(doc(db, "produtos", idAtual)); if (sp.exists()) fotosBase = sp.data(); } catch (e) {} }
                 const imgsNovas = comuns.imagensUrls ?? fotosBase.imagensUrls ?? [];
                 const imgNova = comuns.imagemUrl ?? fotosBase.imagemUrl ?? '';
-                return addDoc(collection(db, "produtos"), { ...dadosTam, imagemUrl: imgNova, imagensUrls: imgsNovas, temFoto: new Set([imgNova, ...imgsNovas].filter(Boolean)).size, ativo: true });
+                return addDoc(collection(db, "produtos"), { ...dadosTam, categoria: produtoAtual.categoria || '', categorias: catsDoProduto(produtoAtual), imagemUrl: imgNova, imagensUrls: imgsNovas, temFoto: new Set([imgNova, ...imgsNovas].filter(Boolean)).size, ativo: true });
             })());
         });
 
@@ -3576,17 +3574,12 @@ window.renderOrcamentoMenu = function() {
     const nomesCategoriasExistentes = new Set((globalCategories || []).filter(c => categoriaNoCardapioAdmin(c, true)).map(c => c.nome));
     allProducts
         // 2026-10-15: categoria oculta aparece só aqui no orçamento (o site não mostra).
-        .filter(p => p.ativo && nomesCategoriasExistentes.has(p.categoria || ''))
-        .filter(p => {
-            if (!termoNormalizado) return true;
-            return [p.nome, p.categoria, p.tamanho, p.descricaoItem, p.descricaoResumo, p.descricaoPopup]
-                .some(valor => normalizarBuscaOrcamento(valor).includes(termoNormalizado));
-        })
-        .forEach(p => { 
-            const cat = p.categoria || 'Geral'; 
+        .filter(p => p.ativo)
+        .forEach(p => catsDoProduto(p).filter(cat => nomesCategoriasExistentes.has(cat)).forEach(cat => {
+            if (termoNormalizado && ![p.nome, cat, p.tamanho, p.descricaoItem, p.descricaoResumo, p.descricaoPopup].some(valor => normalizarBuscaOrcamento(valor).includes(termoNormalizado))) return;
             if(!orcAgrupados[cat]) orcAgrupados[cat] = []; 
             orcAgrupados[cat].push(p); 
-        });
+        }));
     
     const categoriasOrdenadas = Object.keys(orcAgrupados).sort(window.sortAlfabetico);
     if(categoriasOrdenadas.length > 0 && (!currentOrcCatFilter || !categoriasOrdenadas.includes(currentOrcCatFilter))) currentOrcCatFilter = categoriasOrdenadas[0];
@@ -15167,15 +15160,23 @@ window.__cardapios = [{ id: 'padrao', nome: 'Cardápio padrão', ativo: true, or
 window.__cardapioAdmin = 'padrao'; // 'todos' mostra tudo no painel
 // 2026-10-15: cada categoria pertence a UM cardápio (sem o campo = padrão).
 // Proteção: cardápio que não existe (ou vazio) = padrão, para a categoria nunca sumir.
-function cardapioDaCategoriaAdmin(c) {
-    const id = Array.isArray(c?.cardapios) ? (c.cardapios[0] || '') : 'padrao';
-    return id && (window.__cardapios || []).some(x => x.id === id) ? id : 'padrao';
+// 2026-12-08: o cardápio inclui as categorias; uma categoria pode estar em vários cardápios.
+// Sem o campo "cardapios" = cardápio padrão (como antes). Lista vazia = em nenhum cardápio.
+function cardapiosDaCategoria(c) {
+    if (!Array.isArray(c?.cardapios)) return ['padrao'];
+    if (!c.cardapios.length) return [];
+    const ex = new Set((window.__cardapios || []).map(x => x.id));
+    const validos = ex.size ? c.cardapios.filter(id => ex.has(id)) : c.cardapios;
+    return validos.length ? validos : ['padrao'];
 }
-function cardapiosDaCategoria(c) { const id = cardapioDaCategoriaAdmin(c); return id ? [id] : []; }
+function cardapioDaCategoriaAdmin(c) { return cardapiosDaCategoria(c)[0] || ''; }
 function categoriaNoCardapioAdmin(c, paraOrcamento = false) {
     const atual = window.__cardapioAdmin === 'todos' ? (paraOrcamento ? 'padrao' : null) : window.__cardapioAdmin;
-    return !atual || cardapioDaCategoriaAdmin(c) === atual;
+    return !atual || cardapiosDaCategoria(c).includes(atual);
 }
+// A categoria inclui os produtos; um produto pode estar em várias categorias.
+function catsDoProduto(p) { return Array.isArray(p?.categorias) ? p.categorias.filter(Boolean) : (p?.categoria ? [p.categoria] : []); }
+window.catsDoProduto = catsDoProduto;
 function produtoCategoriaNoCardapioAdmin(nomeCategoria) {
     if (window.__cardapioAdmin === 'todos') return true;
     const c = globalCategories.find(x => x.nome === nomeCategoria);
@@ -15772,7 +15773,8 @@ function isoParaBREst(iso) { const [a, m, d] = String(iso || '').split('-'); ret
 function fmtEst(n) { return Number(n || 0).toLocaleString('pt-BR', { maximumFractionDigits: 2 }); }
 function plural(n, um, varios) { return `${fmtEst(n)} ${Math.abs(n) === 1 ? um : varios}`; }
 function nomeProdutoEst(p) { const base = String(p?.nome || '').replace(/​/g, '').trim(); return p?.tamanho ? `${base} - ${p.tamanho}` : base; }
-function cardapioDoProdutoEst(p) { const c = globalCategories.find(x => x.nome === p.categoria); return c ? cardapioDaCategoriaAdmin(c) : 'padrao'; }
+function cardapioDoProdutoEst(p) { const c = globalCategories.find(x => catsDoProduto(p).includes(x.nome)); return c ? (cardapioDaCategoriaAdmin(c) || 'padrao') : 'padrao'; }
+function cardapiosDoProdutoEst(p) { const s = new Set(); catsDoProduto(p).forEach(n => { const c = globalCategories.find(x => x.nome === n); if (c) cardapiosDaCategoria(c).forEach(id => s.add(id)); }); return [...s]; }
 function nomeCardapioEst(id) { return ((window.__cardapios || []).find(c => c.id === id) || {}).nome || 'Cardápio padrão'; }
 function curtoCardapioEst(id) { return id === 'padrao' ? 'Padrão' : nomeCardapioEst(id).replace(/^Cardápio\s*/i, ''); }
 const unEst = it => it.tipo === 'peso' ? 'g' : 'un';
@@ -16223,7 +16225,7 @@ function gruposCardapioEst() {
     allProducts.forEach(p => {
         const nome = nomeProdutoEst(p); const k = normEst(nome); if (!k) return;
         if (!g.has(k)) g.set(k, { chave: k, nome, pids: [], cards: new Set(), cat: baseNomeCategoria(p.categoria || 'Sem categoria') });
-        const x = g.get(k); x.pids.push(p.id); x.cards.add(cardapioDoProdutoEst(p));
+        const x = g.get(k); x.pids.push(p.id); cardapiosDoProdutoEst(p).forEach(id => x.cards.add(id));
     });
     return [...g.values()];
 }
@@ -17140,7 +17142,7 @@ window.renderCatsTable = function() {
     sorted.filter(c => categoriaNoCardapioAdmin(c, true)).forEach(c => { opts += `<option value="${c.nome}">${c.nome}</option>`; });
     document.querySelectorAll('.cat-select').forEach(sel => { const v = sel.value; sel.innerHTML = opts; sel.value = v; });
 
-    const lista = sorted.filter(c => !window.__catCard || cardapioDaCategoriaAdmin(c) === window.__catCard).filter(c => {
+    const lista = sorted.filter(c => !window.__catCard || cardapiosDaCategoria(c).includes(window.__catCard)).filter(c => {
         const st = getCategoriaStatusVisual(c).visivelAgora ? 'ativa' : 'oculta';
         return `${baseNomeCategoria(c.nome)} ${c.minTotal || 0} ${c.tipoColuna} ${c.mensagemObs || ''} ${st} ${getScheduleParts(c, 'inicio').data} ${getScheduleParts(c, 'fim').data} ${nomeCardapioEst(cardapioDaCategoriaAdmin(c))}`.toLowerCase().includes(busca);
     });
@@ -17157,11 +17159,11 @@ window.renderCatsTable = function() {
         const progRet = ret.length ? `<div class="rd-prog-ret" title="Retirada">${ret.map(l => `<span>${escapeHtmlPedido(l)}</span>`).join('')}</div>` : '';
         const med = MED[c.tipoColuna] || [c.tipoColuna && c.tipoColuna !== 'Nenhuma' ? c.tipoColuna : '—', c.tipoColuna && c.tipoColuna !== 'Nenhuma' ? c.tipoColuna : '—'];
         const temAviso = !!String(c.mensagemObs || '').replace(/<[^>]*>/g, '').trim();
-        const nProd = allProducts.filter(p => p.categoria === c.nome).length;
+        const nProd = rdGruposCatalogo().filter(g => g.docs.some(p => catsDoProduto(p).includes(c.nome))).length;
         const min = Number(c.minTotal) > 0 ? c.minTotal : '—';
         return `<div class="rd-bxr rd-catr" data-cat-id="${c.id}">
             <div class="rd-cat-nome"><button type="button" class="rd-drag" title="Arrastar para reorganizar" aria-label="Arrastar" onpointerdown="window.rdCatArrastar(event, '${c.id}')"><i class="fas fa-grip-vertical"></i></button><input type="checkbox" class="bulk-checkbox row-checkbox" value="${c.id}" onchange="window.checkSelection('categorias')" aria-label="Selecionar"><div><div class="rd-nmb">${escapeHtmlPedido(baseNomeCategoria(c.nome))}</div><span class="rd-sub2">${nProd} ${nProd === 1 ? 'produto' : 'produtos'}</span></div></div>
-            <div class="rd-cc"><span class="rd-rl">Cardápios</span><span class="rd-cat-cards"><span>${escapeHtmlPedido(nomeCardapioEst(cardapioDaCategoriaAdmin(c)).replace(/^Cardápio\s+padrão$/i, 'Padrão'))}</span></span></div>
+            <div class="rd-cc"><span class="rd-rl">Cardápios</span><span class="rd-cat-cards">${cardapiosDaCategoria(c).length ? cardapiosDaCategoria(c).map(id => `<span>${escapeHtmlPedido(nomeCardapioEst(id).replace(/^Cardápio\s+padrão$/i, 'Padrão'))}</span>`).join('') : '<span class="rd-mudo">—</span>'}</span></div>
             <div class="rd-cc"><span class="rd-rl">Mínimo</span><span>${min}</span></div>
             <div class="rd-cc"><span class="rd-rl">Medida</span><span class="rd-med-l">${med[0]}</span><span class="rd-med-c">${med[1]}</span></div>
             <div class="rd-cc"><span class="rd-rl">Programação</span>${prog}${progRet}</div>
@@ -17742,3 +17744,500 @@ window.rdFechSalvarMov = async function(tipo) {
         if (alvo === 't-fechamento') window.rdRenderFechamento();
     };
 })();
+
+// =====================================================================
+// CATÁLOGO (2026-12-08): Produtos → Categorias → Cardápios
+//  · Produtos: só as informações do produto (nome, descrição, fotos, tamanhos/mínimo e preço).
+//  · Categorias: cria/edita a categoria e inclui nela os produtos.
+//  · Cardápios: cria/edita o cardápio e inclui nele as categorias.
+// Um produto pode estar em várias categorias (campo "categorias"); uma categoria
+// pode estar em vários cardápios (campo "cardapios"). O site lê os dois.
+// =====================================================================
+function rdChaveProd(p) { return `${textoPuroProduto(p.nome).toLowerCase()}|||${textoPuroProduto(p.descricaoItem).toLowerCase()}`; }
+function rdGruposCatalogo() {
+    const g = new Map();
+    allProducts.slice().sort((a, b) => sortProducts({ nome: a.nome }, { nome: b.nome }) || sortProducts(a, b)).forEach(p => {
+        const k = rdChaveProd(p);
+        if (!g.has(k)) g.set(k, { k, nome: textoPuroProduto(p.nome), desc: textoPuroProduto(p.descricaoItem), docs: [] });
+        g.get(k).docs.push(p);
+    });
+    return [...g.values()];
+}
+window.rdGruposCatalogo = rdGruposCatalogo;
+async function rdGravarCatsProduto(p, lista) {
+    const uniq = [...new Set(lista.filter(Boolean))];
+    const antes = JSON.stringify(catsDoProduto(p));
+    if (antes === JSON.stringify(uniq) && Array.isArray(p.categorias) && (p.categoria || '') === (uniq[0] || '')) return;
+    p.categorias = uniq; p.categoria = uniq[0] || '';
+    await updateDoc(doc(db, 'produtos', p.id), { categorias: uniq, categoria: p.categoria });
+}
+
+// ---------- Seletor com busca (produtos numa categoria / categorias num cardápio) ----------
+window.rdSeletor = function({ titulo, itens, marcados, aoAplicar }) {
+    window.__rdSel = { itens, marcados: new Set(marcados), aoAplicar, busca: '' };
+    let m = document.getElementById('rd-modal-seletor');
+    if (!m) { m = document.createElement('div'); m.id = 'rd-modal-seletor'; m.className = 'modal'; m.addEventListener('click', e => { if (e.target === m) window.closeModal('rd-modal-seletor'); }); document.body.appendChild(m); }
+    m.innerHTML = `<div class="modal-content rd-sel-mdl"><div class="modal-header"><h3>${titulo}</h3><button class="close-modal" onclick="window.closeModal('rd-modal-seletor')">&times;</button></div>
+        <div class="modal-body"><div class="rd-sel-busca"><input type="search" class="search-bar" id="rd-sel-q" placeholder="Buscar..." oninput="window.__rdSel.busca=this.value; window.rdSelLista()"><button type="button" class="btn btn-outline" onclick="document.getElementById('rd-sel-q').value=''; window.__rdSel.busca=''; window.rdSelLista()"><i class="fas fa-eraser"></i> Limpar filtros</button></div>
+        <div class="rd-sel-cont" id="rd-sel-cont"></div><div id="rd-sel-lista" class="rd-sel-lista"></div></div>
+        <div class="rd-mdl-rod"><button type="button" class="btn btn-outline" onclick="window.closeModal('rd-modal-seletor')">Cancelar</button><button type="button" class="btn btn-primary" onclick="window.rdSelAplicar()">Aplicar</button></div></div>`;
+    window.openModal('rd-modal-seletor');
+    window.rdSelLista();
+    setTimeout(() => document.getElementById('rd-sel-q')?.focus(), 300);
+};
+window.rdSelLista = function() {
+    const st = window.__rdSel; if (!st) return;
+    const q = normEst(st.busca);
+    const vis = st.itens.filter(i => !q || normEst(`${i.nome} ${i.sub || ''}`).includes(q));
+    document.getElementById('rd-sel-cont').textContent = `${st.marcados.size} ${st.marcados.size === 1 ? 'selecionado' : 'selecionados'}`;
+    document.getElementById('rd-sel-lista').innerHTML = vis.map(i => `<label class="rd-sel-it ${st.marcados.has(i.k) ? 'on' : ''}"><input type="checkbox" ${st.marcados.has(i.k) ? 'checked' : ''} onchange="window.rdSelMarcar(this, '${escapeHtmlPedido(i.k).replace(/'/g, '&#39;')}')"><span><b>${escapeHtmlPedido(i.nome)}</b>${i.sub ? `<small>${escapeHtmlPedido(i.sub)}</small>` : ''}</span></label>`).join('') || '<div class="rd-mudo" style="padding:14px;">Nada encontrado.</div>';
+};
+window.rdSelMarcar = function(cb, k) {
+    const st = window.__rdSel; if (cb.checked) st.marcados.add(k); else st.marcados.delete(k);
+    cb.closest('.rd-sel-it')?.classList.toggle('on', cb.checked);
+    document.getElementById('rd-sel-cont').textContent = `${st.marcados.size} ${st.marcados.size === 1 ? 'selecionado' : 'selecionados'}`;
+};
+window.rdSelAplicar = function() { const st = window.__rdSel; if (!st) return; window.closeModal('rd-modal-seletor'); st.aoAplicar(new Set(st.marcados)); };
+
+// ---------- Categorias: produtos incluídos ----------
+window.__rdCatProds = { ac: new Set(), ec: new Set() };
+function rdDescTamanhos(g) {
+    const t = g.docs.map(p => String(p.tamanho || '').trim()).filter(Boolean);
+    return t.length ? t.join(' · ') : `Mín. ${g.docs[0]?.min || 1} · R$ ${rdMoeda(g.docs[0]?.preco)}`;
+}
+function rdRenderProdsCategoria(pre) {
+    const box = document.getElementById(`${pre}-produtos-sel`); if (!box) return;
+    const gs = rdGruposCatalogo().filter(g => window.__rdCatProds[pre].has(g.k));
+    box.innerHTML = gs.length ? gs.map(g => `<span class="rd-chip">${escapeHtmlPedido(g.nome)}<button type="button" aria-label="Tirar" onclick="window.__rdCatProds['${pre}'].delete('${escapeHtmlPedido(g.k).replace(/'/g, '&#39;')}'); window.rdRenderProdsCategoria('${pre}')"><i class="fas fa-xmark"></i></button></span>`).join('') : '<span class="rd-mudo">Nenhum produto</span>';
+}
+window.rdRenderProdsCategoria = rdRenderProdsCategoria;
+window.rdAbrirSeletorProdutos = function(pre) {
+    const itens = rdGruposCatalogo().map(g => ({ k: g.k, nome: g.nome, sub: rdDescTamanhos(g) }));
+    window.rdSeletor({ titulo: 'Incluir produtos', itens, marcados: window.__rdCatProds[pre], aoAplicar: set => { window.__rdCatProds[pre] = set; rdRenderProdsCategoria(pre); } });
+};
+async function rdAplicarProdutosCategoria(nome, keys, nomeAntigo) {
+    const ops = [];
+    rdGruposCatalogo().forEach(g => g.docs.forEach(p => {
+        const tem = catsDoProduto(p).includes(nome) || (nomeAntigo && catsDoProduto(p).includes(nomeAntigo));
+        const quer = keys.has(g.k);
+        let lista = catsDoProduto(p).map(c => (nomeAntigo && c === nomeAntigo) ? nome : c);
+        if (quer && !tem) lista = [...lista, nome];
+        if (!quer && tem) lista = lista.filter(c => c !== nome);
+        ops.push(rdGravarCatsProduto(p, lista));
+    }));
+    await Promise.all(ops);
+}
+window.rdNovaCategoria = function() {
+    window.__rdCatProds.ac = new Set();
+    rdRenderProdsCategoria('ac');
+    window.openModal('modal-add-cat');
+};
+(function() {
+    const abrir = window.openEditCat;
+    window.openEditCat = async function(id) {
+        const r = await abrir.apply(this, arguments);
+        const c = globalCategories.find(x => x.id === id);
+        window.__rdCatProds.ec = new Set(rdGruposCatalogo().filter(g => c && g.docs.some(p => catsDoProduto(p).includes(c.nome))).map(g => g.k));
+        rdRenderProdsCategoria('ec');
+        return r;
+    };
+    const fa = document.getElementById('form-add-cat'), fe = document.getElementById('form-edit-cat');
+    if (fa) { const orig = fa.onsubmit; fa.onsubmit = async function(e) {
+        e.preventDefault();
+        const nome = chaveCategoria(document.getElementById('ac-nome').value, 'padrao');
+        const keys = new Set(window.__rdCatProds.ac);
+        await orig.call(this, e);
+        if (document.getElementById('modal-add-cat')?.classList.contains('show')) return;
+        try { await rdAplicarProdutosCategoria(nome, keys); } catch (err) { console.error(err); window.showToast('A categoria foi criada, mas houve erro ao incluir os produtos.', true); }
+        window.renderCatsTable(); window.renderProdsTable?.(); window.renderOrcamentoMenu?.();
+    }; }
+    if (fe) { const orig = fe.onsubmit; fe.onsubmit = async function(e) {
+        e.preventDefault();
+        const id = document.getElementById('ec-id').value;
+        const atual = globalCategories.find(c => c.id === id) || {};
+        const nome = chaveCategoria(document.getElementById('ec-nome').value, cardapioDaCategoriaAdmin(atual) || 'padrao');
+        const keys = new Set(window.__rdCatProds.ec);
+        await orig.call(this, e);
+        if (document.getElementById('modal-editar-cat')?.classList.contains('show')) return;
+        try { await rdAplicarProdutosCategoria(nome, keys); } catch (err) { console.error(err); window.showToast('Erro ao atualizar os produtos da categoria.', true); }
+        window.renderCatsTable(); window.renderProdsTable?.(); window.renderOrcamentoMenu?.();
+    }; }
+})();
+// Copiar categoria: nova categoria com os mesmos dados, cardápios e produtos (sem duplicar produtos).
+window.copyCat = function(id) {
+    const c = globalCategories.find(x => x.id === id); if (!c) return;
+    let nome = `${baseNomeCategoria(c.nome)} (cópia)`, n = 2;
+    while (globalCategories.some(x => baseNomeCategoria(x.nome).toLowerCase() === nome.toLowerCase())) nome = `${baseNomeCategoria(c.nome)} (cópia ${n++})`;
+    window.customConfirm(`Criar a categoria "${nome}" com os mesmos dados e produtos de "${baseNomeCategoria(c.nome)}"?`, async () => {
+        try {
+            const { id: _x, ...dados } = c;
+            const novoId = `${nome.toLowerCase().replace(/\s/g, '-')}-${Date.now().toString(36)}`;
+            await setDoc(doc(db, 'categorias', novoId), { ...dados, nome, ordem: (Number(c.ordem) || 0) + 0.5, cardapios: Array.isArray(c.cardapios) ? [...c.cardapios] : ['padrao'] });
+            await Promise.all(allProducts.filter(p => catsDoProduto(p).includes(c.nome)).map(p => rdGravarCatsProduto(p, [...catsDoProduto(p), nome])));
+            window.showToast('Categoria copiada!'); syncCats();
+        } catch (e) { console.error(e); window.showToast('Erro ao copiar a categoria.', true); }
+    });
+};
+
+// ---------- Cardápios: categorias incluídas ----------
+window.__rdCardCats = new Set();
+function rdRenderCatsCardapio() {
+    const box = document.getElementById('rd-cd-cats-sel'); if (!box) return;
+    const cats = orderedCategoriesList().filter(c => window.__rdCardCats.has(c.id));
+    box.innerHTML = cats.length ? cats.map((c, n) => `<div><b>${n + 1}</b><span>${escapeHtmlPedido(baseNomeCategoria(c.nome))}</span><button type="button" class="rd-ib del" aria-label="Tirar" onclick="window.__rdCardCats.delete('${c.id}'); window.rdRenderCatsCardapio()"><i class="fas fa-xmark"></i></button></div>`).join('') : '<div class="rd-mudo">Nenhuma categoria</div>';
+}
+window.rdRenderCatsCardapio = rdRenderCatsCardapio;
+window.rdAbrirSeletorCategorias = function() {
+    const itens = orderedCategoriesList().map(c => ({ k: c.id, nome: baseNomeCategoria(c.nome), sub: cardapiosDaCategoria(c).map(nomeCardapioEst).join(' · ') || 'Em nenhum cardápio' }));
+    window.rdSeletor({ titulo: 'Incluir categorias', itens, marcados: window.__rdCardCats, aoAplicar: set => { window.__rdCardCats = set; rdRenderCatsCardapio(); } });
+};
+function rdFormCardapio(i) {
+    const c = i >= 0 ? window.__cardapios[i] : null;
+    window.__rdCardCats = new Set(c ? orderedCategoriesList().filter(x => cardapiosDaCategoria(x).includes(c.id)).map(x => x.id) : []);
+    rdModalSimples('rd-modal-cardapio', c ? 'Editar cardápio' : 'Novo cardápio', `<label>Nome</label><input type="text" id="rd-cd-nome" value="${c ? escapeHtmlPedido(c.nome) : ''}" placeholder="Ex.: Cardápio de Natal">
+        <div class="rd-incluir" style="margin-top:14px;"><div class="rd-incluir-cab"><label>Categorias</label><button type="button" class="btn btn-outline rd-mini" onclick="window.rdAbrirSeletorCategorias()"><i class="fas fa-plus"></i> Incluir categorias</button></div><div id="rd-cd-cats-sel" class="rd-cd-lista"></div></div>`,
+        `<button type="button" class="btn btn-outline" onclick="window.closeModal('rd-modal-cardapio')">Cancelar</button><button type="button" class="btn btn-primary" onclick="window.rdSalvarCardapio(${i})">${c ? 'Salvar' : 'Criar cardápio'}</button>`);
+    rdRenderCatsCardapio();
+}
+window.rdNovoCardapio = () => rdFormCardapio(-1);
+window.rdEditarCardapio = i => rdFormCardapio(i);
+window.rdSalvarCardapio = async function(i) {
+    const nome = String(document.getElementById('rd-cd-nome')?.value || '').trim();
+    if (!nome) return window.showToast('Digite o nome do cardápio.', true);
+    let id;
+    try {
+        window.mostrarLoading?.(true);
+        if (i >= 0) { id = window.__cardapios[i].id; if (window.__cardapios[i].nome !== nome) { window.__cardapios[i].nome = nome; await salvarCardapios(); } }
+        else {
+            id = slugCardapio(nome); let n = 2;
+            while (window.__cardapios.some(c => c.id === id) || id === 'todos' || id === 'padrao') id = `${slugCardapio(nome)}-${n++}`;
+            window.__cardapios.push({ id, nome, ativo: true, ordem: window.__cardapios.length, marca: Math.max(0, ...window.__cardapios.map(c => c.marca || 0)) + 1 });
+            await salvarCardapios();
+        }
+        const quer = window.__rdCardCats;
+        await Promise.all(globalCategories.map(c => {
+            const lista = cardapiosDaCategoria(c); const tem = lista.includes(id);
+            let nova = null;
+            if (quer.has(c.id) && !tem) nova = [...lista, id];
+            if (!quer.has(c.id) && tem) nova = lista.filter(x => x !== id);
+            if (!nova) return null;
+            c.cardapios = nova;
+            return updateDoc(doc(db, 'categorias', c.id), { cardapios: nova });
+        }).filter(Boolean));
+        window.closeModal('rd-modal-cardapio');
+        window.showToast(i >= 0 ? 'Cardápio atualizado!' : 'Cardápio criado!');
+        renderSeletoresCardapio(); window.rdRenderCardapios(); window.renderCatsTable?.(); window.renderOrcamentoMenu?.();
+    } catch (e) { console.error(e); window.showToast('Erro ao salvar o cardápio.', true); }
+    window.mostrarLoading?.(false);
+};
+// Excluir cardápio: as categorias só saem dele (continuam nos outros cardápios e em Categorias).
+window.excluirCardapio = function(i) {
+    const c = window.__cardapios[i]; if (!c || c.id === 'padrao') return;
+    customConfirm(`Excluir o cardápio "${c.nome}"? As categorias continuam em Categorias.`, async () => {
+        try {
+            await Promise.all(globalCategories.filter(x => cardapiosDaCategoria(x).includes(c.id)).map(x => { const nova = cardapiosDaCategoria(x).filter(id => id !== c.id); x.cardapios = nova; return updateDoc(doc(db, 'categorias', x.id), { cardapios: nova }); }));
+            window.__cardapios.splice(i, 1);
+            if (window.__cardapioAdmin === c.id) window.__cardapioAdmin = 'padrao';
+            await salvarCardapios();
+            window.showToast('Cardápio excluído.');
+            renderSeletoresCardapio(); window.rdRenderCardapios(); window.renderCatsTable?.();
+        } catch (e) { console.error(e); window.showToast('Erro ao excluir.', true); }
+    });
+};
+
+// ---------- Produtos: só as informações do produto ----------
+window.rdMedidaProd = function(pre, m, inicial) {
+    document.querySelectorAll(`#${pre}-medida button`).forEach(b => b.classList.toggle('on', b.dataset.m === m));
+    if (pre === 'a') {
+        const cont = document.getElementById('variations-container'); if (cont) cont.innerHTML = '';
+        window.addVariation(m === 'tam', false);
+        const add = document.getElementById('btn-add-variation'); if (add) add.style.display = m === 'tam' ? 'block' : 'none';
+    } else {
+        const tamBox = document.getElementById('e-tam-container'); if (tamBox) tamBox.style.display = m === 'tam' ? 'block' : 'none';
+        const outros = document.getElementById('e-outros-tamanhos-wrap'); if (outros) outros.style.display = m === 'tam' ? 'block' : 'none';
+        const tam = document.getElementById('e-tam'); if (tam) { tam.required = m === 'tam'; if (m === 'min' && !inicial) tam.value = ''; }
+    }
+};
+window.rdNovoProduto = function() {
+    document.getElementById('form-add-prod')?.reset();
+    window.limparListaImagensUpload?.('a-file');
+    window.openModal('modal-add-prod');
+    window.rdMedidaProd('a', 'min');
+};
+(function() {
+    const abrir = window.openEditor;
+    window.openEditor = async function(id) {
+        const r = await abrir.apply(this, arguments);
+        const p = allProducts.find(x => x.id === id) || {};
+        window.rdMedidaProd('e', String(p.tamanho || '').trim() ? 'tam' : 'min', true);
+        return r;
+    };
+    window.openEditProd = window.openEditor;
+})();
+window.rdLimparFiltrosProd = function() { const b = document.getElementById('search-prod'); if (b) b.value = ''; window.renderProdsTable(); };
+window.renderProdsTable = function() {
+    const box = document.getElementById('tbl-produtos'); if (!box) return;
+    setTimeout(() => window.observarFotosProdutos?.(), 0);
+    const busca = normEst(document.getElementById('search-prod')?.value || '');
+    const grupos = rdGruposCatalogo().filter(g => !busca || normEst(`${g.nome} ${g.desc} ${g.docs.map(p => `${p.tamanho || ''} ${p.min || ''} ${p.preco}`).join(' ')}`).includes(busca));
+    const dup = rdGruposCatalogo().filter(g => rdLinhasProd(g).some(ps => ps.length > 1)).length;
+    let html = dup ? `<div class="rd-aviso-dup"><span><b>${dup}</b> ${dup === 1 ? 'produto está repetido' : 'produtos estão repetidos'} em categorias diferentes.</span><button type="button" class="btn btn-outline rd-mini" onclick="window.rdUnificarProdutos()">Unificar</button></div>` : '';
+    if (!grupos.length) { box.innerHTML = html + '<div class="panel-card rd-nada">Nenhum produto encontrado.</div>'; return; }
+    grupos.forEach(g => {
+        const base = g.docs[0];
+        const usaTam = g.docs.some(p => String(p.tamanho || '').trim());
+        const foto = window.fotoProdutoAdmin(g.docs, 'prod-table-carousel rd-prod-foto', `<div class="rd-prod-foto rd-prod-semfoto"><i class="fas fa-image"></i></div>`);
+        const vars = rdLinhasProd(g).map(ps => {
+            const p = ps[0]; const ids = ps.map(x => x.id).join(',');
+            const ativo = ps.every(x => x.ativo);
+            const rot = usaTam ? escapeHtmlPedido(p.tamanho || '-') : `<em class="rd-so-cel">Mín. </em>${p.min || 1}`;
+            return `<div class="rd-vt">${ps.map(x => `<input type="checkbox" class="row-checkbox" value="${x.id}" style="display:none;">`).join('')}
+                <span class="rd-vt-a">${rot}</span><b class="rd-vt-p">R$ ${rdMoeda(p.preco)}</b><span class="rd-vt-s"><span class="rd-pill ${ativo ? 'g' : 'n'}">${ativo ? 'Visível' : 'Oculto'}</span></span>
+                <div class="rd-acts"><button type="button" class="rd-ib ed" title="Editar" aria-label="Editar" onclick="window.openEditor('${p.id}')"><i class="fas fa-pen"></i></button><button type="button" class="rd-ib ${ativo ? 'vis' : 'ocu'}" title="${ativo ? 'Ocultar' : 'Mostrar'}" aria-label="${ativo ? 'Ocultar' : 'Mostrar'}" onclick="window.rdTogProd('${ids}', ${!ativo})"><i class="fas fa-${ativo ? 'eye' : 'eye-slash'}"></i></button><button type="button" class="rd-ib del" title="Excluir" aria-label="Excluir" onclick="window.rdDelProd('${ids}')"><i class="fas fa-trash"></i></button></div>
+            </div>`;
+        }).join('');
+        html += `<div class="rd-pbox">
+            <input type="checkbox" class="bulk-checkbox rd-pbox-ck" title="Selecionar" aria-label="Selecionar" onchange="window.rdSelProd(this)">
+            <div class="rd-pbox-foto">${foto}</div>
+            <div class="rd-pbox-info"><div class="rd-nmb">${window.formatText(base.nome || '')}</div>${base.descricaoItem ? `<div class="rd-pbox-desc">${window.formatText(base.descricaoItem)}</div>` : ''}</div>
+            <div class="rd-vars"><div class="rd-vt rd-vt-h"><span>${usaTam ? 'Tamanho' : 'Mínimo'}</span><span>Preço</span><span>Status</span><span>Ações</span></div>${vars}</div>
+        </div>`;
+    });
+    box.innerHTML = html;
+    setTimeout(() => window.iniciarCarrosseisAutomaticosAdmin?.(box), 80);
+};
+function rdLinhasProd(g) {
+    const usaTam = g.docs.some(p => String(p.tamanho || '').trim());
+    const m = new Map();
+    g.docs.forEach(p => { const k = usaTam ? `t|${String(p.tamanho || '').trim().toLowerCase()}|${Number(p.preco) || 0}` : `m|${p.min || 1}|${Number(p.preco) || 0}`; if (!m.has(k)) m.set(k, []); m.get(k).push(p); });
+    return [...m.values()];
+}
+// Junta os produtos repetidos (mesmo nome, descrição, tamanho/mínimo e preço) num só,
+// com todas as categorias em que apareciam. O estoque passa a apontar para o que fica.
+window.rdUnificarProdutos = function() {
+    const pares = [];
+    rdGruposCatalogo().forEach(g => rdLinhasProd(g).forEach(ps => { if (ps.length > 1) pares.push(ps); }));
+    if (!pares.length) return;
+    window.customConfirm(`Unificar ${pares.length} ${pares.length === 1 ? 'produto repetido' : 'produtos repetidos'}? Cada um fica uma vez só, presente em todas as categorias onde aparecia.`, async () => {
+        try {
+            window.mostrarLoading?.(true);
+            const troca = {};
+            for (const ps of pares) {
+                const fica = ps.find(p => Number(p.temFoto) > 0 || p.imagemUrl) || ps[0];
+                const cats = [...new Set(ps.flatMap(catsDoProduto))];
+                await rdGravarCatsProduto(fica, cats);
+                if (ps.some(p => p.ativo) && !fica.ativo) { fica.ativo = true; await updateDoc(doc(db, 'produtos', fica.id), { ativo: true }); }
+                for (const p of ps) if (p.id !== fica.id) { troca[p.id] = fica.id; await deleteDoc(doc(db, 'produtos', p.id)); }
+            }
+            await Promise.all((window.__estItens || []).map(it => {
+                if (!Array.isArray(it.vinculos) || !it.vinculos.some(v => troca[v.produtoId])) return null;
+                const vs = []; it.vinculos.forEach(v => { const pid = troca[v.produtoId] || v.produtoId; if (!vs.some(x => x.produtoId === pid)) vs.push({ ...v, produtoId: pid }); });
+                return updateDoc(doc(db, EST_ITENS, it.id), { vinculos: vs, produtos: vs.map(v => v.produtoId) });
+            }).filter(Boolean));
+            allProducts = allProducts.filter(p => !troca[p.id]);
+            window.showToast('Produtos unificados!');
+            loadProds();
+        } catch (e) { console.error(e); window.showToast('Erro ao unificar.', true); }
+        window.mostrarLoading?.(false);
+    });
+};
+
+// =====================================================================
+// ESTOQUE (2026-12-08): duas subabas
+//  · Materiais: cada material (ex.: Massa de chocolate) é pelo peso ou por unidade
+//    e diz quais itens dos cardápios o usam e quanto cada um usa. Mostra o que há em
+//    estoque e o total usado pelos pedidos do período (peso e unidades; se o material
+//    é por unidade, só unidades).
+//  · Lançamentos: entradas e saídas dos materiais.
+// =====================================================================
+if (window.__estAba !== 'lancamentos') window.__estAba = 'materiais';
+window.trocarAbaEstoque = function(aba) { window.__estAba = aba === 'lancamentos' ? 'lancamentos' : 'materiais'; window.__estBusca = ''; window.renderEstoque(); };
+function rdUsoPeriodoEst(it, r) {
+    const peds = rdPedidosPeriodoEst(r);
+    const porItem = new Map();
+    let g = 0, un = 0;
+    peds.forEach(x => { g += x.uso; un += Number(x.qtd) || 0; const k = normEst(x.nome); const o = porItem.get(k) || { nome: x.nome, un: 0, uso: 0 }; o.un += Number(x.qtd) || 0; o.uso += x.uso; porItem.set(k, o); });
+    return { peds, total: g, unidades: un, porItem: [...porItem.values()] };
+}
+window.renderEstoque = function() {
+    const box = document.getElementById('estoque-prod-conteudo'); if (!box) return;
+    if (window.__estErro === 'sem-permissao') {
+        box.dataset.montado = '';
+        box.innerHTML = `<div class="rd-topo"><h1 class="rd-tit">Estoque</h1></div><div class="panel-card est-vazio"><i class="fas fa-lock"></i><b>O Firebase não deixou ler o estoque.</b><span>As regras do banco precisam liberar as coleções <code>estoque_itens</code> e <code>estoque_lancamentos</code> para o painel.</span></div>`;
+        return;
+    }
+    if (window.__estAba !== 'lancamentos') window.__estAba = 'materiais';
+    if (!window.__estPeriodo) window.__estPeriodo = semanaAtualEst();
+    const aba = window.__estAba, itens = window.__estItens;
+    box.dataset.montado = '1';
+    box.innerHTML = `
+        <div class="rd-topo"><h1 class="rd-tit">Estoque</h1><div class="rd-topo-acoes">
+            <button type="button" class="btn btn-outline rd-btn-topo rd-btn-sec" onclick="window.rdFormMaterial()" title="Novo material"><i class="fas fa-plus"></i><span>Novo material</span></button>
+            <button type="button" class="btn btn-primary rd-btn-topo" onclick="window.abrirLancarProducao()" title="Lançar produção" ${itens.length ? '' : 'disabled'}><i class="fas fa-arrow-down"></i><span>Lançar produção</span></button>
+        </div></div>
+        ${rdSeg([['materiais', 'Materiais'], ['lancamentos', 'Lançamentos']], aba, 'window.trocarAbaEstoque')}
+        ${aba === 'materiais' ? `<div class="panel-card rd-filtros-card"><button type="button" class="rd-filtros-toggle" onclick="this.parentElement.classList.toggle('aberto')"><i class="fas fa-filter"></i> Filtros</button>
+            <div class="rd-filtros est-f-estoque">
+                <div class="rd-fi"><label class="rd-rot">Período dos pedidos</label><input type="text" readonly id="est-periodo-display" class="rd-data" value="${textoPeriodoEst()}" onclick="window.abrirPeriodoEstoque()"></div>
+                <div class="rd-fi"><label class="rd-rot">Buscar</label><input type="search" class="search-bar" placeholder="Material ou item..." value="${escEst(window.__estBusca)}" oninput="window.__estBusca=this.value; window.renderEstoqueLista();"></div>
+                <div class="rd-fi rd-fi-btn"><button type="button" class="btn btn-outline btn-clear-filter" onclick="window.limparFiltrosEstoque()"><i class="fas fa-eraser"></i> Limpar filtros</button></div>
+            </div></div>
+            ${rdSeg([['peso', '<i class="fas fa-weight-scale"></i> Pelo peso'], ['unidade', '<i class="fas fa-hashtag"></i> Por unidade']], window.__estTipo, 'window.rdTipoEstoque', 'rd-est-tipo')}` : ''}
+        <div id="est-resumo-area" style="display:none"></div>
+        <div id="est-lista-area"></div>`;
+    window.renderEstoqueLista();
+};
+window.renderEstoqueLista = function() {
+    const lista = document.getElementById('est-lista-area'); if (!lista) return;
+    if (window.__estAba === 'lancamentos') { rdLancamentosEst(lista); return; }
+    const calc = window.__estCalc || atualizarCalculoEstoque();
+    const itens = window.__estItens;
+    const busca = normEst(window.__estBusca);
+    if (!itens.length) { lista.innerHTML = `<div class="panel-card est-vazio"><i class="fas fa-boxes-stacked"></i><b>Nenhum material ainda.</b><button type="button" class="btn btn-primary" onclick="window.rdFormMaterial()"><i class="fas fa-plus"></i> Novo material</button></div>`; return; }
+    const vis = itens.filter(it => it.tipo === window.__estTipo).filter(it => !busca || normEst(it.nome).includes(busca) || vinculosEst(it).some(v => normEst(nomeVinculoEst(v)).includes(busca)));
+    const linha = it => {
+        const r = calc.porItem[it.id] || {};
+        const fisico = r.fisico || 0;
+        const uso = rdUsoPeriodoEst(it, r);
+        const st = fisico - uso.total, pend = st < -1e-9;
+        const gs = gruposVincEst(vinculosEst(it));
+        const prods = gs.map(g => {
+            let rende = '';
+            if (it.tipo === 'peso' && g.consumo > 0) {
+                const un = Math.max(0, Math.floor((Math.max(0, fisico) + 1e-9) / g.consumo));
+                const sobra = Math.max(0, fisico) - un * g.consumo;
+                rende = ` <em>| rende ${fmtEst(un)} un${sobra > 1e-9 ? ` · sobra ${fmtEst(Math.round(sobra * 100) / 100)} g` : ''}</em>`;
+            }
+            return `<span><b>${escEst(g.nome)}</b> – ${fmtEst(g.consumo)} ${unEst(it)}${rende}</span>`;
+        }).join('') || '<span class="rd-mudo">Nenhum item usa este material ainda</span>';
+        const pedTxt = it.tipo === 'peso'
+            ? `<b class="rd-eb-ped" role="button" tabindex="0" onclick="window.rdPedidosItemEst('${it.id}')">${qtdEst(it, uso.total)}</b><small class="rd-eb-un">${fmtEst(uso.unidades)} un</small>`
+            : `<b class="rd-eb-ped" role="button" tabindex="0" onclick="window.rdPedidosItemEst('${it.id}')">${fmtEst(uso.total)} un</b>`;
+        return `<div class="rd-eb ${pend ? 'pend' : 'ok'}">
+            <div class="rd-eb-nome"><div class="rd-eb-tit">${escEst(it.nome)}</div><div class="rd-eb-prods">${prods}</div></div>
+            <div class="rd-eb-v"><span class="rd-eb-rot">Em estoque</span><b>${qtdEst(it, fisico)}</b></div>
+            <div class="rd-eb-v"><span class="rd-eb-rot">Pedidos</span>${pedTxt}</div>
+            <div class="rd-eb-v"><span class="rd-eb-rot">${pend ? 'Pendente' : 'Disponível'}</span><b class="rd-eb-st">${qtdEst(it, st)}</b><span class="rd-eb-stl">${pend ? 'Pendente' : 'Disponível'}</span></div>
+            <div class="rd-eb-acts"><button type="button" class="rd-ib cp" title="Lançar produção" aria-label="Lançar produção" onclick="window.abrirLancarProducao('${it.id}')"><i class="fas fa-plus"></i></button><button type="button" class="rd-ib" title="Mais opções" aria-label="Mais opções" onclick="window.menuItemEstoque('${it.id}', this, event)"><i class="fas fa-ellipsis"></i></button></div>
+        </div>`;
+    };
+    lista.innerHTML = vis.length
+        ? `<div class="rd-boxes rd-ebx"><div class="rd-bxh rd-eb-h"><span>Material</span><span>Em estoque</span><span>Pedidos do período</span><span>Status</span><span>Ações</span></div>${vis.map(linha).join('')}</div>`
+        : `<div class="panel-card rd-nada">Nenhum material ${window.__estTipo === 'peso' ? 'pelo peso' : 'por unidade'}${busca ? ' nesta busca' : ''}.</div>`;
+};
+// Janela "Pedidos": total por item (unidades e peso) e cada pedido.
+window.rdPedidosItemEst = function(id) {
+    const it = window.__estItens.find(x => x.id === id); if (!it) return;
+    const r = window.__estCalc?.porItem?.[id] || {};
+    const fisico = r.fisico || 0;
+    const uso = rdUsoPeriodoEst(it, r);
+    const peds = uso.peds.sort((a, b) => ((parseDataBR(a.p.Data_Entrega)?.getTime() || 0) - (parseDataBR(b.p.Data_Entrega)?.getTime() || 0)) || (parseHorario(a.p.Horario_Entrega) - parseHorario(b.p.Horario_Entrega)));
+    const st = fisico - uso.total, pend = st < -1e-9;
+    const peso = it.tipo === 'peso';
+    const totItens = uso.porItem.map(x => `<div class="rd-ped-lin tot"><div><b>${escEst(x.nome)}</b></div><div class="dir"><b>${fmtEst(x.un)} un${peso ? ` / ${qtdEst(it, x.uso)}` : ''}</b></div></div>`).join('');
+    const lin = peds.map(x => `<div class="rd-ped-lin"><div><b>${escEst(x.p.Nome_Cliente || 'Cliente')}</b><small>${rdDataHoraPedido(x.p)}</small></div><div class="dir"><b>${escEst(x.nome)}</b><small>${fmtEst(x.qtd)} un${peso ? ` / ${qtdEst(it, x.uso)}` : ''}</small></div></div>`).join('');
+    modalEst('modal-est-pedidos', escEst(it.nome), `
+        <div class="rd-tres"><div><span>Em estoque</span><b>${qtdEst(it, fisico)}</b></div><div><span>Pedidos</span><b>${peso ? qtdEst(it, uso.total) : `${fmtEst(uso.total)} un`}</b>${peso ? `<small class="rd-eb-un">${fmtEst(uso.unidades)} un</small>` : ''}</div><div><span>${pend ? 'Pendente' : 'Disponível'}</span><b class="${pend ? 'neg' : 'pos'}">${qtdEst(it, st)}</b></div></div>
+        ${totItens ? `<div class="rd-sub-tit">Total por item</div>${totItens}` : ''}
+        <div class="rd-sub-tit" style="margin-top:12px;">Pedidos (${textoPeriodoEst()})</div>
+        ${lin || '<div class="rd-nada">Nenhum pedido neste período.</div>'}`, 520);
+};
+// Menu ⋯ do material
+window.menuItemEstoque = function(id, btn, ev) {
+    ev?.stopPropagation();
+    document.querySelectorAll('.est-menu').forEach(m => m.remove());
+    const m = document.createElement('div'); m.className = 'est-menu';
+    m.innerHTML = `<button type="button" onclick="window.rdFormMaterial('${id}')"><i class="fas fa-pen"></i> Editar material</button>
+        <button type="button" onclick="window.abrirLancarProducao('${id}')"><i class="fas fa-arrow-down"></i> Lançar produção</button>
+        <button type="button" onclick="window.abrirCorrigirEstoque('${id}')"><i class="fas fa-scale-balanced"></i> Corrigir o estoque à mão</button>
+        <button type="button" onclick="window.abrirHistoricoItemEstoque('${id}')"><i class="fas fa-clock-rotate-left"></i> Pedidos e lançamentos</button>
+        <button type="button" class="del" onclick="window.tirarItemEstoque('${id}')"><i class="fas fa-trash"></i> Excluir material</button>`;
+    document.body.appendChild(m);
+    const r = btn.getBoundingClientRect();
+    m.style.top = `${window.scrollY + r.bottom + 6}px`;
+    m.style.left = `${Math.max(8, Math.min(window.scrollX + r.right - m.offsetWidth, window.scrollX + document.documentElement.clientWidth - m.offsetWidth - 8))}px`;
+    setTimeout(() => document.addEventListener('click', function f() { m.remove(); document.removeEventListener('click', f); }), 0);
+};
+
+// ---------- Formulário do material ----------
+// itens: grupos de itens dos cardápios (mesmo nome = mesmo item; tamanhos diferentes são itens diferentes)
+window.rdFormMaterial = function(id = '') {
+    document.querySelectorAll('.est-menu').forEach(m => m.remove());
+    const it = id ? window.__estItens.find(x => x.id === id) : null;
+    const usos = it ? gruposVincEst(vinculosEst(it)).map(g => ({ k: g.chave, consumo: String(g.consumo).replace('.', ',') })) : [];
+    window.__rdMat = { id, nome: it ? it.nome : '', tipo: it ? it.tipo : 'peso', tipoOriginal: it ? it.tipo : null, usos };
+    rdRenderFormMaterial();
+};
+function rdLerFormMaterial() {
+    const f = window.__rdMat; if (!f) return;
+    const n = document.getElementById('rd-mat-nome'); if (n) f.nome = n.value;
+    document.querySelectorAll('#rd-mat-itens .rd-mat-lin').forEach((el, i) => { if (f.usos[i]) f.usos[i].consumo = el.querySelector('input').value; });
+}
+function rdRenderFormMaterial() {
+    const f = window.__rdMat; if (!f) return;
+    const it = f.id ? window.__estItens.find(x => x.id === f.id) : null;
+    const un = f.tipo === 'peso' ? 'g' : 'un';
+    const grupos = gruposCardapioEst();
+    const linhas = f.usos.map((u, i) => {
+        const g = grupos.find(x => x.chave === u.k);
+        return `<div class="rd-mat-lin"><span class="rd-mat-n">${escEst(g ? g.nome : u.k)}</span><div class="rd-mat-q"><input type="text" inputmode="decimal" value="${escEst(u.consumo)}" placeholder="0"><span>${un}</span></div><button type="button" class="rd-ib del" aria-label="Tirar" onclick="window.rdMatTirar(${i})"><i class="fas fa-xmark"></i></button></div>`;
+    }).join('');
+    const aviso = it && f.tipoOriginal && f.tipo !== f.tipoOriginal ? `<div class="est-mudanca">Ao mudar a forma de contar, o estoque deste material volta a zero (lance de novo).</div>` : '';
+    modalEst('modal-est-item', it ? 'Editar material' : 'Novo material', `
+        <label>Nome do material</label>
+        <input type="text" id="rd-mat-nome" value="${escEst(f.nome)}" placeholder="Ex.: Massa de chocolate">
+        <label>Como é contado</label>
+        ${rdSeg([['peso', '<i class="fas fa-weight-scale"></i> Pelo peso'], ['unidade', '<i class="fas fa-hashtag"></i> Por unidade']], f.tipo, 'window.rdMatTipo')}
+        ${aviso}
+        <div class="rd-incluir"><div class="rd-incluir-cab"><label>Itens que usam (${f.tipo === 'peso' ? 'gramas por unidade' : 'unidades por item'})</label><button type="button" class="btn btn-outline rd-mini" onclick="window.rdMatIncluir()"><i class="fas fa-plus"></i> Incluir itens</button></div>
+        <div id="rd-mat-itens" class="rd-mat-itens">${linhas || '<div class="rd-mudo">Nenhum item</div>'}</div></div>
+        ${it ? '' : `<label>Já tem pronto agora? (opcional)</label><div class="est-linha2"><input type="text" inputmode="decimal" id="est-form-inicial" placeholder="0"><span class="est-un">${un}</span></div>`}
+        <div class="est-bts"><button type="button" class="btn btn-outline" onclick="window.closeModal('modal-est-item')">Cancelar</button><button type="button" class="btn btn-primary" onclick="window.rdSalvarMaterial()">${it ? 'Salvar' : 'Criar material'}</button></div>`, 560);
+}
+window.rdMatTipo = function(t) { rdLerFormMaterial(); const f = window.__rdMat; if (f.tipo === t) return; f.tipo = t; if (t === 'unidade') f.usos.forEach(u => { u.consumo = '1'; }); rdRenderFormMaterial(); };
+window.rdMatTirar = function(i) { rdLerFormMaterial(); window.__rdMat.usos.splice(i, 1); rdRenderFormMaterial(); };
+window.rdMatIncluir = function() {
+    rdLerFormMaterial();
+    const f = window.__rdMat;
+    const itens = gruposCardapioEst().sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR')).map(g => ({ k: g.chave, nome: g.nome, sub: [...g.cards].map(curtoCardapioEst).join(' · ') }));
+    window.rdSeletor({ titulo: 'Incluir itens', itens, marcados: new Set(f.usos.map(u => u.k)), aoAplicar: set => {
+        const antes = new Map(f.usos.map(u => [u.k, u]));
+        f.usos = [...set].map(k => antes.get(k) || { k, consumo: f.tipo === 'unidade' ? '1' : '' });
+        rdRenderFormMaterial();
+    } });
+};
+window.rdSalvarMaterial = async function() {
+    rdLerFormMaterial();
+    const f = window.__rdMat; if (!f) return;
+    const nome = String(f.nome || '').trim();
+    if (!nome) return window.showToast('Coloque o nome do material.', true);
+    if (window.__estItens.some(x => x.id !== f.id && normEst(x.nome) === normEst(nome))) return window.showToast('Já existe um material com esse nome.', true);
+    const grupos = gruposCardapioEst();
+    const vinculos = [];
+    for (const u of f.usos) {
+        const g = grupos.find(x => x.chave === u.k); if (!g) continue;
+        const q = numEstSimples(u.consumo);
+        if (!(q > 0)) return window.showToast(`Coloque quanto "${g.nome}" usa${f.tipo === 'peso' ? ' (em gramas)' : ''}.`, true);
+        g.pids.forEach(pid => vinculos.push({ produtoId: pid, nome: nomeProdutoEst(allProducts.find(p => p.id === pid)), consumo: q }));
+    }
+    const it = f.id ? window.__estItens.find(x => x.id === f.id) : null;
+    try {
+        window.mostrarLoading?.(true);
+        if (it) {
+            if (f.tipoOriginal && f.tipo !== f.tipoOriginal) {
+                const base = baseItemEst(it);
+                if (Math.abs(base) > 1e-9) await addDoc(collection(db, EST_LANC), { itemId: it.id, qtd: -base, tipo: 'ajuste', data: hojeISOEst(), obs: `Mudou para ${f.tipo === 'peso' ? 'pelo peso' : 'por unidade'}`, criadoEm: Date.now() });
+            }
+            await updateDoc(doc(db, EST_ITENS, it.id), { nome, tipo: f.tipo, vinculos, produtos: vinculos.map(v => v.produtoId), pesoUnidade: deleteField(), nomesProdutos: deleteField() });
+            window.showToast('Material atualizado!');
+        } else {
+            const inicial = numEstSimples(document.getElementById('est-form-inicial')?.value);
+            const ref = await addDoc(collection(db, EST_ITENS), { nome, tipo: f.tipo, vinculos, produtos: vinculos.map(v => v.produtoId), inicio: hojeISOEst(), criadoEm: Date.now() });
+            if (inicial > 0) await addDoc(collection(db, EST_LANC), { itemId: ref.id, qtd: inicial, tipo: 'producao', data: hojeISOEst(), obs: 'Estoque inicial', criadoEm: Date.now() });
+            window.showToast('Material criado!');
+        }
+        window.closeModal('modal-est-item');
+    } catch (e) { console.error(e); window.showToast(/permission/i.test(String(e?.code || e)) ? 'O Firebase não deixou salvar (regras do banco).' : 'Erro ao salvar o material.', true); }
+    window.mostrarLoading?.(false);
+};
+window.abrirFormItemEstoque = window.rdFormMaterial;
