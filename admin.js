@@ -2359,7 +2359,7 @@ document.getElementById('form-add-cat').onsubmit = async(e) => {
         ativo: true, 
         minIndividual: true,
         agendarVisibilidade: agendar,
-        cardapios: [],
+        cardapios: [...(window.__rdCatCards?.ac || [])],
         ...schedule,
         ...entrega
     }); 
@@ -3110,7 +3110,7 @@ document.getElementById('form-add-prod').onsubmit = async(e) => {
             const minVariation = minInput && minInput.value ? parseInt(minInput.value) : 1; 
             
             await addDoc(collection(db, "produtos"), {
-                nome: nomeBase, categoria: categoriaBase, categorias: [], min: minVariation, 
+                nome: nomeBase, categoria: [...(window.__rdItemCats?.a || [])][0] || '', categorias: [...(window.__rdItemCats?.a || [])], min: minVariation, 
                 descricaoItem: descMenuBase, descricaoPopup: descPopupBase, 
                 imagemUrl: url, imagensUrls: urlsProduto, temFoto: new Set([url, ...(urlsProduto || [])].filter(Boolean)).size, ativo: true, tamanho: v.querySelector('.v-tam').value.trim(), 
                 preco: parseFloat(v.querySelector('.v-preco').value)||0,
@@ -3715,6 +3715,8 @@ window.calcOrcamentoTotal = function() {
 
     if (document.getElementById('orc-bruto-txt')) document.getElementById('orc-bruto-txt').textContent = bruto.toLocaleString('pt-BR', {minimumFractionDigits: 2});
     if (document.getElementById('orc-liquido-txt')) document.getElementById('orc-liquido-txt').textContent = liq.toLocaleString('pt-BR', {minimumFractionDigits: 2});
+    [['rd-ot-cupom', descCupom], ['rd-ot-desc', descManual]].forEach(([id, v]) => { const el = document.getElementById(id); if (!el) return; el.style.display = v > 0 ? '' : 'none'; el.querySelector('b').textContent = v.toLocaleString('pt-BR', { minimumFractionDigits: 2 }); });
+    document.querySelector('.rd-orc-totais')?.classList.toggle('com-abat', descCupom > 0 || descManual > 0);
 
     const btnSummary = document.getElementById('fixed-summary-orc');
     if (bruto > 0) {
@@ -3734,11 +3736,7 @@ window.calcOrcamentoTotal = function() {
                 });
             }
 
-            if (window.orcCupomAplicado?.codigo || descManual > 0) {
-                resumoItensPopup.innerHTML += `<div class="resumo-grupo-titulo">Descontos:</div>`;
-                if (window.orcCupomAplicado?.codigo) resumoItensPopup.innerHTML += `<div class="resumo-item-line"><div class="resumo-item-name">Cupom: ${window.orcCupomAplicado.codigo}</div></div>`;
-                if ((descCupom + descManual) > 0) resumoItensPopup.innerHTML += `<div class="resumo-item-line"><div class="resumo-item-name">Desconto: -R$ ${formatarNumeroMoedaPedido(descCupom + descManual)}</div></div>`;
-            }
+            // Cupom e desconto aparecem nos totais (Subtotal / Cupom / Desconto / Total).
         }
     } else {
         if (btnSummary) btnSummary.style.display = 'none';
@@ -3817,7 +3815,19 @@ window.buscarContato = async function() {
         }
     }
 
-    focarTelefone();
+    // Sem agenda do aparelho: escolhe entre os clientes que já fizeram pedidos.
+    const vistos = new Map();
+    (window.todosPedidos || []).slice().sort((x, y) => String(y.ID_do_Pedido || '').localeCompare(String(x.ID_do_Pedido || ''))).forEach(p => {
+        const tel = String(p.Numero || p.Telefone || '').replace(/\D/g, ''); const nome = String(p.Nome_Cliente || '').trim();
+        if (tel && !vistos.has(tel)) vistos.set(tel, { nome, tel });
+    });
+    const lista = [...vistos.values()];
+    if (!lista.length || !window.rdSeletor) return focarTelefone();
+    window.rdSeletor({
+        titulo: 'Clientes', unico: true, marcados: [],
+        itens: lista.map(c => ({ k: c.tel, nome: c.nome || c.tel, sub: c.tel.replace(/^55/, '').replace(/^(\d{2})(\d{4,5})(\d{4})$/, '($1) $2-$3') })),
+        aoAplicar: set => { const c = vistos.get([...set][0]); if (!c) return; if (nomeInput) nomeInput.value = c.nome; if (telInput) telInput.value = c.tel.replace(/^55(?=\d{10,11}$)/, ''); }
+    });
 };
 
 window.gerarOrcamentoWA = async function() {
@@ -4172,7 +4182,7 @@ window.inicializarKanban = function() {
     const board = document.getElementById('kanban-board'); if(!board) return; board.innerHTML = '';
     const bulkSelect = document.getElementById('bulk-move-select'); if(bulkSelect) bulkSelect.innerHTML = '';
     window.STATUS_FLOW.forEach(status => {
-        board.innerHTML += `<div class="kanban-column" data-status="${status}"><div class="column-header"><div style="display:flex; align-items:center; gap:10px;"><input type="checkbox" class="column-select-all-checkbox" onclick="window.toggleSelectColumn(this, '${status}')"><span class="column-title-text"><i class="rd-dot"></i>${getStatusPedidoLabel(status)} <span class="count-badge">0</span></span></div><i class="fas fa-chevron-down rd-chev"></i></div><div class="column-content" id="col-${limparString(status)}" ondrop="window.drop(event)" ondragover="window.allowDrop(event)"></div></div>`;
+        board.innerHTML += `<div class="kanban-column" data-status="${status}"><div class="column-header"><div style="display:flex; align-items:center; gap:10px;"><input type="checkbox" class="column-select-all-checkbox" onclick="window.toggleSelectColumn(this, '${status}')"><span class="column-title-text">${getStatusPedidoLabel(status)}</span></div><span class="count-badge">0</span><i class="fas fa-chevron-down rd-chev"></i></div><div class="column-content" id="col-${limparString(status)}" ondrop="window.drop(event)" ondragover="window.allowDrop(event)"></div></div>`;
         if(bulkSelect) bulkSelect.innerHTML += `<option value="${status}">${getStatusPedidoLabel(status)}</option>`;
     });
 };
@@ -7908,6 +7918,7 @@ window.editarCupom = function(id) {
     document.getElementById('edit-cupom-tipo').value = cupom.tipo || 'fixo';
     document.getElementById('edit-cupom-valor').value = converterValorParaNumero(cupom.valor || 0);
     document.getElementById('edit-cupom-minimo').value = converterValorParaNumero(cupom.valorMinimo || 0);
+    window.__rdCupPed = { ...(window.__rdCupPed || {}), e: cupom.pedidoId || '' }; window.rdRenderCupPed?.();
 
     window.openModal('modal-editar-cupom');
 };
@@ -7995,6 +8006,7 @@ if (formEditCupom) {
                 valorMinimo,
                 ativo,
                 statusCupom,
+                pedidoId: window.__rdCupPed?.e || '',
                 updatedAt: Date.now()
             }, { merge: true });
 
@@ -8055,6 +8067,7 @@ if (formCupom) {
                 valorMinimo,
                 ativo,
                 statusCupom,
+                pedidoId: window.__rdCupPed?.n || '',
                 updatedAt: Date.now()
             };
 
@@ -11888,9 +11901,10 @@ window.criarLinhaGastoLoteHTML = function() {
                 <input type="text" class="gasto-marca-novo-input" placeholder="Nome da nova marca" style="display:none;" onkeydown="if(event.key==='Enter'){event.preventDefault(); this.blur();}" onblur="window.confirmarNovaMarcaGastoInline(this)">
             </div>
         </td>
-        <td data-label="Medida:"><input class="gasto-lote-peso" type="text" placeholder="Medida"></td>
+        <td data-label="Medida:" class="rd-td-oculto"><input class="gasto-lote-peso" type="text" placeholder="Medida"></td>
         <td data-label="Quantidade:"><div class="rd-qtd-un"><input class="gasto-lote-qtd" type="number" min="0" step="0.001" value="1" oninput="window.atualizarTotalGastoLote(this)"><select class="gasto-lote-un" aria-label="Unidade da quantidade">${rdOpcoesUnGasto('')}</select></div></td>
-        <td data-label="Unidade:"><input class="gasto-lote-unit" type="number" min="0" step="0.01" placeholder="0,00" oninput="window.atualizarTotalGastoLote(this)"></td>
+        <td data-label="Valor unitário:"><input class="gasto-lote-unit" type="number" min="0" step="0.01" placeholder="0,00" oninput="window.atualizarTotalGastoLote(this)"></td>
+        <td data-label="Desconto:"><input class="gasto-lote-desc" type="number" min="0" step="0.01" placeholder="0,00" oninput="window.atualizarTotalGastoLote(this)"></td>
         <td data-label="Total:"><input class="gasto-lote-total" type="number" min="0" step="0.01" value="0.00" readonly></td>
         <td data-label="Comprador:"><select class="gasto-lote-comprador"><option value="Caixa" selected>Caixa</option><option value="Arabela">Arabela</option><option value="Flávio">Flávio</option></select></td>
         <td data-label="Observação:">
@@ -11928,8 +11942,9 @@ window.atualizarTotalGastoLote = function(elemento) {
     if (!row) return;
     const qtd = Number(row.querySelector('.gasto-lote-qtd')?.value || 0);
     const unit = Number(row.querySelector('.gasto-lote-unit')?.value || 0);
+    const desc = Math.max(0, Number(row.querySelector('.gasto-lote-desc')?.value || 0));
     const total = row.querySelector('.gasto-lote-total');
-    if (total) total.value = (qtd * unit).toFixed(2);
+    if (total) total.value = Math.max(0, qtd * unit - desc).toFixed(2);
     window.atualizarTotalGeralGastoLote();
 };
 
@@ -11941,7 +11956,8 @@ window.atualizarTotalGeralGastoLote = function() {
     const total = rows.reduce((acc, row) => {
         const qtd = Number(row.querySelector('.gasto-lote-qtd')?.value || 0);
         const unit = Number(row.querySelector('.gasto-lote-unit')?.value || 0);
-        return acc + qtd * unit;
+        const desc = Math.max(0, Number(row.querySelector('.gasto-lote-desc')?.value || 0));
+        return acc + Math.max(0, qtd * unit - desc);
     }, 0);
     const valorEl = document.getElementById('gasto-lote-total-valor');
     if (valorEl) valorEl.textContent = formatarMoedaGasto(total);
@@ -12095,10 +12111,11 @@ window.salvarGastosLote = async function() {
     for (const row of rows) {
         const itemId = row.querySelector('.gasto-lote-item')?.value || '';
         const marca = String(row.querySelector('.gasto-lote-marca-select')?.value || '').trim();
-        const peso = row.querySelector('.gasto-lote-peso')?.value.trim() || '';
+        const peso = row.querySelector('.gasto-lote-peso')?.value.trim() || row.querySelector('.gasto-lote-un')?.value || '';
         const quantidade = Number(row.querySelector('.gasto-lote-qtd')?.value || 0);
         const valorUnidade = Number(row.querySelector('.gasto-lote-unit')?.value || 0);
-        const valorTotal = quantidade * valorUnidade;
+        const desconto = Math.max(0, Number(row.querySelector('.gasto-lote-desc')?.value || 0));
+        const valorTotal = Math.max(0, quantidade * valorUnidade - desconto);
         const comprador = row.querySelector('.gasto-lote-comprador')?.value || 'Caixa';
         const observacao = String(row.querySelector('.gasto-lote-obs')?.value || '').trim();
         const unidadeQtd = row.querySelector('.gasto-lote-un')?.value || 'un';
@@ -12123,6 +12140,7 @@ window.salvarGastosLote = async function() {
                 peso,
                 quantidade,
                 unidadeQtd,
+                desconto,
                 valorUnidade,
                 valorTotal,
                 comprador,
@@ -12329,6 +12347,7 @@ window.abrirEdicaoLancamentoGasto = function(lancId) {
     document.getElementById('edit-lanc-peso').value = l.peso || '';
     document.getElementById('edit-lanc-qtd').value = l.quantidade || 1;
     document.getElementById('edit-lanc-unit').value = l.valorUnidade || 0;
+    if (document.getElementById('edit-lanc-desc')) document.getElementById('edit-lanc-desc').value = Number(l.desconto) > 0 ? l.desconto : '';
     document.getElementById('edit-lanc-comprador').value = l.comprador || 'Caixa';
     document.getElementById('edit-lanc-data').value = l.dataCompra || '';
     document.getElementById('edit-lanc-nota').value = l.notaFiscalUrl || '';
@@ -12372,7 +12391,8 @@ window.salvarEdicaoLancamentoGasto = async function(event) {
     const peso = document.getElementById('edit-lanc-peso').value.trim();
     const quantidade = Number(document.getElementById('edit-lanc-qtd').value || 0);
     const valorUnidade = Number(document.getElementById('edit-lanc-unit').value || 0);
-    const valorTotal = quantidade * valorUnidade;
+    const desconto = Math.max(0, Number(document.getElementById('edit-lanc-desc')?.value || 0));
+    const valorTotal = Math.max(0, quantidade * valorUnidade - desconto);
     const comprador = document.getElementById('edit-lanc-comprador').value || 'Caixa';
     const dataCompra = document.getElementById('edit-lanc-data').value;
     const notaFiscalUrl = document.getElementById('edit-lanc-nota').value.trim();
@@ -12382,7 +12402,7 @@ window.salvarEdicaoLancamentoGasto = async function(event) {
     if (!quantidade || !valorUnidade) return window.showToast('Preencha quantidade e valor unidade.', true);
     if (!dataCompra) return window.showToast('Preencha a data.', true);
 
-    const dados = { lancId, l, itemId, item, marca, localCompra, peso, quantidade, valorUnidade, valorTotal, comprador, dataCompra, notaFiscalUrl, observacao };
+    const dados = { lancId, l, itemId, item, marca, localCompra, peso, quantidade, valorUnidade, valorTotal, desconto, comprador, dataCompra, notaFiscalUrl, observacao };
 
     const ehParcelado = !!(l.parcelaGrupoId && l.parcelaTotal > 1);
     const novoTotalParcelas = ehParcelado ? Number(document.getElementById('edit-lanc-parcelas')?.value || l.parcelaTotal) : 0;
@@ -12413,7 +12433,7 @@ window.confirmarEdicaoParcela = async function(modo) {
 };
 
 window.salvarEdicaoLancamentoGastoDefinitivo = async function(dados) {
-    const { lancId, l, itemId, item, marca, localCompra, peso, quantidade, valorUnidade, valorTotal, comprador, dataCompra, notaFiscalUrl, observacao } = dados;
+    const { lancId, l, itemId, item, marca, localCompra, peso, quantidade, valorUnidade, valorTotal, desconto = 0, comprador, dataCompra, notaFiscalUrl, observacao } = dados;
     try {
         await window.garantirMarcaGasto(marca);
         if (localCompra) await window.garantirLocalGasto(localCompra);
@@ -12429,6 +12449,7 @@ window.salvarEdicaoLancamentoGastoDefinitivo = async function(dados) {
             quantidade,
             valorUnidade,
             valorTotal,
+            desconto,
             comprador,
             dataCompra,
             notaFiscalUrl,
@@ -13216,6 +13237,7 @@ const CAMPOS_IMG_TEMA = [
     ['logoPrincipal', 'Logo central — imagem', 'Logo grande da página inicial (5)', 'inicio', 800, 471, 'Logo', '.hero-logo-big', '', 'favu.png'],
     ['imgRodape', 'Rodapé — faixa (imagem)', 'Rodapé da página inicial (10)', 'inicio', 1376, 196, 'Rodapé', 'footer', '', 'roda.png'],
     ['bgImg', 'Fundo — imagem', 'Imagem de fundo da página inicial', 'inicio', 1080, 1920, 'Tela', 'body', '', ''],
+    ['bgImgCardapio', 'Fundo — imagem', 'Imagem de fundo do cardápio', 'cardapio', 1080, 1920, 'Tela', 'body', '', ''],
     ['logoMenu', 'Menu — logo', 'Logo do menu (12) · em branco = logo central', 'menu', 800, 471, 'Menu lateral', '.menu-logo-img', 'menu', 'favu.png'],
     ['imgQuemSomos', 'Janela — imagem', 'Imagem no topo da janela (19)', 'quemsomos', 600, 600, 'Janela Quem somos', '#aboutModal .modal-img', 'quemsomos', 'BS.png'],
     ['imgTopoCardapio', 'Topo — faixa (imagem)', 'Cabeçalho do cardápio · em branco = faixa padrão (não copia a da página inicial)', 'cardapio', 1376, 196, 'Topo', 'header', '', 'topo.png'],
@@ -13340,6 +13362,7 @@ function dadosPublicosTema(t) {
     });
     out.regrasCss = regrasCssTema(k => valorEfetivoTema(t, k));
     out.bgModo = t.bgModo || 'cor'; out.bgVeu = Number(t.bgVeu ?? 40); out.bgVeuCor = t.bgVeuCor || '#F4E6CB';
+    out.bgModoC = t.bgModoC || 'cor'; out.bgVeuC = Number(t.bgVeuC ?? 40); out.bgVeuCorC = t.bgVeuCorC || '#F4E6CB';
     out.conteudoInicio = conteudoEfetivoTema(t, 'inicio');
     out.conteudoCardapio = conteudoEfetivoTema(t, 'cardapio');
     out.porCardapio = {};
@@ -14887,13 +14910,13 @@ function renderEditorSite(site) {
             </section>
             <section class="panel-card secao-aba">
                 <div class="secao-aba-cabecalho"><h2 class="font-display">Títulos das colunas dos itens</h2></div>
-                <small class="tema-campo-ajuda">No computador aparecem no topo da tabela; no celular, em cada cartão (versão curta).</small>
-                <div class="form-grid">${campoTexto('cabItem', 'Item (computador)')}${campoTexto('cabTamanho', 'Tamanho (computador)')}${campoTexto('cabTamanhoCel', 'Tamanho (celular)')}${campoTexto('cabMinimo', 'Mínimo (computador)')}${campoTexto('cabMinimoCel', 'Mínimo (celular)')}${campoTexto('cabUnidade', 'Unidade (computador)')}${campoTexto('cabUnidadeCel', 'Unidade (celular)')}${campoTexto('cabQuantidade', 'Quantidade (computador)')}${campoTexto('cabQuantidadeCel', 'Quantidade (celular)')}</div>
+                <div class="form-grid rd-cab-unico">${campoTexto('cabItem', 'Item')}${campoTexto('cabTamanho', 'Tamanho')}${campoTexto('cabMinimo', 'Mínimo')}${campoTexto('cabUnidade', 'Unidade')}${campoTexto('cabQuantidade', 'Quantidade')}<div class="rd-cab-cel" hidden>${campoTexto('cabTamanhoCel', '')}${campoTexto('cabMinimoCel', '')}${campoTexto('cabUnidadeCel', '')}${campoTexto('cabQuantidadeCel', '')}</div></div>
             </section>
             <section class="panel-card secao-aba">
                 <div class="secao-aba-cabecalho"><h2 class="font-display">Barra do carrinho</h2></div>
                 <div class="form-grid">${campoTexto('rotuloBarraCarrinho', 'Texto da barra (ex.: Ver pedido)')}</div>
             </section>`;
+        if (paginaC) ['cabTamanho', 'cabMinimo', 'cabUnidade', 'cabQuantidade'].forEach(k => { const a = document.getElementById(`txt-cardapio-${k}`), b = document.getElementById(`txt-cardapio-${k}Cel`); if (a && b) b.value = a.value; });
         if (menu) menu.innerHTML = `
             ${blocoListaSite('cardapio', 'menuLateral', 'Links do menu', 'Links do menu ☰ do cardápio.', {})}
             ${blocoListaSite('cardapio', 'redes', 'Redes sociais', 'Links que ficam no fim do menu lateral do cardápio.', { icone: true })}`;
@@ -15346,7 +15369,7 @@ window.renomearCardapio = async function(i, nome) {
     renderSeletoresCardapio();
 };
 window.alternarCardapio = async function(i) {
-    const c = window.__cardapios[i]; if (!c || c.id === 'padrao') return;
+    const c = window.__cardapios[i]; if (!c) return;
     c.ativo = c.ativo === false;
     try { await salvarCardapios(); window.showToast(c.ativo ? 'Cardápio ativo no site.' : 'Cardápio pausado no site.'); } catch (e) { window.showToast('Erro ao salvar.', true); }
     renderSeletoresCardapio(); window.abrirGerenciarCardapios();
@@ -16447,9 +16470,9 @@ window.abrirCorrigirEstoque = function(id) {
     const r = window.__estCalc?.porItem?.[id] || {};
     const u = rendeEst(it, Math.max(0, r.fisico || 0));
     modalEst('modal-est-corrigir', `<i class="fas fa-scale-balanced"></i> Corrigir · ${escEst(it.nome)}`, `
-        <p class="est-nota">Pelo sistema há <b>${qtdEst(it, r.fisico || 0)}</b>${u !== null && it.tipo === 'peso' ? ` (≈ ${fmtEst(u)} un)` : ''} em estoque, contando o que já está reservado para pedidos. Coloque quanto existe de verdade agora.</p>
+        <p class="est-nota">No sistema: <b>${qtdEst(it, r.fisico || 0)}</b>${u !== null && it.tipo === 'peso' ? ` (≈ ${fmtEst(u)} un)` : ''}.</p>
         <label>Quanto existe agora</label>
-        <div class="est-linha2"><input type="text" inputmode="decimal" id="est-c-qtd" value="${fmtEst(Math.max(0, r.fisico || 0)).replace(/\./g, '')}"><span class="est-un">${unEst(it)}</span></div>
+        <div class="est-linha2"><input type="text" inputmode="text" id="est-c-qtd" value="${fmtEst(r.fisico || 0).replace(/\./g, '')}"><span class="est-un">${unEst(it)}</span></div>
         <label>Motivo (opcional)</label>
         <input type="text" id="est-c-obs" placeholder="Ex.: contagem do fim do dia, perda…">
         <div class="est-bts"><button type="button" class="btn btn-outline" onclick="window.closeModal('modal-est-corrigir')">Cancelar</button><button type="button" class="btn btn-primary" onclick="window.salvarCorrigirEstoque('${id}')"><i class="fas fa-check"></i> Corrigir</button></div>`, 460);
@@ -16460,7 +16483,6 @@ window.salvarCorrigirEstoque = async function(id) {
     const txt = document.getElementById('est-c-qtd')?.value;
     if (String(txt || '').trim() === '') return window.showToast('Coloque a quantidade.', true);
     const alvo = numEstSimples(txt);
-    if (alvo < 0) return window.showToast('A quantidade não pode ser negativa.', true);
     const delta = (alvo + (r.entregues || 0)) - baseItemEst(it);
     if (Math.abs(delta) < 1e-9) { window.closeModal('modal-est-corrigir'); return; }
     try {
@@ -16621,7 +16643,16 @@ function rdMarcarAba(idAba) {
     };
 })();
 // Menu lateral: abre e fecha pelo botão ao lado da logo, em qualquer aba (fica lembrado no aparelho).
-function rdAplicarMenu() { let ab = false; try { ab = localStorage.getItem('rd-menu-aberto') === '1'; } catch (e) {} document.body.classList.toggle('rd-trilho', !ab); }
+// 2026-12-08: o menu lateral fica só com os ícones e abre ao passar o mouse
+// (fecha ao tirar). Sem botão de abrir e fechar.
+function rdAplicarMenu() { document.body.classList.add('rd-trilho'); }
+(function() {
+    const side = document.getElementById('rd-side'); if (!side) return;
+    let t = null;
+    side.addEventListener('pointermove', e => { if (e.pointerType !== 'mouse' || side.classList.contains('aberto') || t) return; t = setTimeout(() => { side.classList.add('aberto'); t = null; }, 90); });
+    side.addEventListener('mouseleave', () => { clearTimeout(t); t = null; side.classList.remove('aberto'); });
+    side.addEventListener('click', e => { if (e.target.closest('.rd-link')) side.classList.remove('aberto'); });
+})();
 window.rdRecolherMenu = function() { let ab = false; try { ab = localStorage.getItem('rd-menu-aberto') === '1'; localStorage.setItem('rd-menu-aberto', ab ? '0' : '1'); } catch (e) {} rdAplicarMenu(); };
 window.rdMais = function(abrir) {
     const m = document.getElementById('rd-mais'); if (!m) return;
@@ -16657,9 +16688,10 @@ window.rdAlertasPedido = rdAlertasPedido;
 
 function rdDataHoraPedido(p) {
     const d = parseDataBR(p.Data_Entrega);
-    const data = d ? `${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')}` : '--/--';
-    const m = String(p.Horario_Entrega || '').match(/(\d{1,2}):(\d{2})/);
-    return m ? `${data} - ${m[1].padStart(2, '0')}h${m[2]}` : data;
+    // 08/12/26 - 14h30 (ou 15h, sem ":00")
+    const data = d ? `${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')}/${String(d.getFullYear()).slice(-2)}` : '--/--';
+    const m = String(p.Horario_Entrega || '').match(/(\d{1,2})[:h](\d{2})?/);
+    return m ? `${data} - ${m[1].padStart(2, '0')}h${m[2] && m[2] !== '00' ? m[2] : ''}` : data;
 }
 
 function rdCupomDescontoPedido(p) {
@@ -16677,7 +16709,7 @@ function rdCupomDescontoPedido(p) {
     }
     const descManual = Math.max(0, descTotal - valorCupom);
     const taxa = calcularTaxaPagamentoPedido(p);
-    const lin = (rot, v, tit) => `<div${tit ? ` title="${escapeHtmlPedido(tit)}"` : ''}><span>${rot}</span> | - R$: ${formatarNumeroMoedaPedido(v)}</div>`;
+    const lin = (rot, v, tit) => `<div${tit ? ` title="${escapeHtmlPedido(tit)}"` : ''}><span>${rot}</span> | <b class="rd-neg">- R$: ${formatarNumeroMoedaPedido(v)}</b></div>`;
     const linhas = [];
     if (codigo) linhas.push(valorCupom > 0 ? lin('Cupom', valorCupom, `Cupom ${codigo}`) : `<div title="Cupom ${escapeHtmlPedido(codigo)}"><span>Cupom</span> | ${escapeHtmlPedido(codigo)}</div>`);
     if (descManual > 0.004) linhas.push(lin('Desconto', descManual));
@@ -16828,7 +16860,8 @@ window.rdFotoOrc = async function(id) {
 // Agenda (buscar contato) só aparece onde o aparelho permite.
 (function() {
     const temAgenda = 'contacts' in navigator && 'ContactsManager' in window && !!navigator.contacts?.select;
-    if (!temAgenda) document.querySelectorAll('button[onclick*="buscarContato"]').forEach(b => { b.style.display = 'none'; });
+    // 2026-12-08: o botão da agenda fica sempre visível. Onde o aparelho não abre a agenda
+    // (iPhone, computador), ele mostra os clientes que já fizeram pedidos.
 })();
 // Quando a lista de cupons chega, os cartões refazem a conta do valor do cupom.
 (function() {
@@ -17257,7 +17290,7 @@ window.rdRenderCardapios = function() {
         const ativo = c.ativo !== false;
         return `<div class="rd-cdbox ${ativo ? '' : 'pausado'}">
             <div class="rd-cd-info">
-                <div class="rd-cd-tit"><span class="rd-nmb">${escapeHtmlPedido(c.nome)}</span>${c.id === 'padrao' ? '<span class="rd-pill b">Padrão</span>' : ''}${brinde ? `<span class="rd-cd-gift" title="Brinde ativo a partir de R$ ${formatarNumeroMoedaPedido(c.brinde.minimo)}"><i class="fas fa-gift"></i></span>` : ''}<span class="rd-pill rd-cd-st ${ativo ? 'g' : 'n'}">${ativo ? 'Ativo' : 'Pausado'}</span></div>
+                <div class="rd-cd-tit"><span class="rd-nmb">${escapeHtmlPedido(c.nome)}</span>${c.id === 'padrao' ? '<span class="rd-pill b">Padrão</span>' : ''}${brinde ? `<span class="rd-cd-gift" title="Brinde ativo a partir de R$ ${formatarNumeroMoedaPedido(c.brinde.minimo)}"><i class="fas fa-gift"></i></span>` : ''}<span class="rd-pill rd-cd-st ${ativo ? 'g' : 'o'}"><i class="fas fa-${ativo ? 'circle-check' : 'circle-pause'}"></i> ${ativo ? 'Ativo' : 'Pausado'}</span></div>
                 <div class="rd-sub2">${cats.length} ${cats.length === 1 ? 'categoria' : 'categorias'} · ${(() => { const n = rdGruposCatalogo().filter(g => g.docs.some(p => catsDoProduto(p).some(c => cats.some(x => x.nome === c)))).length; return `${n} ${n === 1 ? 'item' : 'itens'}`; })()}</div>
                 <div class="rd-cd-cats">${cats.length ? cats.map(x => `<span>${escapeHtmlPedido(baseNomeCategoria(x.nome))}</span>`).join('') : ''}</div>
             </div>
@@ -17265,8 +17298,8 @@ window.rdRenderCardapios = function() {
                 <button type="button" class="rd-ib ed" title="Editar" aria-label="Editar" onclick="window.rdEditarCardapio(${i})"><i class="fas fa-pen"></i></button>
                 <button type="button" class="rd-ib" title="Copiar link" aria-label="Copiar link" onclick="window.copiarLinkCardapio('${c.id}')"><i class="fas fa-link"></i></button>
                 <button type="button" class="rd-ib gift ${brinde ? 'on' : ''}" title="Brinde" aria-label="Brinde" onclick="window.abrirCampanhaBrinde(${i})"><i class="fas fa-gift"></i></button>
-                ${c.id === 'padrao' ? '' : `<button type="button" class="rd-ib ${ativo ? 'vis' : 'ocu'}" title="${ativo ? 'Pausar' : 'Ativar'}" aria-label="${ativo ? 'Pausar' : 'Ativar'}" onclick="window.alternarCardapio(${i})"><i class="fas fa-${ativo ? 'pause' : 'play'}"></i></button>
-                <button type="button" class="rd-ib del" title="Excluir" aria-label="Excluir" onclick="window.excluirCardapio(${i})"><i class="fas fa-trash"></i></button>`}
+                ${`<button type="button" class="rd-ib ${ativo ? 'vis' : 'ocu'}" title="${ativo ? 'Pausar' : 'Ativar'}" aria-label="${ativo ? 'Pausar' : 'Ativar'}" onclick="window.alternarCardapio(${i})"><i class="fas fa-${ativo ? 'pause' : 'play'}"></i></button>
+                ${c.id === 'padrao' ? '' : `<button type="button" class="rd-ib del" title="Excluir" aria-label="Excluir" onclick="window.excluirCardapio(${i})"><i class="fas fa-trash"></i></button>`}`}
             </div>
         </div>`;
     }).join('');
@@ -17332,8 +17365,8 @@ window.renderCupons = function() {
         const ok = isCupomFuncionando(c);
         return `<div class="rd-cup">
             <div class="rd-cup-top"><span class="rd-cup-cod">${escapeHtmlPedido(c.codigo || c.id)}</span><span class="rd-pill ${ok ? 'g' : 'n'}">${getCupomStatusTexto(c)}</span></div>
-            <div class="rd-cup-dl"><div><span>Uso</span><b>${getCupomUsosAtuais(c)}/${max || '∞'}</b></div><div><span>Validade</span><b>${formatarDataCupomBR(c.dataValidade)}</b></div><div><span>Desconto</span><b>${formatarTipoValorCupom(c)}</b></div><div><span>Pedido mínimo</span><b>R$ ${formatarNumeroMoedaPedido(c.valorMinimo || 0)}</b></div></div>
-            <div class="rd-acts"><button type="button" class="rd-ib ed" title="Editar" aria-label="Editar" onclick="window.editarCupom('${c.id}')"><i class="fas fa-pen"></i></button><button type="button" class="rd-ib cp" title="Copiar" aria-label="Copiar" onclick="window.copiarCupom('${c.id}')"><i class="fas fa-copy"></i></button>${ativo ? `<button type="button" class="rd-ib del" title="Inativar" aria-label="Inativar" onclick="window.definirStatusCupom('${c.id}', 'inativo')"><i class="fas fa-ban"></i></button>` : `<button type="button" class="rd-ib vis" title="Ativar" aria-label="Ativar" onclick="window.definirStatusCupom('${c.id}', 'ativo')"><i class="fas fa-eye"></i></button>`}<button type="button" class="rd-ib del" title="Excluir" aria-label="Excluir" onclick="window.excluirCupom('${c.id}')"><i class="fas fa-trash"></i></button></div>
+            <div class="rd-cup-dl"><div><span>Uso</span><b>${getCupomUsosAtuais(c)}/${max || '∞'}</b></div><div><span>Validade</span><b>${formatarDataCupomBR(c.dataValidade)}</b></div><div><span>Desconto</span><b>${formatarTipoValorCupom(c)}</b></div><div><span>Pedido mínimo</span><b>R$ ${formatarNumeroMoedaPedido(c.valorMinimo || 0)}</b></div>${c.pedidoId ? (() => { const p = (window.todosPedidos || []).find(x => x.ID_do_Pedido === c.pedidoId); return `<div><span>Cliente</span><b><button type="button" class="rd-cup-ped" onclick="window.rdVerPedidoCupom('${escapeHtmlPedido(c.pedidoId)}')"><i class="fas fa-receipt"></i> ${escapeHtmlPedido(p ? (p.Nome_Cliente || c.pedidoId) : c.pedidoId)}</button></b></div>`; })() : ''}</div>
+            <div class="rd-acts"><button type="button" class="rd-ib ed" title="Editar" aria-label="Editar" onclick="window.editarCupom('${c.id}')"><i class="fas fa-pen"></i></button><button type="button" class="rd-ib cp" title="Copiar" aria-label="Copiar" onclick="window.copiarCupom('${c.id}')"><i class="fas fa-copy"></i></button>${ativo ? `<button type="button" class="rd-ib vis" title="Ativo — clique para pausar" aria-label="Pausar" onclick="window.definirStatusCupom('${c.id}', 'inativo')"><i class="fas fa-check"></i></button>` : `<button type="button" class="rd-ib del" title="Pausado — clique para ativar" aria-label="Ativar" onclick="window.definirStatusCupom('${c.id}', 'ativo')"><i class="fas fa-pause"></i></button>`}<button type="button" class="rd-ib del" title="Excluir" aria-label="Excluir" onclick="window.excluirCupom('${c.id}')"><i class="fas fa-trash"></i></button></div>
         </div>`;
     }).join('');
 };
@@ -17350,7 +17383,7 @@ window.limparFiltroComunicados = function() {
 function rdDataAviso(ts) {
     if (!ts || isNaN(Number(ts))) return '';
     const d = new Date(Number(ts)); if (isNaN(d.getTime())) return '';
-    return `${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+    return `${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')}/${String(d.getFullYear()).slice(-2)} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
 }
 window.renderAvisosTable = function() {
     const box = document.getElementById('tbl-avisos'); if (!box) return;
@@ -17373,11 +17406,11 @@ window.renderAvisosTable = function() {
             : '<span class="rd-mudo">—</span>';
         const stCls = st.stClass === 'ativo' ? 'g' : st.stClass === 'agendado' ? 'b' : 'n';
         return `<div class="rd-bxr rd-avr" data-aviso-id="${a.id}">
-            <div class="rd-av-camp"><label class="rd-av-ck"><input type="checkbox" class="bulk-checkbox row-checkbox" value="${a.id}" onchange="window.checkSelection('avisos')" aria-label="Selecionar"><span class="rd-nmb">${escapeHTML(a.titulo || '-')}</span></label>${img ? `<button type="button" class="rd-av-img" style="background-image:url('${escapeHTML(img)}')" onclick="window.rdPreviewAviso('${a.id}')" aria-label="Ver prévia"></button>` : ''}</div>
+            <div class="rd-av-camp"><label class="rd-av-ck"><input type="checkbox" class="bulk-checkbox row-checkbox" value="${a.id}" onchange="window.checkSelection('avisos')" aria-label="Selecionar">${String(a.titulo || '').trim() ? `<span class="rd-nmb">${escapeHTML(a.titulo)}</span>` : ''}</label>${img ? `<button type="button" class="rd-av-img" style="background-image:url('${escapeHTML(img)}')" onclick="window.rdPreviewAviso('${a.id}')" aria-label="Ver prévia"></button>` : ''}</div>
             <div class="rd-av-msg"><span class="rd-rl">Mensagem</span><div class="rd-av-txt">${sanitizeRichText(a.texto || '') || '-'}</div></div>
             <div class="rd-cc"><span class="rd-rl">Programação</span>${prog}</div>
             <div class="rd-cc"><span class="rd-rl">Status</span><span class="rd-pill ${stCls}">${st.st}</span></div>
-            <div class="rd-acts rd-acts4"><button type="button" class="rd-ib ed" title="Editar" aria-label="Editar" onclick="window.openEditAviso('${a.id}')"><i class="fas fa-pen"></i></button><button type="button" class="rd-ib cp" title="Copiar comunicado" aria-label="Copiar" onclick="window.copyAviso('${a.id}')"><i class="fas fa-copy"></i></button><button type="button" class="rd-ib ${ativo ? 'vis' : 'ocu'}" title="${ativo ? 'Ocultar' : 'Mostrar'}" aria-label="Mostrar ou ocultar" onclick="window.togA('${a.id}', ${!ativo})"><i class="fas fa-${ativo ? 'eye' : 'eye-slash'}"></i></button><button type="button" class="rd-ib del" title="Excluir" aria-label="Excluir" onclick="window.delDoc('avisos','${a.id}')"><i class="fas fa-trash"></i></button></div>
+            <div class="rd-acts rd-acts4"><button type="button" class="rd-ib ed" title="Editar" aria-label="Editar" onclick="window.openEditAviso('${a.id}')"><i class="fas fa-pen"></i></button><button type="button" class="rd-ib cp" title="Copiar comunicado" aria-label="Copiar" onclick="window.copyAviso('${a.id}')"><i class="fas fa-copy"></i></button>${(() => { const visto = ativo && st.grupo !== 'inativos'; return `<button type="button" class="rd-ib ${visto ? 'vis' : 'ocu'}" title="${visto ? 'Visível — clique para ocultar' : 'Oculto'}${!visto && ativo ? ' (fora da programação)' : ''}" aria-label="Mostrar ou ocultar" onclick="window.togA('${a.id}', ${!ativo})"><i class="fas fa-${visto ? 'eye' : 'eye-slash'}"></i></button>`; })()}<button type="button" class="rd-ib del" title="Excluir" aria-label="Excluir" onclick="window.delDoc('avisos','${a.id}')"><i class="fas fa-trash"></i></button></div>
         </div>`;
     }).join('');
     box.innerHTML = `<div class="rd-bxh rd-avh"><span>Campanha</span><span>Mensagem</span><span>Programação</span><span>Status</span><span>Ações</span></div>${rows}`;
@@ -17426,6 +17459,7 @@ window.renderizarExcecoesAgendaLista = function() {
         if (ult && r.etiqueta && assin(ult) === assin(g) && isoMaisUmDia(ult.fim) === g.ini) { ult.fim = g.fim; ult.chaves = ult.chaves.concat(g.chaves); ult.misto = true; }
         else grupos.push({ ...g, chaves: g.chaves.slice() });
     });
+    grupos.sort((x, y) => x.ini.localeCompare(y.ini) || String(x.cardapio).localeCompare(String(y.cardapio)));
     window.__gruposExcecao = grupos;
     const card = (g, passada) => {
         const i = grupos.indexOf(g);
@@ -17485,7 +17519,8 @@ window.renderGastosPlanilha = function() {
         totalAno += tot;
         const media = qtd > 0 ? tot / qtd : 0;
         const fmtQ = q => (Number(q) || 0).toLocaleString('pt-BR', { maximumFractionDigits: 3 });
-        const sub = `${formatarMoedaGasto(tot)} · ${fmtQ(qtd)} un.${qtd > 0 ? ` · média ${formatarMoedaGasto(media)}/un.` : ''}`;
+        const un = (() => { const c = {}; allGastosLancamentos.filter(l => l.itemId === item.id).forEach(l => { const u = l.unidadeQtd || 'un'; c[u] = (c[u] || 0) + 1; }); return Object.entries(c).sort((a, b) => b[1] - a[1])[0]?.[0] || 'un'; })();
+        const sub = `<span class="rd-gr-l1">${formatarMoedaGasto(tot)} - ${fmtQ(qtd)} ${un}</span>${qtd > 0 ? `<span class="rd-gr-l2">Média: ${formatarMoedaGasto(media)}/${un}</span>` : ''}`;
         const meses = MES.map((n, i) => {
             const r = res[i + 1] || {}; const v = Number(r.total) || 0;
             return `<div class="rd-gm ${v > 0 ? 'tem' : ''}" onclick="window.abrirLancamentosDoMes('${item.id}', ${i + 1})" title="Ver lançamentos de ${n}"><span class="rd-gm-n">${n}</span><b>${formatarMoedaGasto(v)}</b><small>${fmtQ(r.qtd)}${r.qtd ? ' un.' : ''}</small></div>`;
@@ -17522,10 +17557,10 @@ window.renderGastosLancamentosLista = function() {
             <div class="rd-gl-item"><b>${escapeHTMLGasto(l.itemNome || '')}</b></div>
             ${cel('Marca', escapeHTMLGasto(l.marca || l.nome || '—'))}
             ${cel('Local', window.formatarLocalComTagGasto(l.localCompra))}
-            ${cel('Medida', escapeHTMLGasto(l.peso || '—'))}
+            ${cel('Medida', escapeHTMLGasto(l.unidadeQtd || l.peso || '—'))}
             ${cel('Quantidade', `${(Number(l.quantidade) || 0).toLocaleString('pt-BR', { maximumFractionDigits: 3 })} ${escapeHTMLGasto(l.unidadeQtd || 'un')}`)}
             ${cel('Unidade', formatarMoedaGasto(l.valorUnidade), 'nw')}
-            ${cel('Total', `<b>${formatarMoedaGasto(t)}</b>`, 'nw')}
+            ${cel('Total', `<b>${formatarMoedaGasto(t)}</b>${Number(l.desconto) > 0 ? `<small class="rd-gl-desc">- ${formatarMoedaGasto(l.desconto)} desc.</small>` : ''}`, 'nw')}
             ${cel('Comprador', escapeHTMLGasto(l.comprador || '—'))}
             ${cel('Data', window.formatarDataCurtaGasto(l.dataCompra), 'nw')}
             ${cel('Nota fiscal', nota)}
@@ -17841,8 +17876,8 @@ async function rdGravarCatsProduto(p, lista) {
 }
 
 // ---------- Seletor com busca (produtos numa categoria / categorias num cardápio) ----------
-window.rdSeletor = function({ titulo, itens, marcados, aoAplicar }) {
-    window.__rdSel = { itens, marcados: new Set(marcados), aoAplicar, busca: '' };
+window.rdSeletor = function({ titulo, itens, marcados, aoAplicar, unico }) {
+    window.__rdSel = { itens, marcados: new Set(marcados), aoAplicar, busca: '', unico: !!unico };
     let m = document.getElementById('rd-modal-seletor');
     if (!m) { m = document.createElement('div'); m.id = 'rd-modal-seletor'; m.className = 'modal'; m.addEventListener('click', e => { if (e.target === m) window.closeModal('rd-modal-seletor'); }); document.body.appendChild(m); }
     m.innerHTML = `<div class="modal-content rd-sel-mdl"><div class="modal-header"><h3>${titulo}</h3><button class="close-modal" onclick="window.closeModal('rd-modal-seletor')">&times;</button></div>
@@ -17861,7 +17896,9 @@ window.rdSelLista = function() {
     document.getElementById('rd-sel-lista').innerHTML = vis.map(i => `<label class="rd-sel-it ${st.marcados.has(i.k) ? 'on' : ''}"><input type="checkbox" ${st.marcados.has(i.k) ? 'checked' : ''} onchange="window.rdSelMarcar(this, '${escapeHtmlPedido(i.k).replace(/'/g, '&#39;')}')"><span><b>${escapeHtmlPedido(i.nome)}</b>${i.sub ? `<small>${escapeHtmlPedido(i.sub)}</small>` : ''}</span></label>`).join('') || '<div class="rd-mudo" style="padding:14px;">Nada encontrado.</div>';
 };
 window.rdSelMarcar = function(cb, k) {
-    const st = window.__rdSel; if (cb.checked) st.marcados.add(k); else st.marcados.delete(k);
+    const st = window.__rdSel;
+    if (st.unico && cb.checked) { st.marcados.clear(); document.querySelectorAll('#rd-sel-lista .rd-sel-it').forEach(l => { if (l !== cb.closest('.rd-sel-it')) { l.classList.remove('on'); const i = l.querySelector('input'); if (i) i.checked = false; } }); }
+    if (cb.checked) st.marcados.add(k); else st.marcados.delete(k);
     cb.closest('.rd-sel-it')?.classList.toggle('on', cb.checked);
     document.getElementById('rd-sel-cont').textContent = `${st.marcados.size} ${st.marcados.size === 1 ? 'selecionado' : 'selecionados'}`;
 };
@@ -18049,7 +18086,7 @@ window.renderProdsTable = function() {
     const busca = normEst(document.getElementById('search-prod')?.value || '');
     const grupos = rdGruposCatalogo().filter(g => !busca || normEst(`${g.nome} ${g.desc} ${g.docs.map(p => `${p.tamanho || ''} ${p.min || ''} ${p.preco} ${catsDoProduto(p).join(' ')}`).join(' ')}`).includes(busca));
     const dup = rdGruposCatalogo().filter(g => rdLinhasProd(g).some(ps => ps.length > 1)).length;
-    let html = dup ? `<div class="rd-aviso-dup"><span><b>${dup}</b> ${dup === 1 ? 'item está repetido' : 'itens estão repetidos'} em categorias diferentes.</span><button type="button" class="btn btn-outline rd-mini" onclick="window.rdUnificarProdutos()">Unificar</button></div>` : '';
+    let html = dup ? `<div class="rd-aviso-dup"><span><b>${dup}</b> ${dup === 1 ? 'item está repetido' : 'itens estão repetidos'} em categorias diferentes.</span><button type="button" class="btn btn-outline rd-mini" onclick="window.rdUnificarProdutos()">Ver e escolher</button></div>` : '';
     if (!grupos.length) { box.innerHTML = html + '<div class="panel-card rd-nada">Nenhum produto encontrado.</div>'; return; }
     grupos.forEach(g => {
         const base = g.docs[0];
@@ -18151,8 +18188,7 @@ window.renderEstoque = function() {
     box.dataset.montado = '1';
     box.innerHTML = `
         <div class="rd-topo"><h1 class="rd-tit">Estoque</h1><div class="rd-topo-acoes">
-            <button type="button" class="btn btn-outline rd-btn-topo rd-btn-sec" onclick="window.rdFormMaterial()" title="Novo material"><i class="fas fa-plus"></i><span>Novo material</span></button>
-            <button type="button" class="btn btn-primary rd-btn-topo" onclick="window.abrirLancarProducao()" title="Lançar produção" ${itens.length ? '' : 'disabled'}><i class="fas fa-arrow-down"></i><span>Lançar produção</span></button>
+            <button type="button" class="btn btn-primary rd-btn-topo" onclick="window.rdFormMaterial()" title="Novo material"><i class="fas fa-plus"></i><span>Novo material</span></button>
         </div></div>
         ${rdSeg([['materiais', 'Materiais'], ['lancamentos', 'Lançamentos']], aba, 'window.trocarAbaEstoque')}
         ${aba === 'materiais' ? `<div class="panel-card rd-filtros-card"><button type="button" class="rd-filtros-toggle" onclick="this.parentElement.classList.toggle('aberto')"><i class="fas fa-filter"></i> Filtros</button>
@@ -18161,7 +18197,7 @@ window.renderEstoque = function() {
                 <div class="rd-fi"><label class="rd-rot">Buscar</label><input type="search" class="search-bar" placeholder="Material ou item..." value="${escEst(window.__estBusca)}" oninput="window.__estBusca=this.value; window.renderEstoqueLista();"></div>
                 <div class="rd-fi rd-fi-btn"><button type="button" class="btn btn-outline btn-clear-filter" onclick="window.limparFiltrosEstoque()"><i class="fas fa-eraser"></i> Limpar filtros</button></div>
             </div></div>
-            ${rdSeg([['peso', '<i class="fas fa-weight-scale"></i> Pelo peso'], ['unidade', '<i class="fas fa-hashtag"></i> Por unidade']], window.__estTipo, 'window.rdTipoEstoque', 'rd-est-tipo')}` : ''}
+` : ''}
         <div id="est-resumo-area" style="display:none"></div>
         <div id="est-lista-area"></div>`;
     window.renderEstoqueLista();
@@ -18173,7 +18209,7 @@ window.renderEstoqueLista = function() {
     const itens = window.__estItens;
     const busca = normEst(window.__estBusca);
     if (!itens.length) { lista.innerHTML = `<div class="panel-card est-vazio"><i class="fas fa-boxes-stacked"></i><b>Nenhum material ainda.</b><button type="button" class="btn btn-primary" onclick="window.rdFormMaterial()"><i class="fas fa-plus"></i> Novo material</button></div>`; return; }
-    const vis = itens.filter(it => it.tipo === window.__estTipo).filter(it => !busca || normEst(it.nome).includes(busca) || vinculosEst(it).some(v => normEst(nomeVinculoEst(v)).includes(busca)));
+    const vis = itens.slice().sort((a, b) => String(a.nome).localeCompare(String(b.nome), 'pt-BR')).filter(it => !busca || normEst(it.nome).includes(busca) || vinculosEst(it).some(v => normEst(nomeVinculoEst(v)).includes(busca)));
     const linha = it => {
         const r = calc.porItem[it.id] || {};
         const fisico = r.fisico || 0;
@@ -18193,16 +18229,16 @@ window.renderEstoqueLista = function() {
             ? `<b class="rd-eb-ped" role="button" tabindex="0" onclick="window.rdPedidosItemEst('${it.id}')">${qtdEst(it, uso.total)}</b><small class="rd-eb-un">${fmtEst(uso.unidades)} un</small>`
             : `<b class="rd-eb-ped" role="button" tabindex="0" onclick="window.rdPedidosItemEst('${it.id}')">${fmtEst(uso.total)} un</b>`;
         return `<div class="rd-eb ${pend ? 'pend' : 'ok'}">
-            <div class="rd-eb-nome"><div class="rd-eb-tit">${escEst(it.nome)}</div><div class="rd-eb-prods">${prods}</div></div>
-            <div class="rd-eb-v"><span class="rd-eb-rot">Em estoque</span><b>${qtdEst(it, fisico)}</b></div>
+            <div class="rd-eb-nome"><div class="rd-eb-tit" role="button" tabindex="0" title="Ver pedidos e lançamentos" onclick="window.rdPedidosItemEst('${it.id}')">${escEst(it.nome)}</div><div class="rd-eb-prods">${prods}</div></div>
+            <div class="rd-eb-v"><span class="rd-eb-rot">Em estoque</span><b>${qtdEst(it, fisico)}</b>${(() => { if (it.tipo !== 'peso' || !(fisico > 0)) return ''; const gu = uso.unidades > 0 ? uso.total / uso.unidades : (gs.length ? gs.reduce((a, g) => a + (g.consumo || 0), 0) / gs.length : 0); const un = gu > 0 ? Math.floor((fisico + 1e-9) / gu) : 0; return un > 0 ? `<small class="rd-eb-un">rende ${fmtEst(un)} un</small>` : ''; })()}</div>
             <div class="rd-eb-v"><span class="rd-eb-rot">Pedidos</span>${pedTxt}</div>
             <div class="rd-eb-v"><span class="rd-eb-rot">${pend ? 'Pendente' : 'Disponível'}</span><b class="rd-eb-st">${qtdEst(it, st)}</b><span class="rd-eb-stl">${pend ? 'Pendente' : 'Disponível'}</span></div>
-            <div class="rd-eb-acts"><button type="button" class="rd-ib cp" title="Lançar produção" aria-label="Lançar produção" onclick="window.abrirLancarProducao('${it.id}')"><i class="fas fa-plus"></i></button><button type="button" class="rd-ib" title="Mais opções" aria-label="Mais opções" onclick="window.menuItemEstoque('${it.id}', this, event)"><i class="fas fa-ellipsis"></i></button></div>
+            <div class="rd-eb-acts rd-eb-acts4"><button type="button" class="rd-ib ed" title="Editar material" aria-label="Editar material" onclick="window.rdFormMaterial('${it.id}')"><i class="fas fa-pen"></i></button><button type="button" class="rd-ib cp" title="Lançar produção" aria-label="Lançar produção" onclick="window.abrirLancarProducao('${it.id}')"><i class="fas fa-plus"></i></button><button type="button" class="rd-ib vis" title="Corrigir o estoque" aria-label="Corrigir o estoque" onclick="window.abrirCorrigirEstoque('${it.id}')"><i class="fas fa-scale-balanced"></i></button><button type="button" class="rd-ib del" title="Excluir material" aria-label="Excluir material" onclick="window.tirarItemEstoque('${it.id}')"><i class="fas fa-trash"></i></button></div>
         </div>`;
     };
     lista.innerHTML = vis.length
         ? `<div class="rd-boxes rd-ebx"><div class="rd-bxh rd-eb-h"><span>Material</span><span>Em estoque</span><span>Pedidos do período</span><span>Status</span><span>Ações</span></div>${vis.map(linha).join('')}</div>`
-        : `<div class="panel-card rd-nada">Nenhum material ${window.__estTipo === 'peso' ? 'pelo peso' : 'por unidade'}${busca ? ' nesta busca' : ''}.</div>`;
+        : `<div class="panel-card rd-nada">Nenhum material${busca ? ' nesta busca' : ''}.</div>`;
 };
 // Janela "Pedidos": total por item (unidades e peso) e cada pedido.
 window.rdPedidosItemEst = function(id) {
@@ -18559,7 +18595,8 @@ document.querySelectorAll('.bulk-actions-bar > span[style]').forEach(s => s.remo
 // =====================================================================
 const UN_GASTO = { Unidade: ['un', 'cx', 'pct'], Peso: ['g', 'kg'], 'Líquido': ['ml', 'L'], Misto: ['un', 'cx', 'pct', 'g', 'kg', 'ml', 'L'] };
 function rdOpcoesUnGasto(medida, atual) {
-    const lista = UN_GASTO[medida] || UN_GASTO.Misto;
+    const lista = UN_GASTO.Misto;
+    if (!atual) atual = (UN_GASTO[medida] || ['un'])[0];
     return lista.map(u => `<option value="${u}" ${u === atual ? 'selected' : ''}>${u}</option>`).join('');
 }
 window.rdOpcoesUnGasto = rdOpcoesUnGasto;
@@ -18654,8 +18691,14 @@ window.rdCentralizarCropProduto = function() {
 // toda, sem repetir.
 // =====================================================================
 function rdFundoExtra(ed, anterior) {
-    const x = ed?.fundo || {};
-    return { bgModo: x.modo || anterior.bgModo || 'cor', bgVeu: Number(x.veu ?? anterior.bgVeu ?? 40), bgVeuCor: x.veuCor || anterior.bgVeuCor || '#F4E6CB' };
+    const o = {};
+    [['', 'inicio'], ['C', 'cardapio']].forEach(([p, pg]) => {
+        const x = (ed?.fundos || {})[pg] || {};
+        o['bgModo' + p] = x.modo || anterior['bgModo' + p] || 'cor';
+        o['bgVeu' + p] = Number(x.veu ?? anterior['bgVeu' + p] ?? 40);
+        o['bgVeuCor' + p] = x.veuCor || anterior['bgVeuCor' + p] || '#F4E6CB';
+    });
+    return o;
 }
 (function() {
     const abrir = window.abrirEditorTema;
@@ -18667,32 +18710,371 @@ function rdFundoExtra(ed, anterior) {
     function rdMontarFundoTema(id) {
         const ed = window.__temaEdicao; if (!ed) return;
         const t = temasLista.find(x => x.id === id) || {};
-        ed.fundo = { modo: t.bgModo || (t.bgImg ? 'imagem' : 'cor'), veu: Number(t.bgVeu ?? 40), veuCor: t.bgVeuCor || '#F4E6CB' };
-        const bloco = document.querySelector('#modal-editor-tema [data-bloco="inicio:inicio"]'); if (!bloco || bloco.querySelector('.rd-fundo')) return;
-        const campoCor = bloco.querySelector('[data-campo="bg"]');
-        const campoImg = bloco.querySelector('[data-campo-img="bgImg"]');
-        const box = document.createElement('div'); box.className = 'rd-fundo';
-        box.innerHTML = `<div class="rd-tema-rot">Fundo da página inicial</div>
-            <div class="rd-seg rd-fundo-seg"><button type="button" data-m="cor">Cor</button><button type="button" data-m="imagem">Imagem</button></div>
-            <div class="rd-fundo-cor"></div>
-            <div class="rd-fundo-img"><div class="rd-fundo-imgcampo"></div>
-                <div class="rd-fundo-veu"><label>Translucidez (véu por cima)</label><div class="rd-fundo-range"><input type="range" min="0" max="90" step="5" value="${ed.fundo.veu}"><b>${ed.fundo.veu}%</b></div></div>
-                <div class="rd-g2"><div><label>Cor do véu</label><input type="color" class="rd-fundo-veucor" value="${ed.fundo.veuCor}"></div><div><label>Encaixe</label><select disabled><option>Cobrir tudo (sem repetir)</option></select></div></div>
-            </div>`;
-        const primeiro = bloco.querySelector('.tema-secao') || bloco.lastElementChild;
-        bloco.insertBefore(box, bloco.querySelector('.tema-secao-rotulo') || bloco.firstChild);
-        if (campoCor) box.querySelector('.rd-fundo-cor').appendChild(campoCor);
-        if (campoImg) box.querySelector('.rd-fundo-imgcampo').appendChild(campoImg);
-        const aplicar = () => {
-            box.querySelectorAll('.rd-fundo-seg button').forEach(b => b.classList.toggle('active', b.dataset.m === ed.fundo.modo));
-            box.querySelector('.rd-fundo-cor').style.display = ed.fundo.modo === 'cor' ? '' : 'none';
-            box.querySelector('.rd-fundo-img').style.display = ed.fundo.modo === 'imagem' ? '' : 'none';
-            window.enviarTemaAoVivo?.();
-        };
-        box.querySelectorAll('.rd-fundo-seg button').forEach(b => b.onclick = () => { ed.fundo.modo = b.dataset.m; aplicar(); });
-        const rg = box.querySelector('input[type=range]');
-        rg.oninput = () => { ed.fundo.veu = Number(rg.value); box.querySelector('.rd-fundo-range b').textContent = `${rg.value}%`; window.enviarTemaAoVivo?.(); };
-        box.querySelector('.rd-fundo-veucor').oninput = e => { ed.fundo.veuCor = e.target.value; window.enviarTemaAoVivo?.(); };
-        aplicar();
+        ed.fundos = {};
+        [['', 'inicio', 'bg', 'bgImg', 'Fundo da página inicial'], ['C', 'cardapio', 'bgCardapio', 'bgImgCardapio', 'Fundo do cardápio']].forEach(([p, pg, kCor, kImg, titulo]) => {
+            const f = ed.fundos[pg] = { modo: t['bgModo' + p] || (t[kImg] ? 'imagem' : 'cor'), veu: Number(t['bgVeu' + p] ?? 40), veuCor: t['bgVeuCor' + p] || '#F4E6CB' };
+            const bloco = document.querySelector(`#modal-editor-tema [data-bloco="${pg}:${pg}"]`); if (!bloco || bloco.querySelector('.rd-fundo')) return;
+            const campoCor = bloco.querySelector(`[data-campo="${kCor}"]`);
+            const campoImg = bloco.querySelector(`[data-campo-img="${kImg}"]`);
+            const box = document.createElement('div'); box.className = 'rd-fundo';
+            box.innerHTML = `<div class="rd-tema-rot">${titulo}</div>
+                <div class="rd-seg rd-fundo-seg"><button type="button" data-m="cor">Cor</button><button type="button" data-m="imagem">Imagem</button></div>
+                <div class="rd-fundo-cor"></div>
+                <div class="rd-fundo-img"><div class="rd-fundo-imgcampo"></div>
+                    <div class="rd-fundo-veu"><label>Translucidez (véu por cima)</label><div class="rd-fundo-range"><input type="range" min="0" max="90" step="5" value="${f.veu}"><b>${f.veu}%</b></div></div>
+                    <div class="rd-g2"><div><label>Cor do véu</label><input type="color" class="rd-fundo-veucor" value="${f.veuCor}"></div><div><label>Encaixe</label><select disabled><option>Cobrir tudo</option></select></div></div>
+                </div>`;
+            bloco.insertBefore(box, bloco.firstChild);
+            if (campoCor) box.querySelector('.rd-fundo-cor').appendChild(campoCor);
+            if (campoImg) box.querySelector('.rd-fundo-imgcampo').appendChild(campoImg);
+            const aplicar = () => {
+                box.querySelectorAll('.rd-fundo-seg button').forEach(b => b.classList.toggle('active', b.dataset.m === f.modo));
+                box.querySelector('.rd-fundo-cor').style.display = f.modo === 'cor' ? '' : 'none';
+                box.querySelector('.rd-fundo-img').style.display = f.modo === 'imagem' ? '' : 'none';
+                window.enviarTemaAoVivo?.();
+            };
+            box.querySelectorAll('.rd-fundo-seg button').forEach(b => b.onclick = () => { f.modo = b.dataset.m; aplicar(); });
+            const rg = box.querySelector('input[type=range]');
+            rg.oninput = () => { f.veu = Number(rg.value); box.querySelector('.rd-fundo-range b').textContent = `${rg.value}%`; window.enviarTemaAoVivo?.(); };
+            box.querySelector('.rd-fundo-veucor').oninput = e => { f.veuCor = e.target.value; window.enviarTemaAoVivo?.(); };
+            aplicar();
+        });
     }
+
 })();
+
+
+// =====================================================================
+// CATÁLOGO (documento 08/12): no item escolho as categorias dele; na categoria,
+// os cardápios dela. Mesmo seletor com busca.
+// =====================================================================
+window.__rdItemCats = { a: new Set(), e: new Set() };
+window.__rdCatCards = { ac: new Set(), ec: new Set() };
+function rdBlocoChips(ancora, id, rotulo, botao, onclick, depois = true) {
+    if (!ancora || document.getElementById(id)) return;
+    const d = document.createElement('div'); d.className = 'rd-incluir'; d.style.marginBottom = '15px';
+    d.innerHTML = `<div class="rd-incluir-cab"><label>${rotulo}</label><button type="button" class="btn btn-outline rd-mini" onclick="${onclick}"><i class="fas fa-plus"></i> ${botao}</button></div><div id="${id}" class="rd-chips"></div>`;
+    if (depois) ancora.after(d); else ancora.before(d);
+}
+(function() {
+    rdBlocoChips(document.getElementById('a-medida')?.closest('.form-grid'), 'a-cats-sel', 'Categorias', 'Incluir categorias', "window.rdSelCatsItem('a')");
+    rdBlocoChips(document.getElementById('e-medida')?.closest('.form-grid'), 'e-cats-sel', 'Categorias', 'Incluir categorias', "window.rdSelCatsItem('e')");
+    rdBlocoChips(document.getElementById('ac-produtos-sel')?.closest('.rd-incluir'), 'ac-cards-sel', 'Cardápios', 'Incluir cardápios', "window.rdSelCardsCat('ac')", false);
+    rdBlocoChips(document.getElementById('ec-produtos-sel')?.closest('.rd-incluir'), 'ec-cards-sel', 'Cardápios', 'Incluir cardápios', "window.rdSelCardsCat('ec')", false);
+})();
+function rdChipsHtml(lista, pre, alvo) {
+    return lista.length ? lista.map(([k, n]) => `<span class="rd-chip">${escapeHtmlPedido(n)}<button type="button" aria-label="Tirar" onclick="window.${alvo}['${pre}'].delete('${escapeHtmlPedido(k).replace(/'/g, '&#39;')}'); window.rdRenderChipsCat()"><i class="fas fa-xmark"></i></button></span>`).join('') : '<span class="rd-mudo">Nenhum</span>';
+}
+window.rdRenderChipsCat = function() {
+    ['a', 'e'].forEach(pre => { const b = document.getElementById(`${pre}-cats-sel`); if (b) b.innerHTML = rdChipsHtml([...window.__rdItemCats[pre]].map(n => [n, baseNomeCategoria(n)]), pre, '__rdItemCats'); });
+    ['ac', 'ec'].forEach(pre => { const b = document.getElementById(`${pre}-cards-sel`); if (b) b.innerHTML = rdChipsHtml([...window.__rdCatCards[pre]].map(id => [id, nomeCardapioEst(id)]), pre, '__rdCatCards'); });
+};
+window.rdSelCatsItem = function(pre) {
+    const itens = (globalCategories || []).map(c => ({ k: c.nome, nome: baseNomeCategoria(c.nome), sub: cardapiosDaCategoria(c).map(id => curtoCardapioEst(id)).join(', ') || 'Sem cardápio' }));
+    window.rdSeletor({ titulo: 'Categorias do item', itens, marcados: window.__rdItemCats[pre], aoAplicar: set => { window.__rdItemCats[pre] = set; window.rdRenderChipsCat(); } });
+};
+window.rdSelCardsCat = function(pre) {
+    const itens = (window.__cardapios || []).map(c => ({ k: c.id, nome: c.nome }));
+    window.rdSeletor({ titulo: 'Cardápios da categoria', itens, marcados: window.__rdCatCards[pre], aoAplicar: set => { window.__rdCatCards[pre] = set; window.rdRenderChipsCat(); } });
+};
+(function() {
+    const novo = window.rdNovoProduto;
+    window.rdNovoProduto = function() { window.__rdItemCats.a = new Set(); const r = novo.apply(this, arguments); window.rdRenderChipsCat(); return r; };
+    const ed = window.openEditor;
+    window.openEditor = async function(id) {
+        const r = await ed.apply(this, arguments);
+        const p = allProducts.find(x => x.id === id);
+        const g = p ? rdGruposCatalogo().find(x => x.docs.some(d => d.id === id)) : null;
+        window.__rdEdGrupo = g ? g.docs.map(d => d.id) : (p ? [p.id] : []);
+        window.__rdItemCats.e = new Set(g ? g.docs.flatMap(catsDoProduto) : (p ? catsDoProduto(p) : []));
+        window.rdRenderChipsCat();
+        return r;
+    };
+    window.openEditProd = window.openEditor;
+    const fe = document.getElementById('form-edit-prod');
+    if (fe) { const orig = fe.onsubmit; fe.onsubmit = async function(e) {
+        const ids = (window.__rdEdGrupo || []).slice(), cats = [...window.__rdItemCats.e];
+        await orig.call(this, e);
+        if (document.getElementById('modal-editar-prod')?.classList.contains('show')) return;
+        try { await Promise.all(ids.map(id => { const p = allProducts.find(x => x.id === id); return p ? rdGravarCatsProduto(p, cats) : null; }).filter(Boolean)); } catch (err) { console.error(err); window.showToast('Erro ao salvar as categorias do item.', true); }
+        window.renderProdsTable?.(); window.renderCatsTable?.();
+    }; }
+    const nc = window.rdNovaCategoria;
+    window.rdNovaCategoria = function() { window.__rdCatCards.ac = new Set(['padrao']); const r = nc.apply(this, arguments); window.rdRenderChipsCat(); return r; };
+    const ec = window.openEditCat;
+    window.openEditCat = async function(id) {
+        const r = await ec.apply(this, arguments);
+        const c = globalCategories.find(x => x.id === id);
+        window.__rdCatCards.ec = new Set(c ? cardapiosDaCategoria(c) : []);
+        window.rdRenderChipsCat();
+        return r;
+    };
+    const fc = document.getElementById('form-edit-cat');
+    if (fc) { const orig = fc.onsubmit; fc.onsubmit = async function(e) {
+        const id = document.getElementById('ec-id').value, cards = [...window.__rdCatCards.ec];
+        await orig.call(this, e);
+        if (document.getElementById('modal-editar-cat')?.classList.contains('show')) return;
+        try { await updateDoc(doc(db, 'categorias', id), { cardapios: cards }); const c = globalCategories.find(x => x.id === id); if (c) c.cardapios = cards; } catch (err) { console.error(err); window.showToast('Erro ao salvar os cardápios da categoria.', true); }
+        window.renderCatsTable?.(); window.renderProdsTable?.(); window.rdRenderCardapios?.();
+    }; }
+})();
+
+// Itens repetidos: mostra cada repetição e deixa escolher qual fica (as categorias
+// de todas passam para a que fica). Itens de mesmo nome com preço/tamanho diferentes
+// não são repetidos, continuam separados.
+window.rdUnificarProdutos = function() {
+    const pares = [];
+    rdGruposCatalogo().forEach(g => rdLinhasProd(g).forEach(ps => { if (ps.length > 1) pares.push(ps); }));
+    if (!pares.length) return;
+    window.__rdDup = pares;
+    let m = document.getElementById('rd-modal-dup');
+    if (!m) { m = document.createElement('div'); m.id = 'rd-modal-dup'; m.className = 'modal'; m.addEventListener('click', e => { if (e.target === m) window.closeModal('rd-modal-dup'); }); document.body.appendChild(m); }
+    const desc = p => [String(p.tamanho || '').trim() || `Mín. ${p.min || 1}`, `R$ ${rdMoeda(p.preco)}`].join(' · ');
+    m.innerHTML = `<div class="modal-content" style="max-width:620px;"><div class="modal-header"><h3>Itens repetidos</h3><button class="close-modal" onclick="window.closeModal('rd-modal-dup')">&times;</button></div>
+        <div class="modal-body">${pares.map((ps, i) => `<div class="rd-dup-g"><div class="rd-dup-t"><b>${escapeHtmlPedido(textoPuroProduto(ps[0].nome))}</b><small>${escapeHtmlPedido(desc(ps[0]))}</small></div>
+            ${ps.map((p, j) => `<label class="rd-dup-op"><input type="radio" name="rd-dup-${i}" value="${p.id}" ${j === 0 ? 'checked' : ''}><span class="rd-dup-foto">${p.imagemUrl ? `<img src="${escapeHtmlPedido(p.imagemUrl)}" alt="">` : '<i class="fas fa-image"></i>'}</span><span class="rd-dup-info"><b>${catsDoProduto(p).map(baseNomeCategoria).join(', ') || 'Sem categoria'}</b><small>${p.ativo ? 'Visível' : 'Oculto'}${p.descricaoItem ? ' · ' + escapeHtmlPedido(textoPuroProduto(p.descricaoItem).slice(0, 60)) : ''}</small></span></label>`).join('')}
+            <label class="rd-dup-manter"><input type="checkbox" data-manter="${i}"> Manter separados</label></div>`).join('')}</div>
+        <div class="rd-mdl-rod"><button type="button" class="btn btn-outline" onclick="window.closeModal('rd-modal-dup')">Cancelar</button><button type="button" class="btn btn-primary" onclick="window.rdAplicarDup()">Unificar escolhidos</button></div></div>`;
+    window.openModal('rd-modal-dup');
+};
+window.rdAplicarDup = async function() {
+    const pares = window.__rdDup || [];
+    try {
+        window.mostrarLoading?.(true);
+        const troca = {};
+        for (let i = 0; i < pares.length; i++) {
+            if (document.querySelector(`#rd-modal-dup [data-manter="${i}"]`)?.checked) continue;
+            const ps = pares[i];
+            const idFica = document.querySelector(`#rd-modal-dup input[name="rd-dup-${i}"]:checked`)?.value || ps[0].id;
+            const fica = ps.find(p => p.id === idFica) || ps[0];
+            await rdGravarCatsProduto(fica, [...new Set(ps.flatMap(catsDoProduto))]);
+            if (ps.some(p => p.ativo) && !fica.ativo) { fica.ativo = true; await updateDoc(doc(db, 'produtos', fica.id), { ativo: true }); }
+            for (const p of ps) if (p.id !== fica.id) { troca[p.id] = fica.id; await deleteDoc(doc(db, 'produtos', p.id)); }
+        }
+        await Promise.all((window.__estItens || []).map(it => {
+            if (!Array.isArray(it.vinculos) || !it.vinculos.some(v => troca[v.produtoId])) return null;
+            const vs = []; it.vinculos.forEach(v => { const pid = troca[v.produtoId] || v.produtoId; if (!vs.some(x => x.produtoId === pid)) vs.push({ ...v, produtoId: pid }); });
+            return updateDoc(doc(db, EST_ITENS, it.id), { vinculos: vs, produtos: vs.map(v => v.produtoId) });
+        }).filter(Boolean));
+        allProducts = allProducts.filter(p => !troca[p.id]);
+        window.closeModal('rd-modal-dup');
+        window.showToast(Object.keys(troca).length ? 'Itens unificados!' : 'Nada foi alterado.');
+        loadProds();
+    } catch (e) { console.error(e); window.showToast('Erro ao unificar.', true); }
+    window.mostrarLoading?.(false);
+};
+
+
+// Cupom: pedido associado (opcional) — de quem era o cupom (promoção, brinde…).
+window.__rdCupPed = { n: '', e: '' };
+(function() {
+    [['n', 'cupom-minimo'], ['e', 'edit-cupom-minimo']].forEach(([k, id]) => {
+        const g = document.getElementById(id)?.closest('.form-grid'); if (!g || document.getElementById(`rd-cupped-${k}`)) return;
+        const d = document.createElement('div'); d.className = 'rd-cupped';
+        d.innerHTML = `<label>Pedido associado (opcional)</label><div class="rd-cupped-l"><div id="rd-cupped-${k}" class="rd-cupped-v"></div><button type="button" class="btn btn-outline rd-mini" onclick="window.rdEscolherPedCupom('${k}')"><i class="fas fa-receipt"></i> Escolher</button></div>`;
+        g.after(d);
+    });
+})();
+window.rdRenderCupPed = function() {
+    ['n', 'e'].forEach(k => {
+        const box = document.getElementById(`rd-cupped-${k}`); if (!box) return;
+        const id = window.__rdCupPed[k]; const p = (window.todosPedidos || []).find(x => x.ID_do_Pedido === id);
+        box.innerHTML = id ? `<span class="rd-chip">${escapeHtmlPedido(p ? `${p.Nome_Cliente || ''} · ${rdDataHoraPedido(p)}` : id)}<button type="button" aria-label="Tirar" onclick="window.__rdCupPed['${k}']=''; window.rdRenderCupPed()"><i class="fas fa-xmark"></i></button></span>` : '<span class="rd-mudo">Nenhum</span>';
+    });
+};
+window.rdEscolherPedCupom = function(k) {
+    const itens = (window.todosPedidos || []).slice().sort((a, b) => String(b.ID_do_Pedido).localeCompare(String(a.ID_do_Pedido))).map(p => ({ k: p.ID_do_Pedido, nome: p.Nome_Cliente || p.ID_do_Pedido, sub: `${rdDataHoraPedido(p)} · R$ ${p.Total_Final || ''}` }));
+    window.rdSeletor({ titulo: 'Pedido associado', unico: true, itens, marcados: window.__rdCupPed[k] ? [window.__rdCupPed[k]] : [], aoAplicar: set => { window.__rdCupPed[k] = [...set][0] || ''; window.rdRenderCupPed(); } });
+};
+window.rdVerPedidoCupom = function(id) {
+    if (!(window.todosPedidos || []).some(p => p.ID_do_Pedido === id)) return window.showToast('Pedido não encontrado.', true);
+    window.abrirModalEdicao(id);
+};
+(function() {
+    const ab = window.abrirCadastroCupom;
+    if (ab) window.abrirCadastroCupom = function() { window.__rdCupPed.n = ''; const r = ab.apply(this, arguments); window.rdRenderCupPed(); return r; };
+    const lf = window.limparFormCupom;
+    if (lf) window.limparFormCupom = function() { window.__rdCupPed.n = ''; const r = lf.apply(this, arguments); window.rdRenderCupPed?.(); return r; };
+})();
+
+// Títulos das colunas: um texto só, igual no computador e no celular.
+document.addEventListener('input', e => {
+    const m = String(e.target?.id || '').match(/^txt-cardapio-(cabTamanho|cabMinimo|cabUnidade|cabQuantidade)$/); if (!m) return;
+    const cel = document.getElementById(`txt-cardapio-${m[1]}Cel`); if (cel) { cel.value = e.target.value; cel.dispatchEvent(new Event('input', { bubbles: true })); }
+});
+
+// =====================================================================
+// FECHAMENTO (documento 08/12): como o quadro antigo de Pedidos, reorganizado.
+//  Topo: Vendas (nº de pedidos; total bruto, cupons, descontos e taxas em linhas
+//  menores) | Gastos (Caixa, Arabela, Flávio) | Lucro ou Prejuízo | Caixa
+//  (saldo anterior + o que entra no mês).
+//  Divisão: Arabela, Flávio e Caixa com o valor, a % (editável na tela) e o
+//  detalhe (reembolso e lucro). Prejuízo: ninguém recebe lucro (R$ 0,00).
+//  Ajuste manual: abre os dados do mês já preenchidos (%, gastos de cada um) e
+//  permite lançar pagamentos para um dos três ou gastos pagos pelo caixa.
+//  Histórico: gráfico melhor, fechamentos registrados e ajustes lançados.
+// =====================================================================
+FECH_PESSOAS.gasto = 'Gasto';
+function rdDescontosPedido(p) {
+    const codigo = extrairCodigoCupomPedido(p.Cupom || '');
+    const descTotal = extrairDescontosTotaisPedido(p.Cupom || '');
+    let cupom = 0;
+    if (codigo && descTotal > 0) {
+        const def = (window.allCupons || []).find(c => String(c.codigo || c.id || '').trim().toUpperCase() === codigo.toUpperCase());
+        if (def) { const sub = converterValorParaNumero(p.Subtotal_Itens || 0) || (calcularValorPedido(p) + descTotal); cupom = Math.min(descTotal, calcularDescontoCupom(def, sub)); }
+        else cupom = descTotal;
+    }
+    return { cupom, desconto: Math.max(0, descTotal - cupom) };
+}
+const __fechCalcOrig = fechCalcular;
+fechCalcular = function(k) {
+    const f = window.__fech; const [a, m] = k.split('-').map(Number);
+    const ini = new Date(a, m - 1, 1), fim = new Date(a, m, 0); fim.setHours(23, 59, 59, 999);
+    let vendas = 0, taxas = 0, cupons = 0, descontos = 0, n = 0;
+    (window.todosPedidos || []).forEach(p => {
+        if (isPedidoExcluidoPainel(p)) return;
+        if (normalizarStatusPedidoFluxo(p.Status_do_Pedido) === 'Cancelado') return;
+        const d = parseDataBR(p.Data_Entrega); if (!d || d < ini || d > fim) return;
+        vendas += calcularValorPedido(p); taxas += calcularTaxaPagamentoPedido(p); n++;
+        const x = rdDescontosPedido(p); cupons += x.cupom; descontos += x.desconto;
+    });
+    const fimG = new Date(a, m, 0); fimG.setHours(0, 0, 0, 0);
+    const calc = calcularTotaisGastosPorPeriodo(ini, fimG);
+    const ov = (f.gastosAjuste || {})[k];
+    const g = ov ? { caixa: Number(ov.caixa) || 0, arabela: Number(ov.arabela) || 0, flavio: Number(ov.flavio) || 0 } : { caixa: calc.caixa, arabela: calc.arabela, flavio: calc.flavio };
+    g.total = g.caixa + g.arabela + g.flavio;
+    const resultado = vendas - taxas - g.total;
+    const div = (f.meses[k] && f.meses[k].divisao) || f.divisao;
+    const base = Math.max(0, resultado);
+    const parte = { caixa: base * (Number(div.caixa) || 0) / 100, arabela: base * (Number(div.arabela) || 0) / 100, flavio: base * (Number(div.flavio) || 0) / 100 };
+    const ajustes = (f.ajustes && f.ajustes[k]) || [];
+    const saldoAj = { caixa: 0, arabela: 0, flavio: 0 };
+    ajustes.forEach(x => { const v = Number(x.valor) || 0; if (saldoAj[x.de] !== undefined) saldoAj[x.de] -= v; if (saldoAj[x.para] !== undefined) saldoAj[x.para] += v; });
+    const recebe = { arabela: parte.arabela + g.arabela + saldoAj.arabela, flavio: parte.flavio + g.flavio + saldoAj.flavio };
+    const entra = parte.caixa, sai = -saldoAj.caixa;
+    return { k, n, vendas, bruto: vendas + cupons + descontos, cupons, descontos, taxas, gastos: g.total, gPor: g, gastosAjustados: !!ov, resultado, div, parte, saldoAj, ajustes, recebe, entra, sai, liquidoCaixa: entra - sai };
+};
+window.rdFechPct = async function(inp) {
+    const box = inp.closest('.rd-fd'); const vals = {};
+    box.querySelectorAll('input[data-p]').forEach(i => { vals[i.dataset.p] = parseFloat(String(i.value).replace(',', '.')) || 0; });
+    const soma = vals.caixa + vals.arabela + vals.flavio;
+    const aviso = box.querySelector('.rd-fd-aviso');
+    if (Math.abs(soma - 100) > 0.01) { if (aviso) aviso.textContent = `A soma está em ${soma.toLocaleString('pt-BR')}% (precisa dar 100%).`; return; }
+    if (aviso) aviso.textContent = '';
+    const k = window.__fechMes; const parcial = { divisao: vals };
+    if (window.__fech.meses[k]) parcial.meses = { ...window.__fech.meses, [k]: { ...window.__fech.meses[k], divisao: vals } };
+    try { await fechSalvar(parcial); window.rdRenderFechamento(); } catch (e) {}
+};
+window.rdRenderFechamento = async function() {
+    const box = document.getElementById('rd-fech-conteudo'); if (!box) return;
+    if (!window.__fech) { box.innerHTML = '<div class="panel-card rd-nada">Carregando…</div>'; await fechCarregar(); }
+    if (!window.__fechMes) window.__fechMes = fechChave(new Date());
+    if (window.__fechSub === 'hist') return rdFechHistorico(box);
+    const f = window.__fech, k = window.__fechMes, c = fechCalcular(k), reg = f.meses[k];
+    const cx = fechCaixa(k);
+    const caixaDepois = cx.livre + c.entra - c.sai;
+    const lucro = c.resultado >= 0;
+    const meses = fechMesesDisponiveis();
+    const pct = v => (Number(v) || 0).toLocaleString('pt-BR', { maximumFractionDigits: 2 });
+    const ln = (rot, v, cls = '') => `<div class="rd-fk-l ${cls}"><span>${rot}</span><span>${v}</span></div>`;
+    const pessoa = (p) => {
+        const reemb = p === 'caixa' ? 0 : c.gPor[p];
+        const aj = c.saldoAj[p] || 0;
+        const total = p === 'caixa' ? c.entra - c.sai : c.recebe[p];
+        return `<div class="rd-fp ${p}"><div class="rd-fp-n">${FECH_PESSOAS[p]}</div><b class="rd-fp-v">${rdBRL(total)}</b>
+            <label class="rd-fp-pct"><input type="text" inputmode="decimal" data-p="${p}" value="${pct(c.div[p])}" onchange="window.rdFechPct(this)">%</label>
+            <div class="rd-fp-det">${p !== 'caixa' ? ln('Reembolso', rdBRL(reemb)) : ln('Reembolso', '—', 'rd-vazio')}${ln('Lucro', rdBRL(c.parte[p]))}${aj ? ln(p === 'caixa' ? 'Saídas' : 'Ajustes', `${aj < 0 ? '− ' : ''}${rdBRL(Math.abs(aj))}`, aj < 0 ? 'neg' : '') : ''}</div></div>`;
+    };
+    const ajustes = c.ajustes.map((x, i) => `<div class="rd-aj"><span class="rd-aj-ic"><i class="fas fa-${x.para === 'gasto' ? 'receipt' : 'arrow-right'}"></i></span><div class="rd-aj-t"><b>${x.para === 'gasto' ? 'Gasto pago pelo caixa' : `${FECH_PESSOAS[x.de]} → ${FECH_PESSOAS[x.para]}`}</b><small>${escapeHtmlPedido(x.motivo || '—')}${x.data ? ` · ${isoParaBREst(x.data)}` : ''}</small></div><b class="rd-nw">${rdBRL(x.valor)}</b><button type="button" class="rd-ib del" title="Excluir" aria-label="Excluir" onclick="window.rdFechExcluirAjuste(${i})"><i class="fas fa-trash"></i></button></div>`).join('');
+    const caixinhas = (f.caixinhas || []).map(x => `<div class="rd-cx"><span class="rd-cx-ic cx"><i class="fas fa-seedling"></i></span><div><b>${escapeHtmlPedido(x.nome)}</b><small>${escapeHtmlPedido(x.desc || 'Caixinha')}</small></div><div class="rd-cx-v"><b>${rdBRL(cx.cx[x.id])}</b>${cx.rend[x.id] ? `<small>rendeu ${rdBRL(cx.rend[x.id])}</small>` : ''}</div></div>`).join('');
+    box.innerHTML = `
+        <div class="panel-card rd-filtros-card rd-fech-mes"><div class="rd-fi"><label class="rd-rot">Mês</label><select onchange="window.__fechMes=this.value; window.rdRenderFechamento();">${meses.map(m => `<option value="${m}" ${m === k ? 'selected' : ''}>${fechNomeMes(m)}</option>`).join('')}</select></div><span class="rd-fech-st ${reg ? 'ok' : ''}">${reg ? `Fechado${reg.registradoEm ? ` em ${new Date(reg.registradoEm).toLocaleDateString('pt-BR')}` : ''}` : 'Em aberto'}</span><button type="button" class="btn btn-outline rd-mini rd-fech-ajbtn" onclick="window.rdFechAjusteManual()"><i class="fas fa-sliders"></i> Ajuste manual</button></div>
+        <div class="rd-fk">
+            <div class="rd-fk-c"><span class="rd-fk-t">Valor das vendas</span><b class="rd-fk-v">${rdBRL(c.vendas)}</b><small class="rd-fk-s">${c.n} ${c.n === 1 ? 'pedido' : 'pedidos'}</small>
+                <div class="rd-fk-d">${ln('Total de vendas', rdBRL(c.bruto))}${c.cupons ? ln('Cupons', `− ${rdBRL(c.cupons)}`, 'neg') : ''}${c.descontos ? ln('Descontos', `− ${rdBRL(c.descontos)}`, 'neg') : ''}${c.taxas ? ln('Taxas', `− ${rdBRL(c.taxas)}`, 'neg') : ''}</div></div>
+            <div class="rd-fk-c"><span class="rd-fk-t">Valor dos gastos lançados</span><b class="rd-fk-v">${rdBRL(c.gastos)}</b><small class="rd-fk-s">${c.gastosAjustados ? 'ajustado à mão' : 'da aba Gastos'}</small>
+                <div class="rd-fk-d">${ln('Caixa', rdBRL(c.gPor.caixa))}${ln('Arabela', rdBRL(c.gPor.arabela))}${ln('Flávio', rdBRL(c.gPor.flavio))}</div></div>
+            <div class="rd-fk-c ${lucro ? 'lucro' : 'prej'}"><span class="rd-fk-t">${lucro ? 'Lucro' : 'Prejuízo'}</span><b class="rd-fk-v">${lucro ? '' : '− '}${rdBRL(Math.abs(c.resultado))}</b><small class="rd-fk-s">vendas − taxas − gastos</small>
+                ${lucro ? '' : '<div class="rd-fk-d"><div class="rd-fk-l"><span>Sem divisão de lucro neste mês</span></div></div>'}</div>
+            <div class="rd-fk-c"><span class="rd-fk-t">Valor caixa</span><b class="rd-fk-v">${rdBRL(caixaDepois)}</b><small class="rd-fk-s">depois deste mês</small>
+                <div class="rd-fk-d">${ln('Saldo anterior', rdBRL(cx.livre))}${ln('Entra neste mês', `+ ${rdBRL(c.entra)}`, 'pos')}${c.sai ? ln('Sai (ajustes)', `− ${rdBRL(c.sai)}`, 'neg') : ''}</div></div>
+        </div>
+        <div class="panel-card rd-fbox rd-fd"><div class="rd-fbox-tit">Divisão${lucro ? '' : ' <span class="rd-pill r">prejuízo: lucro zerado</span>'}</div>
+            <div class="rd-fp-g">${pessoa('arabela')}${pessoa('flavio')}${pessoa('caixa')}</div><div class="rd-fd-aviso"></div></div>
+        ${ajustes ? `<div class="panel-card rd-fbox"><div class="rd-fbox-tit">Ajustes manuais do mês</div>${ajustes}</div>` : ''}`;
+};
+// Ajuste manual: dados do mês já preenchidos; dá para mudar e lançar pagamentos/gastos.
+window.rdFechAjusteManual = function() {
+    const k = window.__fechMes, c = fechCalcular(k);
+    const v = n => (Number(n) || 0).toFixed(2).replace('.', ',');
+    window.__fechNovos = [];
+    rdModalSimples('rd-modal-fech', `Ajuste manual · ${fechNomeMes(k)}`, `
+        <div class="rd-aj-sec"><div class="rd-sub-tit">Divisão de lucros (%)</div><div class="rd-g3">${['caixa', 'arabela', 'flavio'].map(p => `<div><label>${FECH_PESSOAS[p]}</label><input type="text" inputmode="decimal" id="rd-am-pct-${p}" value="${String(c.div[p] ?? 0).replace('.', ',')}"></div>`).join('')}</div></div>
+        <div class="rd-aj-sec"><div class="rd-sub-tit">Gastos do período (R$)</div><div class="rd-g3">${['caixa', 'arabela', 'flavio'].map(p => `<div><label>${FECH_PESSOAS[p]}</label><input type="text" inputmode="decimal" id="rd-am-g-${p}" value="${v(c.gPor[p])}"></div>`).join('')}</div>${c.gastosAjustados ? '<button type="button" class="btn btn-outline rd-mini" onclick="window.rdFechVoltarGastos()"><i class="fas fa-undo"></i> Voltar aos valores da aba Gastos</button>' : ''}</div>
+        <div class="rd-aj-sec"><div class="rd-sub-tit">Lançar pagamento ou gasto</div>
+            <div class="rd-g2"><div><label>Tipo</label><select id="rd-am-tipo"><option value="arabela">Pagamento para Arabela</option><option value="flavio">Pagamento para Flávio</option><option value="gasto">Gasto pago pelo caixa</option></select></div><div><label>Valor (R$)</label><input type="text" inputmode="decimal" id="rd-am-valor" placeholder="0,00"></div>
+            <div><label>Data</label><input type="date" id="rd-am-data" value="${hojeISOEst()}"></div><div><label>Motivo</label><input type="text" id="rd-am-motivo" placeholder="Ex.: pagamento extra"></div></div></div>`,
+        `<button type="button" class="btn btn-outline" onclick="window.closeModal('rd-modal-fech')">Cancelar</button><button type="button" class="btn btn-primary" onclick="window.rdFechSalvarAjusteManual()">Salvar</button>`);
+};
+window.rdFechVoltarGastos = async function() {
+    const k = window.__fechMes; const ga = { ...(window.__fech.gastosAjuste || {}) };
+    try { await setDoc(doc(db, 'config', 'fechamento'), { gastosAjuste: { [k]: deleteField() } }, { merge: true }); delete ga[k]; window.__fech.gastosAjuste = ga; window.closeModal('rd-modal-fech'); window.rdRenderFechamento(); } catch (e) { console.error(e); window.showToast('Erro ao salvar.', true); }
+};
+window.rdFechSalvarAjusteManual = async function() {
+    const k = window.__fechMes, c = fechCalcular(k);
+    const n = id => parseFloat(String(document.getElementById(id)?.value || '0').replace(/\./g, '').replace(',', '.')) || 0;
+    const div = { caixa: n('rd-am-pct-caixa'), arabela: n('rd-am-pct-arabela'), flavio: n('rd-am-pct-flavio') };
+    if (Math.abs(div.caixa + div.arabela + div.flavio - 100) > 0.01) return window.showToast('A soma das porcentagens precisa dar 100%.', true);
+    const g = { caixa: n('rd-am-g-caixa'), arabela: n('rd-am-g-arabela'), flavio: n('rd-am-g-flavio') };
+    const parcial = { divisao: div };
+    if (window.__fech.meses[k]) parcial.meses = { ...window.__fech.meses, [k]: { ...window.__fech.meses[k], divisao: div } };
+    const mudouG = ['caixa', 'arabela', 'flavio'].some(p => Math.abs(g[p] - c.gPor[p]) > 0.004);
+    if (mudouG) parcial.gastosAjuste = { ...(window.__fech.gastosAjuste || {}), [k]: g };
+    const valor = n('rd-am-valor');
+    if (valor > 0) {
+        const tipo = document.getElementById('rd-am-tipo').value;
+        const aj = { id: rdUid(), de: 'caixa', para: tipo, valor, data: document.getElementById('rd-am-data').value || '', motivo: String(document.getElementById('rd-am-motivo').value || '').trim(), criadoEm: Date.now() };
+        parcial.ajustes = { ...(window.__fech.ajustes || {}), [k]: [...((window.__fech.ajustes || {})[k] || []), aj] };
+    }
+    try { await fechSalvar(parcial); window.closeModal('rd-modal-fech'); window.showToast('Ajuste salvo!'); window.rdRenderFechamento(); } catch (e) {}
+};
+window.rdFechAjuste = window.rdFechAjusteManual;
+window.rdFechDivisao = window.rdFechAjusteManual;
+// Histórico: gráfico (vendas e gastos em barras, lucro em linha), fechamentos e ajustes.
+rdFechHistorico = function(box) {
+    const f = window.__fech;
+    const ks = Object.keys(f.meses || {}).sort();
+    const todosAj = Object.entries(f.ajustes || {}).flatMap(([k, l]) => (l || []).map(x => ({ ...x, k }))).sort((a, b) => String(b.data || b.k).localeCompare(String(a.data || a.k)));
+    if (!ks.length && !todosAj.length) { box.innerHTML = '<div class="panel-card rd-nada">Nenhum mês fechado ainda.</div>'; return; }
+    let acum = 0; const caixaAte = {}; ks.forEach(k => { acum += Number(f.meses[k].liquidoCaixa) || 0; caixaAte[k] = acum; });
+    const graf = ks.slice(-12);
+    const W = Math.max(300, Math.min(1100, (box.clientWidth || 760) - 40)), H = W < 500 ? 200 : 260, P = { l: 56, r: 12, t: 16, b: 30 };
+    const vals = graf.flatMap(k => { const r = f.meses[k]; return [Number(r.vendas) || 0, Number(r.gastos) || 0, Number(r.resultado) || 0]; });
+    const max = Math.max(1, ...vals), min = Math.min(0, ...vals);
+    const y = v => P.t + (max - v) / (max - min) * (H - P.t - P.b);
+    const bw = Math.min(120, (W - P.l - P.r) / Math.max(1, graf.length));
+    const passo = (() => { const r = (max - min) / 4; const e = Math.pow(10, Math.floor(Math.log10(r || 1))); return Math.ceil(r / e) * e; })();
+    const ticks = []; for (let v = Math.ceil(min / passo) * passo; v <= max + 1e-6; v += passo) ticks.push(v);
+    const kfmt = v => Math.abs(v) >= 1000 ? `${(v / 1000).toLocaleString('pt-BR', { maximumFractionDigits: 1 })} mil` : v.toLocaleString('pt-BR', { maximumFractionDigits: 0 });
+    const svg = graf.length ? `<svg viewBox="0 0 ${W} ${H}" class="rd-fgraf" role="img" aria-label="Vendas, gastos e lucro por mês">
+        ${ticks.map(v => `<line x1="${P.l}" x2="${W - P.r}" y1="${y(v)}" y2="${y(v)}" class="gl${v === 0 ? ' z' : ''}"/><text x="${P.l - 8}" y="${y(v) + 4}" text-anchor="end" class="ax">${kfmt(v)}</text>`).join('')}
+        ${graf.map((k, i) => { const r = f.meses[k]; const x0 = P.l + i * bw + bw * .18, w = bw * .3; const v = Number(r.vendas) || 0, g = Number(r.gastos) || 0;
+            return `<rect x="${x0}" y="${y(v)}" width="${w}" height="${Math.max(1, y(0) - y(v))}" rx="3" class="bv"><title>Vendas ${rdBRL(v)}</title></rect><rect x="${x0 + w + 2}" y="${y(g)}" width="${w}" height="${Math.max(1, y(0) - y(g))}" rx="3" class="bg"><title>Gastos ${rdBRL(g)}</title></rect><text x="${P.l + i * bw + bw / 2}" y="${H - 10}" text-anchor="middle" class="ax">${fechCurto(k)}</text>`; }).join('')}
+        <polyline class="ll" points="${graf.map((k, i) => `${P.l + i * bw + bw / 2},${y(Number(f.meses[k].resultado) || 0)}`).join(' ')}"/>
+        ${graf.map((k, i) => { const r = Number(f.meses[k].resultado) || 0; return `<circle cx="${P.l + i * bw + bw / 2}" cy="${y(r)}" r="4.5" class="${r < 0 ? 'pn' : 'pp'}"><title>${r < 0 ? 'Prejuízo' : 'Lucro'} ${rdBRL(r)}</title></circle>`; }).join('')}
+    </svg><div class="rd-leg"><span><i class="v"></i>Vendas</span><span><i class="g"></i>Gastos</span><span><i class="r"></i>Lucro / prejuízo</span></div>` : '';
+    const pessoaH = (r, p) => `<div class="rd-fh-p"><b>${rdBRL(p === 'caixa' ? r.liquidoCaixa : r.recebe?.[p])}</b><small>${(r.divisao || {})[p] ?? '—'}%</small></div>`;
+    const linhas = [...ks].reverse().map(k => { const r = f.meses[k];
+        return `<div class="rd-bxr rd-fh2"><div class="rd-fh-m"><b>${fechCurto(k)}</b><small>${r.pedidos || 0} pedidos</small></div>
+            <div class="rd-cc"><span class="rd-rl">Vendas</span><span class="rd-nw">${rdBRL(r.vendas)}</span></div>
+            <div class="rd-cc"><span class="rd-rl">Gastos</span><span class="rd-nw">${rdBRL(r.gastos)}</span></div>
+            <div class="rd-cc"><span class="rd-rl">${r.resultado < 0 ? 'Prejuízo' : 'Lucro'}</span><b class="rd-nw ${r.resultado < 0 ? 'neg' : 'pos'}">${rdBRL(r.resultado)}</b></div>
+            <div class="rd-cc"><span class="rd-rl">Arabela</span>${pessoaH(r, 'arabela')}</div>
+            <div class="rd-cc"><span class="rd-rl">Flávio</span>${pessoaH(r, 'flavio')}</div>
+            <div class="rd-cc"><span class="rd-rl">Caixa</span>${pessoaH(r, 'caixa')}<small class="rd-mudo">saldo ${rdBRL(caixaAte[k])}</small></div>
+            <div class="rd-acts"><button type="button" class="rd-ib vis" title="Abrir o mês" aria-label="Abrir o mês" onclick="window.__fechMes='${k}'; window.rdFechSub('mes')"><i class="fas fa-eye"></i></button><button type="button" class="rd-ib del" title="Excluir registro" aria-label="Excluir registro" onclick="window.rdFechExcluirRegistro('${k}')"><i class="fas fa-trash"></i></button></div></div>`; }).join('');
+    const ajs = todosAj.map(x => `<div class="rd-aj"><span class="rd-aj-ic"><i class="fas fa-${x.para === 'gasto' ? 'receipt' : 'arrow-right'}"></i></span><div class="rd-aj-t"><b>${x.para === 'gasto' ? 'Gasto pago pelo caixa' : `${FECH_PESSOAS[x.de]} → ${FECH_PESSOAS[x.para]}`}</b><small>${fechCurto(x.k)}${x.data ? ` · ${isoParaBREst(x.data)}` : ''} · ${escapeHtmlPedido(x.motivo || '—')}</small></div><b class="rd-nw">${rdBRL(x.valor)}</b></div>`).join('');
+    box.innerHTML = `${svg ? `<div class="panel-card rd-fbox"><div class="rd-fbox-tit">Evolução</div>${svg}</div>` : ''}
+        ${linhas ? `<div class="rd-boxes rd-fhx"><div class="rd-bxh rd-fh2"><span>Mês</span><span>Vendas</span><span>Gastos</span><span>Lucro</span><span>Arabela</span><span>Flávio</span><span>Caixa</span><span>Ações</span></div>${linhas}</div>` : ''}
+        ${ajs ? `<div class="panel-card rd-fbox"><div class="rd-fbox-tit">Ajustes manuais e pagamentos extras</div>${ajs}</div>` : ''}`;
+};

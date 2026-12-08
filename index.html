@@ -5697,8 +5697,8 @@ html body #t-horarios .excecoes-grade .excecao-card-cardapio { align-self: flex-
     <div id="custom-alert" class="modal" style="z-index: 100000;" onclick="if(event.target === this) { this.classList.remove('show'); setTimeout(()=>this.style.display='none', 300); }">
         <div class="popup-conteudo" style="max-width: 400px; padding: 30px;">
             <button class="close-modal" onclick="document.getElementById('custom-alert').classList.remove('show'); setTimeout(()=>document.getElementById('custom-alert').style.display='none', 300)">&times;</button>
-            <h3 id="alert-title" class="font-display" style="color: var(--favu-rust); font-size: 1.8rem; margin:0 0 15px 0;"></h3>
-            <p id="alert-msg" style="margin: 0 0 25px 0; font-family: 'Basic Choice', cursive !important; font-size: 1.1rem; color: var(--favu-moss);"></p>
+            <h3 id="alert-title"></h3>
+            <p id="alert-msg"></p>
             <button class="btn btn-primary" style="width: 100%;" onclick="document.getElementById('custom-alert').classList.remove('show'); setTimeout(()=>document.getElementById('custom-alert').style.display='none', 300)">OK</button>
         </div>
     </div>
@@ -5706,8 +5706,8 @@ html body #t-horarios .excecoes-grade .excecao-card-cardapio { align-self: flex-
     <div id="custom-confirm" class="modal" style="z-index: 100000;" onclick="if(event.target === this) { this.classList.remove('show'); setTimeout(()=>this.style.display='none', 300); }">
         <div class="popup-conteudo" style="max-width: 400px; padding: 30px;">
             <button class="close-modal" onclick="document.getElementById('custom-confirm').classList.remove('show'); setTimeout(()=>document.getElementById('custom-confirm').style.display='none', 300)">&times;</button>
-            <h3 id="confirm-title" class="font-display" style="color: #E60000; font-size: 1.8rem; margin:0 0 15px 0;">Atenção</h3>
-            <p id="confirm-msg" style="margin: 0 0 25px 0; font-family: 'Basic Choice', cursive !important; font-size: 1.1rem; color: var(--favu-moss);"></p>
+            <h3 id="confirm-title">Atenção</h3>
+            <p id="confirm-msg"></p>
             <div style="display: flex; gap: 10px;">
                 <button class="btn btn-secondary" style="flex:1;" onclick="document.getElementById('custom-confirm').classList.remove('show'); setTimeout(()=>document.getElementById('custom-confirm').style.display='none', 300)">Cancelar</button>
                 <button id="confirm-btn" class="btn btn-primary" style="flex:1;">Confirmar</button>
@@ -5799,7 +5799,7 @@ html body #t-horarios .excecoes-grade .excecao-card-cardapio { align-self: flex-
         <!-- 2026-12 redesign: menu lateral (computador), trilho (tablet) e barra inferior (celular) -->
         <aside id="rd-side" aria-label="Menu">
             <div class="rd-faixa"></div>
-            <div class="rd-logo"><img src="images/favu.png" alt="FAVU"><button type="button" class="rd-recolher" onclick="window.rdRecolherMenu()" title="Recolher ou abrir o menu" aria-label="Recolher ou abrir o menu"><i class="fas fa-angles-left"></i></button></div>
+            <div class="rd-logo"><img src="images/favu.png" alt="FAVU"></div>
             <nav class="rd-nav">
                 <div class="rd-grp">Dia a dia</div>
                 <a class="rd-link active" data-tab="t-pedidos" onclick="window.rdIr('t-pedidos')"><i class="fas fa-clipboard-list"></i><span class="rd-lbl">Pedidos</span><b class="rd-n" data-rd-n="pedidos"></b></a>
@@ -5840,7 +5840,7 @@ html body #t-horarios .excecoes-grade .excecao-card-cardapio { align-self: flex-
             </div>
         </div>
         <header>
-            <button class="menu-btn" onclick="toggleMenu(true)"><i class="fas fa-bars"></i></button>
+            <button class="menu-btn" onclick="window.rdMais(true)" aria-label="Menu"><i class="fas fa-bars"></i></button>
             <img src="images/favu.png" alt="FAVU" class="header-logo" style="margin: 0;">
             <div class="header-spacer" style="width:45px;"></div>
         </header>
@@ -6010,7 +6010,7 @@ html body #t-horarios .excecoes-grade .excecao-card-cardapio { align-self: flex-
             <div id="t-avisos" class="tab-pane">
                 <div class="rd-topo"><h1 class="rd-tit">Comunicados</h1><div class="rd-topo-acoes"><button class="btn btn-primary rd-btn-topo" onclick="window.openModal('modal-add-aviso')" title="Novo comunicado"><i class="fas fa-plus"></i><span>Novo comunicado</span></button></div></div>
                 <div class="seletor-cardapio-admin" data-seletor-cardapio style="display:none"></div>
-                <div class="rd-seg"><button type="button" id="tab-avisos-ativos" class="active" onclick="window.switchAvisosTab('ativos')">Comunicados ativos</button><button type="button" id="tab-avisos-inativos" onclick="window.switchAvisosTab('inativos')">Comunicados inativos</button></div>
+                <div class="rd-seg"><button type="button" id="tab-avisos-ativos" class="active" onclick="window.switchAvisosTab('ativos')"><span class="rd-so-pc">Comunicados ativos</span><span class="rd-so-m">Ativos</span></button><button type="button" id="tab-avisos-inativos" onclick="window.switchAvisosTab('inativos')"><span class="rd-so-pc">Comunicados inativos</span><span class="rd-so-m">Inativos</span></button></div>
                 <div class="panel-card rd-filtros-card"><button type="button" class="rd-filtros-toggle" onclick="this.parentElement.classList.toggle('aberto')"><i class="fas fa-filter"></i> Filtros</button>
                     <div class="rd-filtros rd-f-aviso">
                         <div class="rd-fi rd-fi-card"><label class="rd-rot">Cardápio</label><select id="rd-aviso-card" onchange="window.__avisoCard=this.value; window.renderAvisosTable();"></select></div>
@@ -6109,7 +6109,7 @@ html body #t-horarios .excecoes-grade .excecao-card-cardapio { align-self: flex-
             <!-- 2026-10-15: mesmo padrão da aba Categorias. O cadastro abre numa janela. -->
             <div id="t-cupons" class="tab-pane">
                 <div class="rd-topo"><h1 class="rd-tit">Cupons</h1><div class="rd-topo-acoes"><button type="button" class="btn btn-primary rd-btn-topo" onclick="window.abrirCadastroCupom()" title="Cadastrar cupom"><i class="fas fa-plus"></i><span>Novo cupom</span></button></div></div>
-                <div class="rd-seg"><button type="button" id="tab-cupons-ativos" class="active" onclick="window.setFiltroCupons('ativos')">Cupons ativos</button><button type="button" id="tab-cupons-inativos" onclick="window.setFiltroCupons('inativos')">Cupons inativos</button></div>
+                <div class="rd-seg"><button type="button" id="tab-cupons-ativos" class="active" onclick="window.setFiltroCupons('ativos')"><span class="rd-so-pc">Cupons ativos</span><span class="rd-so-m">Ativos</span></button><button type="button" id="tab-cupons-inativos" onclick="window.setFiltroCupons('inativos')"><span class="rd-so-pc">Cupons inativos</span><span class="rd-so-m">Inativos</span></button></div>
                 <div class="panel-card rd-filtros-card"><button type="button" class="rd-filtros-toggle" onclick="this.parentElement.classList.toggle('aberto')"><i class="fas fa-filter"></i> Filtros</button>
                     <div class="rd-filtros rd-f-busca">
                         <div class="rd-fi"><label class="rd-rot">Buscar</label><input type="text" id="search-cupom" class="search-bar" placeholder="Buscar cupom..." oninput="window.renderCupons()"></div>
@@ -6482,9 +6482,9 @@ html body #t-horarios .excecoes-grade .excecao-card-cardapio { align-self: flex-
     <div id="modal-orcamento-pedido" class="modal" onclick="if(event.target === this) window.closeModal('modal-orcamento-pedido')">
         <div class="popup-conteudo orc-popup orc-resumo-popup" style="max-width: 500px;">
             <span class="fechar" onclick="window.closeModal('modal-orcamento-pedido')">&times;</span>
-            <h2 class="font-display">RESUMO DO ORÇAMENTO</h2>
+            <h2 class="font-display">Resumo do orçamento</h2>
             <div id="popup-resumo-itens-orc" class="resumo-itens"></div>
-            <button type="button" class="btn btn-outline orc-outro-item-btn" onclick="window.abrirOutroItemOrcamento()"><i class="fas fa-plus"></i> Adicionar outro item</button>
+            <button type="button" class="btn btn-outline orc-outro-item-btn" onclick="window.abrirOutroItemOrcamento()"><i class="fas fa-pen-to-square"></i> Lançamento manual</button>
 
             <div id="orc-cupom-container" style="border: 1px dashed rgba(29, 40, 20, 0.3); border-radius: 12px; padding: 20px 15px 12px 15px; position: relative; margin: 25px 0 15px 0; text-align: center; background: transparent;">
                 <strong style="position: absolute; top: -10px; left: 50%; transform: translateX(-50%); background: var(--favu-card); padding: 0 10px; color: var(--text-dark); font-family: 'Basic Choice', cursive; font-size: 1rem; font-weight: normal; text-transform: uppercase; white-space: nowrap;">CUPOM</strong>
@@ -6502,15 +6502,17 @@ html body #t-horarios .excecoes-grade .excecao-card-cardapio { align-self: flex-
                 </div>
             </div>
             <div class="resumo-footer-area">
-                <div class="resumo-total">
-                    <span style="font-size: 1rem; color: #666; font-family: 'Basic Choice', cursive !important; text-transform: none; font-weight: normal;">Bruto: R$ <span id="orc-bruto-txt">0,00</span></span><br>
-                    <span style="font-family: 'Basic Choice', cursive !important; font-weight: bold;">TOTAL: R$ <span id="orc-liquido-txt">0,00</span></span>
+                <div class="resumo-total rd-orc-totais">
+                    <div class="rd-ot-lin rd-ot-bruto"><span>Subtotal</span><span>R$ <span id="orc-bruto-txt">0,00</span></span></div>
+                    <div class="rd-ot-lin rd-ot-neg" id="rd-ot-cupom" style="display:none"><span>Cupom</span><span>- R$ <b>0,00</b></span></div>
+                    <div class="rd-ot-lin rd-ot-neg" id="rd-ot-desc" style="display:none"><span>Desconto</span><span>- R$ <b>0,00</b></span></div>
+                    <div class="rd-ot-lin rd-ot-total"><span>Total</span><span>R$ <span id="orc-liquido-txt">0,00</span></span></div>
                 </div>
             </div>
             <div class="popup-footer-actions">
                 <div class="popup-footer-actions-top">
-                    <button type="button" class="btn-secondary-form" onclick="window.closeModal('modal-orcamento-pedido')">Adicionar itens</button>
-                    <button type="button" class="btn-secondary-form" style="background-color: var(--favu-rust);" onclick="window.avancarDadosCliente()">Adicionar dados</button>
+                    <button type="button" class="btn btn-outline rd-orc-b2" onclick="window.closeModal('modal-orcamento-pedido')"><i class="fas fa-plus"></i> Adicionar itens</button>
+                    <button type="button" class="btn btn-primary rd-orc-b1" onclick="window.avancarDadosCliente()">Dados do cliente <i class="fas fa-arrow-right"></i></button>
                 </div>
             </div>
         </div>
@@ -6519,37 +6521,37 @@ html body #t-horarios .excecoes-grade .excecao-card-cardapio { align-self: flex-
     <div id="modal-orcamento-cliente" class="modal" onclick="if(event.target === this) window.closeModal('modal-orcamento-cliente')">
         <div class="popup-conteudo orc-popup orc-cliente-popup" style="max-width: 500px;">
             <span class="fechar" onclick="window.closeModal('modal-orcamento-cliente')">&times;</span>
-            <h2 class="font-display">DADOS DO CLIENTE</h2>
+            <h2 class="font-display">Dados do cliente</h2>
             <div class="orc-popup-scroll">
             <form id="form-pedido-orc">
                 <div class="input-group">
-                    <label>Nome do cliente:</label>
-                    <input type="text" id="orc-nome" placeholder="Nome do Cliente">
+                    <label>Nome do cliente</label>
+                    <input type="text" id="orc-nome" placeholder="Nome do cliente">
                 </div>
                 <div class="input-group">
-                    <label>NÚMERO (WHATSAPP):</label>
+                    <label>WhatsApp</label>
                     <div style="display: flex; gap: 5px;">
                         <input type="tel" id="orc-tel" placeholder="(DDD) 9XXXX-XXXX" autocomplete="tel">
-                        <button type="button" class="btn btn-secondary" onclick="window.buscarContato()" title="Buscar nos contatos" style="padding: 10px; border-radius: 10px;"><i class="fas fa-address-book"></i></button>
+                        <button type="button" class="btn btn-secondary rd-agenda-btn" onclick="window.buscarContato()" title="Agenda" aria-label="Agenda"><i class="fas fa-address-book"></i></button>
                     </div>
                 </div>
                 <div class="form-grid-2" style="margin-bottom: 0;">
-                    <div class="input-group"><label>DATA:</label><input type="date" id="orc-data"></div>
-                    <div class="input-group"><label>HORÁRIO:</label><input type="text" id="orc-hora" class="time-free-input" inputmode="numeric" autocomplete="off" maxlength="5" oninput="window.formatarCampoHoraPedido(this)" onblur="window.normalizarCampoHoraPedido(this)"></div>
+                    <div class="input-group"><label>Data</label><input type="date" id="orc-data"></div>
+                    <div class="input-group"><label>Horário</label><input type="text" id="orc-hora" class="time-free-input" inputmode="numeric" autocomplete="off" maxlength="5" oninput="window.formatarCampoHoraPedido(this)" onblur="window.normalizarCampoHoraPedido(this)"></div>
                 </div>
                 <div class="input-group">
-                    <label>PAGAMENTO:</label>
+                    <label>Pagamento</label>
                     <select id="orc-pag"><option value="">Selecione...</option><option value="A confirmar">A confirmar</option><option value="Crédito Link">Crédito link</option><option value="Crédito Retirada">Crédito retirada</option><option value="Débito">Débito</option><option value="Dinheiro">Dinheiro</option><option value="Pix">Pix</option></select>
                 </div>
 <div class="input-group">
-                    <label>OBSERVAÇÕES:</label>
+                    <label>Observações</label>
                     <textarea id="orc-obs" placeholder="Ex.: retirar itens, alergias etc." rows="2"></textarea>
                 </div>
             </form>
             <div class="popup-footer-actions">
                 <div class="popup-footer-actions-top">
-                    <button type="button" class="btn-secondary-form" onclick="window.voltarResumoOrcamento()">Editar orçamento</button>
-                    <button type="button" class="btn-secondary-form" onclick="window.closeModal('modal-orcamento-cliente')">Adicionar itens</button>
+                    <button type="button" class="btn btn-outline rd-orc-b2" onclick="window.voltarResumoOrcamento()"><i class="fas fa-arrow-left"></i> Resumo</button>
+                    <button type="button" class="btn btn-outline rd-orc-b2" onclick="window.closeModal('modal-orcamento-cliente')"><i class="fas fa-plus"></i> Adicionar itens</button>
                 </div>
                 <button type="button" class="btn-primary-large" onclick="window.gerarOrcamentoWA()"><i class="fab fa-whatsapp"></i> Gerar orçamento</button>
             </div>
@@ -6645,7 +6647,7 @@ html body #t-horarios .excecoes-grade .excecao-card-cardapio { align-self: flex-
                         <button type="button" class="btn btn-outline" style="width:100%; margin-top:8px; border-style:dashed;" onclick="window.addTamanhoEdicaoProd()">+ Adicionar outro tamanho</button>
                     </div>
                     
-                    <div style="display: flex; gap: 10px; flex-wrap: wrap; margin-top: 25px;"><button type="button" class="btn btn-outline edit-prod-cancel-btn" onclick="window.closeModal('modal-editar-prod', 'form-edit-prod')" style="border-color: var(--favu-moss); color: var(--favu-moss); flex:1;">Cancelar edição</button><button type="submit" class="btn btn-secondary edit-prod-save-btn" style="flex:1;">Salvar alterações</button></div>
+                    <div style="display: flex; gap: 10px; flex-wrap: wrap; margin-top: 25px;"><button type="button" class="btn btn-outline edit-prod-cancel-btn" onclick="window.closeModal('modal-editar-prod', 'form-edit-prod')" style="border-color: var(--favu-moss); color: var(--favu-moss); flex:1;">Cancelar</button><button type="submit" class="btn btn-secondary edit-prod-save-btn" style="flex:1;">Salvar</button></div>
                 </form>
             </div>
         </div>
@@ -6851,7 +6853,7 @@ html body #t-horarios .excecoes-grade .excecao-card-cardapio { align-self: flex-
                         <div class="form-grid" style="margin-bottom:10px;"><div><label style="font-size:0.85rem;">Data início</label><input type="date" id="ea-inid"></div><div><label style="font-size:0.85rem;">Hora início</label><input type="text" id="ea-inih" class="time-free-input" placeholder="" inputmode="text" autocomplete="off"></div></div>
                         <div class="form-grid" style="margin-bottom:0;"><div><label style="font-size:0.85rem;">Data fim</label><input type="date" id="ea-fimd"></div><div><label style="font-size:0.85rem;">Hora fim</label><input type="text" id="ea-fimh" class="time-free-input" placeholder="" inputmode="text" autocomplete="off"></div></div>
                     </div>
-                    <div style="display: flex; gap: 10px;"><button type="button" class="btn btn-secondary" onclick="window.closeModal('modal-editar-aviso', 'form-edit-aviso')" style="flex:1;">Cancelar</button><button type="submit" class="btn btn-primary" style="flex:1;">Salvar alterações</button></div>
+                    <div style="display: flex; gap: 10px;"><button type="button" class="btn btn-secondary" onclick="window.closeModal('modal-editar-aviso', 'form-edit-aviso')" style="flex:1;">Cancelar</button><button type="submit" class="btn btn-primary" style="flex:1;">Salvar</button></div>
                 </form>
             </div>
         </div>
@@ -6864,7 +6866,7 @@ html body #t-horarios .excecoes-grade .excecao-card-cardapio { align-self: flex-
                 <div id="modal-id-display" style="font-size:1.1rem; color:var(--favu-moss); font-family: var(--font-numbers); font-weight: bold; margin-bottom: 15px; border-bottom: 1px dashed rgba(224,159,65,0.3); padding-bottom: 10px;"></div>
                 <form id="edit-form-pedido" onsubmit="window.submitEditForm(event)">
                     <input type="hidden" id="edit-id-pedido">
-                    <label>Nome do cliente:</label> <input type="text" id="edit-nome-pedido" required style="margin-bottom:10px;">
+                    <label>Nome do cliente</label> <input type="text" id="edit-nome-pedido" required style="margin-bottom:10px;">
                     <label>Telefone:</label> <input type="text" id="edit-telefone-pedido" required style="margin-bottom:10px;">
                     <label>Cardápio do pedido:</label> <select id="edit-cardapio-pedido" style="margin-bottom:10px;"></select>
                     <div class="edit-pedido-pair-grid">
@@ -13203,7 +13205,7 @@ html body #t-orcamentos > .buttons-area { display: flex; justify-content: flex-e
 #modal-editor-tema .tema-sub-rotulo { font-family: 'Basic Choice', cursive; color: var(--favu-rust); font-size: 0.9rem; text-transform: uppercase; margin: 14px 0 6px; }
 </style>
 
-<script type="module" src="./admin.js?v=20261208-rd12"></script>
+<script type="module" src="./admin.js?v=20261208-rd15"></script>
 
 
     <div id="modal-gasto-item" class="modal">
@@ -13271,9 +13273,10 @@ html body #t-orcamentos > .buttons-area { display: flex; justify-content: flex-e
                             <tr>
                                 <th>Item</th>
                                 <th>Marca</th>
-                                <th>Medida</th>
-                                <th>Quantidade</th>
-                                <th>Unidade</th>
+                                <th class="rd-th-oculto">Medida</th>
+                                <th>Quantidade / medida</th>
+                                <th>Valor unit.</th>
+                                <th>Desconto</th>
                                 <th>Total</th>
                                 <th>Comprador</th>
                                 <th>Observação</th>
@@ -13340,8 +13343,12 @@ html body #t-orcamentos > .buttons-area { display: flex; justify-content: flex-e
                             <input type="number" id="edit-lanc-qtd" min="0" step="0.001">
                         </div>
                         <div>
-                            <label>Unidade</label>
+                            <label>Valor unitário</label>
                             <input type="number" id="edit-lanc-unit" min="0" step="0.01">
+                        </div>
+                        <div>
+                            <label>Desconto (R$)</label>
+                            <input type="number" id="edit-lanc-desc" min="0" step="0.01" placeholder="0,00">
                         </div>
                     </div>
                     <div class="form-grid">
@@ -13696,6 +13703,6 @@ html body #summary-estoque-orc:empty { display: none; }
     .est-rec-linha select { grid-area: sel; } .est-rec-linha .est-vinc-qtd { grid-area: qtd; } .est-rec-linha .est-vinc-x { grid-area: x; }
 }
 </style>
-<link rel="stylesheet" href="./painel.css?v=20261208-rd12">
+<link rel="stylesheet" href="./painel.css?v=20261208-rd15">
 </body>
 </html>
