@@ -5756,7 +5756,7 @@ html body #t-horarios .excecoes-grade .excecao-card-cardapio { align-self: flex-
         <div class="popup-conteudo" style="max-width: 400px; padding: 35px 30px 30px 30px; text-align: left; position: relative;">
             <button class="close-modal" style="position: absolute; right: 20px; top: 15px;" onclick="window.closeModal('modal-recuperar-senha')">&times;</button>
             
-            <h3 style="color: var(--favu-rust); font-family: 'Cocogoose', sans-serif !important; font-size: 1.6rem; margin:0 0 15px 0;">Recuperar Senha</h3>
+            <h3 style="color: var(--favu-rust); font-family: 'Cocogoose', sans-serif !important; font-size: 1.6rem; margin:0 0 15px 0;">Recuperar senha</h3>
             
             <p style="margin: 0 0 20px 0; font-family: var(--font-numbers); font-size: 1rem; color: var(--favu-moss); line-height: 1.4;">
                 Digite seu e-mail abaixo. Enviaremos um link seguro para você criar uma nova senha.
@@ -5799,16 +5799,14 @@ html body #t-horarios .excecoes-grade .excecao-card-cardapio { align-self: flex-
         <!-- 2026-12 redesign: menu lateral (computador), trilho (tablet) e barra inferior (celular) -->
         <aside id="rd-side" aria-label="Menu">
             <div class="rd-faixa"></div>
-            <div class="rd-logo"><img src="images/favu.png" alt="FAVU"><span>Painel</span></div>
+            <div class="rd-logo"><img src="images/favu.png" alt="FAVU"><button type="button" class="rd-recolher" onclick="window.rdRecolherMenu()" title="Recolher ou abrir o menu" aria-label="Recolher ou abrir o menu"><i class="fas fa-angles-left"></i></button></div>
             <nav class="rd-nav">
                 <div class="rd-grp">Dia a dia</div>
                 <a class="rd-link active" data-tab="t-pedidos" onclick="window.rdIr('t-pedidos')"><i class="fas fa-clipboard-list"></i><span class="rd-lbl">Pedidos</span><b class="rd-n" data-rd-n="pedidos"></b></a>
                 <a class="rd-link" data-tab="t-orcamentos" onclick="window.rdIr('t-orcamentos')"><i class="fas fa-calculator"></i><span class="rd-lbl">Orçamentos</span></a>
                 <a class="rd-link" data-tab="t-estoque-prod" onclick="window.rdIr('t-estoque-prod')"><i class="fas fa-boxes-stacked"></i><span class="rd-lbl">Estoque</span><b class="rd-n" data-rd-n="estoque"></b></a>
-                <div class="rd-grp">Cardápio</div>
-                <a class="rd-link" data-tab="t-cardapios" onclick="window.rdIr('t-cardapios')"><i class="fas fa-book-open"></i><span class="rd-lbl">Cardápios</span></a>
+                <div class="rd-grp">Catálogo</div>
                 <a class="rd-link" data-tab="t-prods" onclick="window.rdIr('t-prods')"><i class="fas fa-cookie-bite"></i><span class="rd-lbl">Produtos</span></a>
-                <a class="rd-link" data-tab="t-cats" onclick="window.rdIr('t-cats')"><i class="fas fa-tags"></i><span class="rd-lbl">Categorias</span></a>
                 <a class="rd-link" data-tab="t-cupons" onclick="window.rdIr('t-cupons')"><i class="fas fa-ticket-alt"></i><span class="rd-lbl">Cupons</span></a>
                 <a class="rd-link" data-tab="t-avisos" onclick="window.rdIr('t-avisos')"><i class="fas fa-bullhorn"></i><span class="rd-lbl">Comunicados</span></a>
                 <div class="rd-grp">Loja</div>
@@ -5822,7 +5820,7 @@ html body #t-horarios .excecoes-grade .excecao-card-cardapio { align-self: flex-
         </aside>
         <nav id="rd-bnav" aria-label="Menu">
             <a class="rd-blink active" data-tab="t-pedidos" onclick="window.rdIr('t-pedidos')"><span class="rd-bic"><i class="fas fa-clipboard-list"></i><b class="rd-n" data-rd-n="pedidos"></b></span>Pedidos</a>
-            <a class="rd-blink" data-tab="t-orcamentos" onclick="window.rdIr('t-orcamentos')"><span class="rd-bic"><i class="fas fa-calculator"></i></span>Orçamento</a>
+            <a class="rd-blink" data-tab="t-orcamentos" onclick="window.rdIr('t-orcamentos')"><span class="rd-bic"><i class="fas fa-calculator"></i></span>Orçamentos</a>
             <a class="rd-blink" data-tab="t-estoque-prod" onclick="window.rdIr('t-estoque-prod')"><span class="rd-bic"><i class="fas fa-boxes-stacked"></i><b class="rd-n" data-rd-n="estoque"></b></span>Estoque</a>
             <a class="rd-blink" data-tab="t-prods" onclick="window.rdIr('t-prods')"><span class="rd-bic"><i class="fas fa-cookie-bite"></i></span>Produtos</a>
             <a class="rd-blink" data-mais="1" onclick="window.rdMais(true)"><span class="rd-bic"><i class="fas fa-ellipsis"></i></span>Mais</a>
@@ -5831,8 +5829,6 @@ html body #t-horarios .excecoes-grade .excecao-card-cardapio { align-self: flex-
             <div class="rd-sheet">
                 <div class="rd-sheet-cab"><b>Menu</b><button type="button" class="rd-x" onclick="window.rdMais(false)" aria-label="Fechar"><i class="fas fa-xmark"></i></button></div>
                 <div class="rd-mais-grade">
-                    <a data-tab="t-cardapios" onclick="window.rdIr('t-cardapios')"><i class="fas fa-book-open"></i>Cardápios</a>
-                    <a data-tab="t-cats" onclick="window.rdIr('t-cats')"><i class="fas fa-tags"></i>Categorias</a>
                     <a data-tab="t-cupons" onclick="window.rdIr('t-cupons')"><i class="fas fa-ticket-alt"></i>Cupons</a>
                     <a data-tab="t-avisos" onclick="window.rdIr('t-avisos')"><i class="fas fa-bullhorn"></i>Comunicados</a>
                     <a data-tab="t-horarios" onclick="window.rdIr('t-horarios')"><i class="fas fa-clock"></i>Horários</a>
@@ -5853,10 +5849,10 @@ html body #t-horarios .excecoes-grade .excecao-card-cardapio { align-self: flex-
 
             <div id="t-estoque" class="tab-pane">
                 <div class="buttons-area">
-                    <button class="btn btn-primary" onclick="window.openModal('modal-add-estoque')"><i class="fas fa-plus"></i> Novo Insumo</button>
+                    <button class="btn btn-primary" onclick="window.openModal('modal-add-estoque')"><i class="fas fa-plus"></i> Novo insumo</button>
                 </div>
                 <div class="panel-card" style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 15px; padding: 15px 20px;">
-                    <h2 class="font-display" style="margin: 0; font-size: 1.8rem; color: var(--favu-green);">Controle de Estoque</h2>
+                    <h2 class="font-display" style="margin: 0; font-size: 1.8rem; color: var(--favu-green);">Controle de estoque</h2>
                     <input type="text" id="search-estoque" class="search-bar" style="margin: 0; max-width: 320px;" placeholder="🔍 Buscar insumo...">
                 </div>
 
@@ -5870,9 +5866,9 @@ html body #t-horarios .excecoes-grade .excecao-card-cardapio { align-self: flex-
                         <thead>
                             <tr>
                                 <th>Insumo</th>
-                                <th>Unidade de Medida</th>
-                                <th>Estoque Atual</th>
-                                <th>Estoque Mínimo</th>
+                                <th>Unidade de medida</th>
+                                <th>Estoque atual</th>
+                                <th>Estoque mínimo</th>
                                 <th>Status</th>
                                 <th style="width: 120px;">Ações</th>
                             </tr>
@@ -5891,7 +5887,7 @@ html body #t-horarios .excecoes-grade .excecao-card-cardapio { align-self: flex-
                     <div class="rd-topo-acoes"><span id="rd-conferir" class="rd-conferir" style="display:none;"></span></div>
                 </div>
                 <div class="header-pedidos-moderno" style="display:none;">
-                    <h2 class="font-display">Gestão de Pedidos</h2>
+                    <h2 class="font-display">Gestão de pedidos</h2>
                     
                     <div class="card-faturamento" id="dashboard-totals" onclick="window.abrirModalFechamento()" style="cursor: pointer; transition: 0.2s;" onmouseover="this.style.transform='scale(0.98)'" onmouseout="this.style.transform='none'">
                         <div class="fat-label">Faturamento</div>
@@ -5907,28 +5903,28 @@ html body #t-horarios .excecoes-grade .excecao-card-cardapio { align-self: flex-
                 <div class="filter-bar" id="filter-bar-pedidos">
                     <div class="filter-group-main">
                         <div class="filter-item">
-                            <label>Data de Entrega</label>
+                            <label>Data de entrega</label>
                             <input type="hidden" id="date-input" onchange="window.filtrarPedidos()">
-                            <input type="text" id="date-filter-display" placeholder="Filtrar por Data ou intervalo" onclick="window.openDatePicker()" oninput="window.aplicarFiltroDataDigitada(this.value)" onblur="window.aplicarFiltroDataDigitada(this.value, true)" style="background:white; cursor:text;">
+                            <input type="text" id="date-filter-display" placeholder="Filtrar por data ou intervalo" onclick="window.openDatePicker()" oninput="window.aplicarFiltroDataDigitada(this.value)" onblur="window.aplicarFiltroDataDigitada(this.value, true)" style="background:white; cursor:text;">
                         </div>
                     </div>
                     <div class="filter-group-additional">
                         <div class="filter-item">
-                            <label>Status Pagamento</label>
+                            <label>Status do pagamento</label>
                             <select id="filter-status-pagamento" onchange="window.filtrarPedidos()">
                                 <option value="">Todos</option><option value="Pendente">Pendente</option><option value="Pago 50%">Pago 50%</option><option value="Pago 100%">Pago 100%</option>
                             </select>
                         </div>
                         <div class="filter-item">
-                            <label>Forma Pagamento</label>
+                            <label>Forma de pagamento</label>
                             <select id="filter-forma-pagamento" onchange="window.filtrarPedidos()">
-                                <option value="">Todas</option><option value="A confirmar">A confirmar</option><option value="Crédito Link">Crédito Link</option><option value="Crédito Retirada">Crédito Retirada</option><option value="Débito">Débito</option><option value="Dinheiro">Dinheiro</option><option value="Pix">Pix</option>
+                                <option value="">Todas</option><option value="A confirmar">A confirmar</option><option value="Crédito Link">Crédito link</option><option value="Crédito Retirada">Crédito retirada</option><option value="Débito">Débito</option><option value="Dinheiro">Dinheiro</option><option value="Pix">Pix</option>
                             </select>
                         </div>
                         <div class="filter-item">
                             <label>Observação</label>
                             <select id="filter-observacao" onchange="window.filtrarPedidos()">
-                                <option value="">Todos</option><option value="com">Com Observação</option><option value="sem">Sem Observação</option>
+                                <option value="">Todos</option><option value="com">Com observação</option><option value="sem">Sem observação</option>
                             </select>
                         </div>
                         <div class="filter-item filtro-busca-direita">
@@ -5936,7 +5932,7 @@ html body #t-horarios .excecoes-grade .excecao-card-cardapio { align-self: flex-
                             <input type="text" id="search-input-pedidos" class="search-bar" placeholder="ID, nome ou telefone" oninput="window.filtrarPedidos()">
                         </div>
                         <div class="filter-item" style="justify-content: flex-end;">
-                            <button class="btn btn-outline btn-clear-filter" onclick="window.limparFiltros()"><i class="fas fa-eraser"></i> Limpar Filtros</button>
+                            <button class="btn btn-outline btn-clear-filter" onclick="window.limparFiltros()"><i class="fas fa-eraser"></i> Limpar filtros</button>
                         </div>
                     </div>
                 </div>
@@ -5954,17 +5950,18 @@ html body #t-horarios .excecoes-grade .excecao-card-cardapio { align-self: flex-
                         <button class="btn btn-danger" onclick="window.limparSelecaoPedidos()">Limpar</button>
                     </div>
                 </div> </div> <div id="t-prods" class="tab-pane">
-                <div class="rd-topo"><h1 class="rd-tit">Produtos</h1><div class="rd-topo-acoes"><button class="btn btn-primary rd-btn-topo" onclick="window.rdNovoProduto()" title="Adicionar produto"><i class="fas fa-plus"></i><span>Adicionar produto</span></button></div></div>
+                <div class="rd-topo"><h1 class="rd-tit">Produtos</h1><div class="rd-topo-acoes"><button class="btn btn-primary rd-btn-topo" onclick="window.rdNovoProduto()" title="Novo item"><i class="fas fa-plus"></i><span>Novo item</span></button></div></div>
+                <div class="rd-seg rd-seg-prod"><button type="button" class="active" onclick="window.rdIr('t-prods')">Itens</button><button type="button" class="" onclick="window.rdIr('t-cats')">Categorias</button><button type="button" class="" onclick="window.rdIr('t-cardapios')">Cardápios</button></div>
                 <div class="seletor-cardapio-admin" data-seletor-cardapio style="display:none"></div>
                 <div id="prod-cats-nav" class="prod-tabs" style="display:none"></div>
                 <div class="panel-card rd-filtros-card"><button type="button" class="rd-filtros-toggle" onclick="this.parentElement.classList.toggle('aberto')"><i class="fas fa-filter"></i> Filtros</button>
                     <div class="rd-filtros rd-f-busca">
-                        <div class="rd-fi"><label class="rd-rot">Buscar</label><input type="text" id="search-prod" class="search-bar" placeholder="Buscar produto..."></div>
+                        <div class="rd-fi"><label class="rd-rot">Buscar</label><input type="text" id="search-prod" class="search-bar" placeholder="Buscar item..."></div>
                         <div class="rd-fi rd-fi-btn"><button type="button" class="btn btn-outline btn-clear-filter" onclick="window.rdLimparFiltrosProd()"><i class="fas fa-eraser"></i> Limpar filtros</button></div>
                     </div>
                 </div>
                 <div id="bulk-actions-produtos" class="bulk-actions-bar">
-                    <span style="font-family: 'Basic Choice', cursive !important; font-size: 1rem; color: var(--favu-rust);"><strong id="count-produtos">0</strong> itens selecionados</span>
+                    <span><strong id="count-produtos">0</strong> itens selecionados</span>
                     <div class="bulk-actions-btns">
                         <button class="btn btn-secondary" onclick="window.bulkToggle('produtos', true)">Exibir</button>
                         <button class="btn btn-outline" onclick="window.bulkToggle('produtos', false)">Ocultar</button>
@@ -5976,7 +5973,8 @@ html body #t-horarios .excecoes-grade .excecao-card-cardapio { align-self: flex-
             </div>
 
             <div id="t-cats" class="tab-pane">
-                <div class="rd-topo"><h1 class="rd-tit">Categorias</h1><div class="rd-topo-acoes"><button class="btn btn-primary rd-btn-topo" onclick="window.rdNovaCategoria()" title="Nova categoria"><i class="fas fa-plus"></i><span>Nova categoria</span></button></div></div>
+                <div class="rd-topo"><h1 class="rd-tit">Produtos</h1><div class="rd-topo-acoes"><button class="btn btn-primary rd-btn-topo" onclick="window.rdNovaCategoria()" title="Nova categoria"><i class="fas fa-plus"></i><span>Nova categoria</span></button></div></div>
+                <div class="rd-seg rd-seg-prod"><button type="button" class="" onclick="window.rdIr('t-prods')">Itens</button><button type="button" class="active" onclick="window.rdIr('t-cats')">Categorias</button><button type="button" class="" onclick="window.rdIr('t-cardapios')">Cardápios</button></div>
                 <div class="seletor-cardapio-admin" data-seletor-cardapio style="display:none"></div>
                 <div class="panel-card rd-filtros-card"><button type="button" class="rd-filtros-toggle" onclick="this.parentElement.classList.toggle('aberto')"><i class="fas fa-filter"></i> Filtros</button>
                     <div class="rd-filtros rd-f-cat">
@@ -5998,7 +5996,8 @@ html body #t-horarios .excecoes-grade .excecao-card-cardapio { align-self: flex-
             </div>
 
             <div id="t-cardapios" class="tab-pane">
-                <div class="rd-topo"><h1 class="rd-tit">Cardápios</h1><div class="rd-topo-acoes"><button class="btn btn-primary rd-btn-topo" onclick="window.rdNovoCardapio()" title="Novo cardápio"><i class="fas fa-plus"></i><span>Novo cardápio</span></button></div></div>
+                <div class="rd-topo"><h1 class="rd-tit">Produtos</h1><div class="rd-topo-acoes"><button class="btn btn-primary rd-btn-topo" onclick="window.rdNovoCardapio()" title="Novo cardápio"><i class="fas fa-plus"></i><span>Novo cardápio</span></button></div></div>
+                <div class="rd-seg rd-seg-prod"><button type="button" class="" onclick="window.rdIr('t-prods')">Itens</button><button type="button" class="" onclick="window.rdIr('t-cats')">Categorias</button><button type="button" class="active" onclick="window.rdIr('t-cardapios')">Cardápios</button></div>
                 <div id="rd-cardapios-lista" class="rd-boxes"></div>
             </div>
 
@@ -6009,7 +6008,7 @@ html body #t-horarios .excecoes-grade .excecao-card-cardapio { align-self: flex-
             </div>
 
             <div id="t-avisos" class="tab-pane">
-                <div class="rd-topo"><h1 class="rd-tit">Comunicados</h1><div class="rd-topo-acoes"><button class="btn btn-primary rd-btn-topo" onclick="window.openModal('modal-add-aviso')" title="Criar comunicado"><i class="fas fa-plus"></i><span>Criar comunicado</span></button></div></div>
+                <div class="rd-topo"><h1 class="rd-tit">Comunicados</h1><div class="rd-topo-acoes"><button class="btn btn-primary rd-btn-topo" onclick="window.openModal('modal-add-aviso')" title="Novo comunicado"><i class="fas fa-plus"></i><span>Novo comunicado</span></button></div></div>
                 <div class="seletor-cardapio-admin" data-seletor-cardapio style="display:none"></div>
                 <div class="rd-seg"><button type="button" id="tab-avisos-ativos" class="active" onclick="window.switchAvisosTab('ativos')">Comunicados ativos</button><button type="button" id="tab-avisos-inativos" onclick="window.switchAvisosTab('inativos')">Comunicados inativos</button></div>
                 <div class="panel-card rd-filtros-card"><button type="button" class="rd-filtros-toggle" onclick="this.parentElement.classList.toggle('aberto')"><i class="fas fa-filter"></i> Filtros</button>
@@ -6034,7 +6033,7 @@ html body #t-horarios .excecoes-grade .excecao-card-cardapio { align-self: flex-
             <div id="t-tema" class="tab-pane">
                 <!-- 2026-10-15: o tema é um dado de cada página. Escolha a página e abra o
                      tema: o editor mostra os botões, textos, cores e imagens só daquela página. -->
-                <div class="rd-topo"><h1 class="rd-tit">Layout do site</h1><div class="rd-topo-acoes"><button type="button" class="btn btn-primary rd-btn-topo" onclick="window.abrirEditorTema()" title="Adicionar tema"><i class="fas fa-plus"></i><span>Adicionar tema</span></button></div></div>
+                <div class="rd-topo"><h1 class="rd-tit">Layout do site</h1><div class="rd-topo-acoes"><button type="button" class="btn btn-primary rd-btn-topo" onclick="window.abrirEditorTema()" title="Novo tema"><i class="fas fa-plus"></i><span>Novo tema</span></button></div></div>
                 <section class="secao-aba rd-temas" id="secao-temas">
                     <h3 class="rd-sec-tit" id="titulo-temas-layout">Temas</h3>
                     <div id="lista-temas" class="temas-grid"></div>
@@ -6042,22 +6041,22 @@ html body #t-horarios .excecoes-grade .excecao-card-cardapio { align-self: flex-
                 <!-- O carrossel fica guardado aqui e aparece dentro do tema (bloco Página inicial). -->
                 <div id="casa-carrossel" style="display:none;">
                 <form id="form-cores" class="form-grid panel-card" style="display:none;">
-                    <div><label>Fundo Principal</label><input type="color" id="cor-bg" value="#F4E6CB"></div>
-                    <div><label>Fundo de Caixas/Menus</label><input type="color" id="cor-card" value="#FFF5EB"></div>
-                    <div><label>Cor dos Textos Base</label><input type="color" id="cor-txt" value="#1D2814"></div>
-                    <div><label>Cor de Destaque</label><input type="color" id="cor-acc" value="#E09F41"></div>
+                    <div><label>Fundo principal</label><input type="color" id="cor-bg" value="#F4E6CB"></div>
+                    <div><label>Fundo de caixas/Menus</label><input type="color" id="cor-card" value="#FFF5EB"></div>
+                    <div><label>Cor dos textos base</label><input type="color" id="cor-txt" value="#1D2814"></div>
+                    <div><label>Cor de destaque</label><input type="color" id="cor-acc" value="#E09F41"></div>
                     <button type="submit" class="btn btn-primary" style="grid-column: 1 / -1;">Salvar</button>
                 </form>
 
                 <section class="panel-card secao-aba" id="secao-carrossel">
                     <div class="secao-aba-cabecalho">
-                        <h2 class="font-display">Imagens do Carrossel</h2>
+                        <h2 class="font-display">Imagens do carrossel</h2>
                     </div>
                 <form id="form-carrossel" class="secao-aba-bloco" style="display:flex; flex-direction: column; gap:15px;">
                     <div>
-                        <label>Enviar Fotos Novas (Múltiplas permitidas)</label>
+                        <label>Enviar fotos novas (pode escolher várias)</label>
                         <label class="custom-file-upload">
-                            <i class="fas fa-camera"></i> Escolher Arquivos
+                            <i class="fas fa-camera"></i> Escolher arquivos
                             <input type="file" id="car-files" multiple accept="image/*" onchange="window.adicionarArquivosCarrossel(this.files); this.value='';">
                         </label>
                         <span id="car-file-name" class="file-name-display">Nenhum arquivo escolhido</span>
@@ -6077,15 +6076,15 @@ html body #t-horarios .excecoes-grade .excecao-card-cardapio { align-self: flex-
             <div id="t-orcamentos" class="tab-pane" style="position: relative; padding-bottom: 80px; background-color: var(--bg-color);">
                 <div class="rd-topo">
                     <h1 class="rd-tit">Orçamentos</h1>
-                    <div class="rd-topo-acoes"><button type="button" class="btn btn-outline rd-btn-manual" onclick="window.abrirOutroItemOrcamento()" title="Inserir manualmente"><i class="fas fa-keyboard"></i><span>Inserir manualmente</span></button></div>
+                    
                 </div>
                 <div class="seletor-cardapio-admin" data-seletor-cardapio></div>
                 <div class="panel-card orcamento-header-panel" style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 15px; padding: 15px 20px;">
-                    <h2 class="font-display orcamento-title" style="display:none;">Simulador de Orçamentos</h2>
+                    <h2 class="font-display orcamento-title" style="display:none;">Simulador de orçamentos</h2>
                     <div class="search-filter-actions">
                         <label class="rd-rot" for="search-orcamento">Buscar</label>
                         <input type="text" id="search-orcamento" class="search-bar" style="margin: 0;" placeholder="Buscar item no orçamento..." oninput="window.renderOrcamentoMenu()">
-                        <button type="button" class="btn btn-outline btn-clear-filter" onclick="window.limparFiltroOrcamento()"><i class="fas fa-eraser"></i> Limpar Filtros</button>
+                        <button type="button" class="btn btn-outline btn-clear-filter" onclick="window.limparFiltroOrcamento()"><i class="fas fa-eraser"></i> Limpar filtros</button>
                     </div>
                 </div>
                 <div class="categorias-nav-wrapper orc-categorias-nav-wrapper">
@@ -6109,7 +6108,7 @@ html body #t-horarios .excecoes-grade .excecao-card-cardapio { align-self: flex-
 
             <!-- 2026-10-15: mesmo padrão da aba Categorias. O cadastro abre numa janela. -->
             <div id="t-cupons" class="tab-pane">
-                <div class="rd-topo"><h1 class="rd-tit">Cupons</h1><div class="rd-topo-acoes"><button type="button" class="btn btn-primary rd-btn-topo" onclick="window.abrirCadastroCupom()" title="Cadastrar cupom"><i class="fas fa-plus"></i><span>Cadastrar cupom</span></button></div></div>
+                <div class="rd-topo"><h1 class="rd-tit">Cupons</h1><div class="rd-topo-acoes"><button type="button" class="btn btn-primary rd-btn-topo" onclick="window.abrirCadastroCupom()" title="Cadastrar cupom"><i class="fas fa-plus"></i><span>Novo cupom</span></button></div></div>
                 <div class="rd-seg"><button type="button" id="tab-cupons-ativos" class="active" onclick="window.setFiltroCupons('ativos')">Cupons ativos</button><button type="button" id="tab-cupons-inativos" onclick="window.setFiltroCupons('inativos')">Cupons inativos</button></div>
                 <div class="panel-card rd-filtros-card"><button type="button" class="rd-filtros-toggle" onclick="this.parentElement.classList.toggle('aberto')"><i class="fas fa-filter"></i> Filtros</button>
                     <div class="rd-filtros rd-f-busca">
@@ -6123,7 +6122,7 @@ html body #t-horarios .excecoes-grade .excecao-card-cardapio { align-self: flex-
             <div id="modal-cadastrar-cupom" class="modal" onclick="if(event.target === this) window.fecharCadastroCupom()">
                 <div class="modal-content" style="max-width: 520px;">
                     <div class="modal-header">
-                        <h3>Cadastrar Cupom</h3>
+                        <h3>Novo cupom</h3>
                         <button class="close-modal" onclick="window.fecharCadastroCupom()">&times;</button>
                     </div>
                     <div class="modal-body">
@@ -6169,7 +6168,7 @@ html body #t-horarios .excecoes-grade .excecao-card-cardapio { align-self: flex-
                             </div>
                             <div class="cupom-form-actions">
                                 <button type="button" class="btn btn-secondary" onclick="window.fecharCadastroCupom()">Cancelar</button>
-                                <button type="submit" class="btn btn-primary">Salvar Cupom</button>
+                                <button type="submit" class="btn btn-primary">Salvar</button>
                             </div>
                         </form>
                     </div>
@@ -6180,7 +6179,7 @@ html body #t-horarios .excecoes-grade .excecao-card-cardapio { align-self: flex-
             <div id="modal-editar-cupom" class="modal" onclick="if(event.target === this) window.closeModal('modal-editar-cupom', 'form-edit-cupom')">
                 <div class="modal-content" style="max-width: 520px;">
                     <div class="modal-header">
-                        <h3>Editar Cupom</h3>
+                        <h3>Editar cupom</h3>
                         <button class="close-modal" onclick="window.closeModal('modal-editar-cupom', 'form-edit-cupom')">&times;</button>
                     </div>
                     <div class="modal-body">
@@ -6221,7 +6220,7 @@ html body #t-horarios .excecoes-grade .excecao-card-cardapio { align-self: flex-
                             </div>
                             <div style="display:flex; gap:10px; margin-top:18px;">
                                 <button type="button" class="btn btn-secondary" onclick="window.closeModal('modal-editar-cupom', 'form-edit-cupom')" style="flex:1;">Cancelar</button>
-                                <button type="submit" class="btn btn-primary" style="flex:1;">Salvar Cupom</button>
+                                <button type="submit" class="btn btn-primary" style="flex:1;">Salvar</button>
                             </div>
                         </form>
                     </div>
@@ -6243,7 +6242,7 @@ html body #t-horarios .excecoes-grade .excecao-card-cardapio { align-self: flex-
                     </div>
                 </div>
                 <div class="panel-card gastos-rebuild-header rd-filtros-card">
-                    <h2 class="font-display gastos-rebuild-title" id="gastos-titulo-painel" style="display:none;">Planilha de Gastos</h2>
+                    <h2 class="font-display gastos-rebuild-title" id="gastos-titulo-painel" style="display:none;">Planilha de gastos</h2>
                     <div id="filter-toggle-btn-gastos" onclick="document.getElementById('filter-bar-gastos').classList.toggle('show')">
                         <span class="gastos-filtro-toggle-label"><i class="fas fa-filter"></i> Filtros</span>
                     </div>
@@ -6279,10 +6278,10 @@ html body #t-horarios .excecoes-grade .excecao-card-cardapio { align-self: flex-
                         </div>
                         <div class="filter-group-additional" id="gastos-filtros-acoes" style="display:none;">
                             <div class="filter-item" style="justify-content: flex-end;">
-                                <button type="button" class="btn btn-outline btn-clear-filter" onclick="window.limparFiltrosGastos()"><i class="fas fa-eraser"></i> Limpar Filtros</button>
+                                <button type="button" class="btn btn-outline btn-clear-filter" onclick="window.limparFiltrosGastos()"><i class="fas fa-eraser"></i> Limpar filtros</button>
                             </div>
                             <div class="filter-item" style="justify-content: flex-end;">
-                                <button type="button" id="gastos-btn-exportar-mes" class="btn btn-outline" style="padding: 8px 15px; border-color: #ddd; color: var(--favu-moss); white-space: nowrap;" onclick="window.abrirModalExportarGastos()"><i class="fas fa-file-export"></i> Exportar Mês</button>
+                                <button type="button" id="gastos-btn-exportar-mes" class="btn btn-outline" style="padding: 8px 15px; border-color: #ddd; color: var(--favu-moss); white-space: nowrap;" onclick="window.abrirModalExportarGastos()"><i class="fas fa-file-export"></i> Exportar mês</button>
                                 <button type="button" id="gastos-btn-exportar-planilha" class="btn btn-outline" style="padding: 8px 15px; border-color: #ddd; color: var(--favu-moss); white-space: nowrap; display:none;" onclick="window.exportarPlanilhaGastosExcel()"><i class="fas fa-file-excel"></i> Exportar Excel</button>
                             </div>
                         </div>
@@ -6335,7 +6334,7 @@ html body #t-horarios .excecoes-grade .excecao-card-cardapio { align-self: flex-
                                 <th>Total</th>
                                 <th>Comprador</th>
                                 <th>Data</th>
-                                <th>Nota Fiscal</th>
+                                <th>Nota fiscal</th>
                                 <th>Observação</th>
                                 <th class="gastos-rebuild-actions-th">Ações</th>
                             </tr>
@@ -6403,31 +6402,31 @@ html body #t-horarios .excecoes-grade .excecao-card-cardapio { align-self: flex-
             <div id="modal-add-excecao" class="modal" onclick="if(event.target === this) window.closeModal('modal-add-excecao', 'form-add-excecao')">
                 <div class="modal-content" style="max-width: 520px;">
                     <div class="modal-header">
-                        <h3>Nova Data Específica</h3>
+                        <h3>Nova data específica</h3>
                         <button class="close-modal" onclick="window.closeModal('modal-add-excecao', 'form-add-excecao')">&times;</button>
                     </div>
                     <div class="modal-body">
                         <form id="form-add-excecao" onsubmit="event.preventDefault(); window.salvarExcecaoData();">
-                            <div class="input-group exc-cardapio-grupo"><label>Cardápio</label><div id="exc-cardapio-box"></div></div>
+                            <div class="input-group exc-cardapio-grupo"><label>Vale para o cardápio</label><div id="exc-cardapio-box"></div></div>
+                            <div class="input-group"><label>Etiqueta (opcional)</label><input type="text" id="exc-etiqueta" placeholder="Ex.: Natal" maxlength="24"></div>
                             <div class="form-grid exc-periodo-grade">
                                 <div class="input-group"><label>Data (ou início do período)</label><input type="date" id="exc-data"></div>
                                 <div class="input-group"><label>Até (opcional)</label><input type="date" id="exc-data-fim"></div>
                             </div>
-                            <small class="campo-ajuda exc-periodo-ajuda">Preencha "Até" para aplicar a mesma regra a todos os dias do período, de uma vez.</small>
                             <label class="agenda-check-fechado">
                                 <input type="checkbox" id="exc-fechado" onchange="window.toggleExcecaoCampos()">
                                 Fechar agenda nesta data
                             </label>
                             <div id="container-exc-horas" class="input-group">
-                                <label>Horários Disponíveis:</label>
+                                <label>Horários disponíveis</label>
                                 <input type="text" id="exc-horas" placeholder="Ex: 08h às 12h, 14h às 18h">
                             </div>
                             <div id="container-exc-msg" class="input-group" style="display:none;">
-                                <label>Mensagem de aviso para os clientes:</label>
+                                <label>Mensagem para os clientes</label>
                                 <input type="text" id="exc-mensagem" placeholder="Ex: Estaremos fechados nesta data.">
                             </div>
                             <div class="input-group exc-categorias-group">
-                                <label>Restringir categorias</label>
+                                <label>Vale para as categorias</label>
                                 <div id="exc-categorias" class="exc-categorias-lista"></div>
                             </div>
                             <div style="display:flex; gap:10px; margin-top: 18px;">
@@ -6443,13 +6442,14 @@ html body #t-horarios .excecoes-grade .excecao-card-cardapio { align-self: flex-
         <div id="modal-editar-excecao" class="modal" onclick="if(event.target === this) window.closeModal('modal-editar-excecao', 'form-edit-excecao')">
             <div class="modal-content" style="max-width: 520px;">
                 <div class="modal-header">
-                    <h3>Editar Data Específica</h3>
+                    <h3>Editar data específica</h3>
                     <button class="close-modal" onclick="window.closeModal('modal-editar-excecao', 'form-edit-excecao')">&times;</button>
                 </div>
                 <div class="modal-body">
                     <form id="form-edit-excecao">
                         <input type="hidden" id="edit-exc-data">
-                        <div class="input-group exc-cardapio-grupo"><label>Cardápio</label><div id="edit-exc-cardapio-box"></div></div>
+                        <div class="input-group exc-cardapio-grupo"><label>Vale para o cardápio</label><div id="edit-exc-cardapio-box"></div></div>
+                        <div class="input-group"><label>Etiqueta (opcional)</label><input type="text" id="edit-exc-etiqueta" placeholder="Ex.: Natal" maxlength="24"></div>
                         <div class="form-grid exc-periodo-grade">
                             <div class="input-group"><label>Data (ou início do período)</label><input type="date" id="edit-exc-data-display"></div>
                             <div class="input-group"><label>Até (opcional)</label><input type="date" id="edit-exc-data-fim"></div>
@@ -6459,7 +6459,7 @@ html body #t-horarios .excecoes-grade .excecao-card-cardapio { align-self: flex-
                             Fechar agenda nesta data
                         </label>
                         <div id="edit-container-exc-horas" class="input-group">
-                            <label>Horários Disponíveis:</label>
+                            <label>Horários disponíveis</label>
                             <input type="text" id="edit-exc-horas" placeholder="Ex: 08h às 12h, 14h às 18h">
                         </div>
                         <div id="edit-container-exc-msg" class="input-group" style="display:none;">
@@ -6467,7 +6467,7 @@ html body #t-horarios .excecoes-grade .excecao-card-cardapio { align-self: flex-
                             <input type="text" id="edit-exc-mensagem" placeholder="Ex: Estaremos fechados nesta data.">
                         </div>
                         <div class="input-group exc-categorias-group">
-                            <label>Restringir categorias</label>
+                            <label>Vale para as categorias</label>
                             <div id="edit-exc-categorias" class="exc-categorias-lista"></div>
                         </div>
                         <div style="display:flex; gap:10px; margin-top: 18px;">
@@ -6523,7 +6523,7 @@ html body #t-horarios .excecoes-grade .excecao-card-cardapio { align-self: flex-
             <div class="orc-popup-scroll">
             <form id="form-pedido-orc">
                 <div class="input-group">
-                    <label>Nome do Cliente:</label>
+                    <label>Nome do cliente:</label>
                     <input type="text" id="orc-nome" placeholder="Nome do Cliente">
                 </div>
                 <div class="input-group">
@@ -6539,11 +6539,11 @@ html body #t-horarios .excecoes-grade .excecao-card-cardapio { align-self: flex-
                 </div>
                 <div class="input-group">
                     <label>PAGAMENTO:</label>
-                    <select id="orc-pag"><option value="">Selecione...</option><option value="A confirmar">A confirmar</option><option value="Crédito Link">Crédito Link</option><option value="Crédito Retirada">Crédito Retirada</option><option value="Débito">Débito</option><option value="Dinheiro">Dinheiro</option><option value="Pix">Pix</option></select>
+                    <select id="orc-pag"><option value="">Selecione...</option><option value="A confirmar">A confirmar</option><option value="Crédito Link">Crédito link</option><option value="Crédito Retirada">Crédito retirada</option><option value="Débito">Débito</option><option value="Dinheiro">Dinheiro</option><option value="Pix">Pix</option></select>
                 </div>
 <div class="input-group">
                     <label>OBSERVAÇÕES:</label>
-                    <textarea id="orc-obs" placeholder="Ex: Retirar Itens, Alergias, ETC." rows="2"></textarea>
+                    <textarea id="orc-obs" placeholder="Ex.: retirar itens, alergias etc." rows="2"></textarea>
                 </div>
             </form>
             <div class="popup-footer-actions">
@@ -6551,7 +6551,7 @@ html body #t-horarios .excecoes-grade .excecao-card-cardapio { align-self: flex-
                     <button type="button" class="btn-secondary-form" onclick="window.voltarResumoOrcamento()">Editar orçamento</button>
                     <button type="button" class="btn-secondary-form" onclick="window.closeModal('modal-orcamento-cliente')">Adicionar itens</button>
                 </div>
-                <button type="button" class="btn-primary-large" onclick="window.gerarOrcamentoWA()"><i class="fab fa-whatsapp"></i> Gerar Orçamento</button>
+                <button type="button" class="btn-primary-large" onclick="window.gerarOrcamentoWA()"><i class="fab fa-whatsapp"></i> Gerar orçamento</button>
             </div>
             </div>
         </div>
@@ -6559,24 +6559,24 @@ html body #t-horarios .excecoes-grade .excecao-card-cardapio { align-self: flex-
 
     <div id="modal-add-prod" class="modal">
         <div class="modal-content">
-            <div class="modal-header"><h3>Novo produto</h3><button class="close-modal" onclick="window.closeModal('modal-add-prod', 'form-add-prod')">&times;</button></div>
+            <div class="modal-header"><h3>Novo item</h3><button class="close-modal" onclick="window.closeModal('modal-add-prod', 'form-add-prod')">&times;</button></div>
             <div class="modal-body">
                 <form id="form-add-prod">
                     <div class="form-grid">
-                        <div><label>Nome do Produto</label><textarea id="a-nome" rows="1" required></textarea></div>
+                        <div><label>Nome do item</label><textarea id="a-nome" rows="1" required></textarea></div>
                         <div><label>Medida</label><div class="rd-seg rd-seg-form" id="a-medida"><button type="button" data-m="min" class="on" onclick="window.rdMedidaProd('a','min')">Mínimo</button><button type="button" data-m="tam" onclick="window.rdMedidaProd('a','tam')">Tamanho</button></div><select class="cat-select" id="a-cat" style="display:none"></select></div>
                     </div>
                     
                     <div class="form-grid">
-                        <div style="grid-column: 1 / -1;"><label>Descrição do produto</label><textarea id="a-dmenu" rows="2"></textarea></div>
-                        <div style="display:none;"><label>Descrição do Resumo</label><textarea id="a-dres" rows="2"></textarea></div>
+                        <div style="grid-column: 1 / -1;"><label>Descrição do item</label><textarea id="a-dmenu" rows="2"></textarea></div>
+                        <div style="display:none;"><label>Descrição do resumo</label><textarea id="a-dres" rows="2"></textarea></div>
                     </div>
                     
                     <div class="form-grid produto-imagens-descricao-grid" style="align-items: stretch;">
                         <div style="padding: 15px; border: 1px dashed var(--favu-rust); border-radius: 10px; background: rgba(224, 159, 65, 0.03);">
                             <label style="font-size: 0.9rem; margin-bottom: 8px; display: block;">Imagens</label>
                             <div style="display: flex; align-items: center; gap: 15px; margin-bottom: 10px;">
-                                <label class="custom-file-upload" style="width: auto; padding: 8px 12px; font-size: 0.9rem;"><i class="fas fa-camera"></i> Escolher Fotos<input type="file" id="a-file" accept="image/*" multiple onchange="window.adicionarImagensUpload('a-file');"></label>
+                                <label class="custom-file-upload" style="width: auto; padding: 8px 12px; font-size: 0.9rem;"><i class="fas fa-camera"></i> Escolher fotos<input type="file" id="a-file" accept="image/*" multiple onchange="window.adicionarImagensUpload('a-file');"></label>
                                 <div class="upload-current-carousel" data-input-id="a-file">
                                     <button type="button" class="upload-current-btn prev" onclick="window.mudarPreviewImagemUpload('a-file', -1)" style="display:none;">‹</button>
                                     <img id="a-img-preview" src="" style="width: 45px; height: 45px; object-fit: cover; border-radius: 8px; display: none;">
@@ -6591,7 +6591,7 @@ html body #t-horarios .excecoes-grade .excecao-card-cardapio { align-self: flex-
 
                     <h4 class="font-display" style="color: var(--favu-moss); margin-top: 20px; margin-bottom: 10px; font-size: 1.5rem; border-bottom: 1px dashed #ccc; padding-bottom: 5px;">Tamanhos e Valores</h4>
                     <div id="variations-container"></div>
-                    <button type="button" id="btn-add-variation" class="btn btn-outline" style="width: 100%; margin-bottom: 25px; border-style: dashed; font-size: 1rem; display: none;" onclick="window.addVariation(true)">+ Adicionar Outro Tamanho</button>
+                    <button type="button" id="btn-add-variation" class="btn btn-outline" style="width: 100%; margin-bottom: 25px; border-style: dashed; font-size: 1rem; display: none;" onclick="window.addVariation(true)">+ Adicionar outro tamanho</button>
                     
                     <div style="display: flex; gap: 10px; flex-wrap: wrap;"><button type="button" class="btn btn-outline" onclick="window.closeModal('modal-add-prod', 'form-add-prod')" style="flex:1;">Cancelar</button><button type="submit" class="btn btn-primary" style="flex:2;">Salvar</button></div>
                 </form>
@@ -6601,18 +6601,18 @@ html body #t-horarios .excecoes-grade .excecao-card-cardapio { align-self: flex-
 
     <div id="modal-editar-prod" class="modal">
         <div class="modal-content" style="border: 2px solid var(--favu-moss);">
-            <div class="modal-header"><h3 style="color: var(--favu-moss);">Editar Produto</h3><button class="close-modal" onclick="window.closeModal('modal-editar-prod', 'form-edit-prod')">&times;</button></div>
+            <div class="modal-header"><h3>Editar item</h3><button class="close-modal" onclick="window.closeModal('modal-editar-prod', 'form-edit-prod')">&times;</button></div>
             <div class="modal-body">
                 <form id="form-edit-prod">
                     <input type="hidden" id="e-id">
                     <div class="form-grid">
-                        <div><label>Nome do Produto</label><textarea id="e-nome" rows="1" required></textarea></div>
+                        <div><label>Nome do item</label><textarea id="e-nome" rows="1" required></textarea></div>
                         <div><label>Medida</label><div class="rd-seg rd-seg-form" id="e-medida"><button type="button" data-m="min" class="on" onclick="window.rdMedidaProd('e','min')">Mínimo</button><button type="button" data-m="tam" onclick="window.rdMedidaProd('e','tam')">Tamanho</button></div><select class="cat-select" id="e-cat" style="display:none"></select></div>
                     </div>
                     
                     <div class="form-grid">
-                        <div style="grid-column: 1 / -1;"><label>Descrição do produto</label><textarea id="e-dmenu" rows="2"></textarea></div>
-                        <div style="display:none;"><label>Descrição do Resumo</label><textarea id="e-dres" rows="2"></textarea></div>
+                        <div style="grid-column: 1 / -1;"><label>Descrição do item</label><textarea id="e-dmenu" rows="2"></textarea></div>
+                        <div style="display:none;"><label>Descrição do resumo</label><textarea id="e-dres" rows="2"></textarea></div>
                     </div>
                     
                     <div class="form-grid produto-imagens-descricao-grid" style="align-items: stretch;">
@@ -6628,7 +6628,7 @@ html body #t-horarios .excecoes-grade .excecao-card-cardapio { align-self: flex-
                                 <button type="button" id="btn-remove-e-img" class="btn btn-danger" style="padding: 6px 10px; font-size: 0.8rem; display: none;" onclick="window.markImageForRemoval('prod')"><i class="fas fa-trash"></i> </button>
                                 <span id="e-img-none" style="font-family: var(--font-numbers); font-size: 0.8rem; color: #999; display: none;">Nenhuma.</span>
                             </div>
-                            <label class="custom-file-upload" style="padding: 8px 12px; font-size: 0.9rem;"><i class="fas fa-camera"></i> Alterar Fotos<input type="file" id="e-file" accept="image/*" multiple onchange="window.adicionarImagensUpload('e-file');"></label>
+                            <label class="custom-file-upload" style="padding: 8px 12px; font-size: 0.9rem;"><i class="fas fa-camera"></i> Alterar fotos<input type="file" id="e-file" accept="image/*" multiple onchange="window.adicionarImagensUpload('e-file');"></label>
                             <span id="e-file-name" class="file-name-display"></span><div id="e-file-list" class="upload-image-list"></div><input type="hidden" id="e-remove-img" value="false">
                         </div>
                     </div>
@@ -6642,10 +6642,10 @@ html body #t-horarios .excecoes-grade .excecao-card-cardapio { align-self: flex-
                     <div id="e-outros-tamanhos-wrap" style="display:none; margin-top:12px;">
                         <label style="font-size:0.9rem; display:block; margin-bottom:6px;">Outros tamanhos deste produto</label>
                         <div id="e-outros-tamanhos"></div>
-                        <button type="button" class="btn btn-outline" style="width:100%; margin-top:8px; border-style:dashed;" onclick="window.addTamanhoEdicaoProd()">+ Adicionar Outro Tamanho</button>
+                        <button type="button" class="btn btn-outline" style="width:100%; margin-top:8px; border-style:dashed;" onclick="window.addTamanhoEdicaoProd()">+ Adicionar outro tamanho</button>
                     </div>
                     
-                    <div style="display: flex; gap: 10px; flex-wrap: wrap; margin-top: 25px;"><button type="button" class="btn btn-outline edit-prod-cancel-btn" onclick="window.closeModal('modal-editar-prod', 'form-edit-prod')" style="border-color: var(--favu-moss); color: var(--favu-moss); flex:1;">Cancelar Edição</button><button type="submit" class="btn btn-secondary edit-prod-save-btn" style="flex:1;">Salvar Alterações</button></div>
+                    <div style="display: flex; gap: 10px; flex-wrap: wrap; margin-top: 25px;"><button type="button" class="btn btn-outline edit-prod-cancel-btn" onclick="window.closeModal('modal-editar-prod', 'form-edit-prod')" style="border-color: var(--favu-moss); color: var(--favu-moss); flex:1;">Cancelar edição</button><button type="submit" class="btn btn-secondary edit-prod-save-btn" style="flex:1;">Salvar alterações</button></div>
                 </form>
             </div>
         </div>
@@ -6655,7 +6655,7 @@ html body #t-horarios .excecoes-grade .excecao-card-cardapio { align-self: flex-
     <div id="modal-crop-produto" class="modal">
         <div class="modal-content produto-crop-modal">
             <div class="modal-header">
-                <h3 style="color: var(--favu-rust);">Editar imagem</h3>
+                <h3>Editar imagem</h3>
                 <button class="close-modal" onclick="window.cancelarCropProdutoUpload()">&times;</button>
             </div>
             <div class="modal-body">
@@ -6674,6 +6674,8 @@ html body #t-horarios .excecoes-grade .excecao-card-cardapio { align-self: flex-
                 </div>
 
                 <div class="produto-crop-actions">
+                    <button type="button" class="btn btn-outline" onclick="window.rdGirarCropProduto()"><i class="fas fa-rotate-right"></i> Girar</button>
+                    <button type="button" class="btn btn-outline" onclick="window.rdCentralizarCropProduto()"><i class="fas fa-crosshairs"></i> Centralizar</button>
                     <button type="button" class="btn btn-secondary" onclick="window.usarOriginalCropProduto()">Original</button>
                     <button type="button" class="btn btn-primary" onclick="window.aplicarCropProduto()">Salvar</button>
                 </div>
@@ -6688,7 +6690,7 @@ html body #t-horarios .excecoes-grade .excecao-card-cardapio { align-self: flex-
             <div class="modal-body" style="padding-top: 10px;">
                 <div class="grid-header"><div>FOTO</div><div>CATEGORIA</div><div>NOME PRODUTO</div><div>MÍN.</div><div>DESC. PRODUTO</div><div>DESC. IMAGEM</div><div>TAMANHO E PREÇO</div><div></div></div>
                 <div id="bulk-rows"></div>
-                <div style="display: flex; flex-wrap: wrap; gap: 10px; margin-top: 25px;"><button class="btn btn-outline" onclick="window.addGridRow()"><i class="fas fa-plus"></i> Novo Item</button><button class="btn btn-primary" id="btn-save-bulk" onclick="window.saveBulkItems()" style="flex:1; min-width: 200px;">Salvar</button></div>
+                <div style="display: flex; flex-wrap: wrap; gap: 10px; margin-top: 25px;"><button class="btn btn-outline" onclick="window.addGridRow()"><i class="fas fa-plus"></i> Novo item</button><button class="btn btn-primary" id="btn-save-bulk" onclick="window.saveBulkItems()" style="flex:1; min-width: 200px;">Salvar</button></div>
             </div>
         </div>
     </div>
@@ -6696,19 +6698,19 @@ html body #t-horarios .excecoes-grade .excecao-card-cardapio { align-self: flex-
     <!-- MODAL DE ADICIONAR CATEGORIA (ATUALIZADO) -->
     <div id="modal-add-cat" class="modal">
         <div class="modal-content" style="max-width: 500px;">
-            <div class="modal-header"><h3>Cadastrar Categoria</h3><button class="close-modal" onclick="window.closeModal('modal-add-cat', 'form-add-cat')">&times;</button></div>
+            <div class="modal-header"><h3>Nova categoria</h3><button class="close-modal" onclick="window.closeModal('modal-add-cat', 'form-add-cat')">&times;</button></div>
             <div class="modal-body">
                 <form id="form-add-cat">
                     <div style="margin-bottom:15px;"><label>Nome</label><input type="text" id="ac-nome" required></div>
                     <div id="ac-cardapios" class="cat-cardapios-lista" style="display:none"></div>
-                    <div class="rd-incluir" style="margin-bottom:15px;"><div class="rd-incluir-cab"><label>Produtos</label><button type="button" class="btn btn-outline rd-mini" onclick="window.rdAbrirSeletorProdutos('ac')"><i class="fas fa-plus"></i> Incluir produtos</button></div><div id="ac-produtos-sel" class="rd-chips"></div></div>
-                    <div class="form-grid"><div><label>Mínimo Total</label><input type="number" id="ac-min" value="0" required></div><div><label>Medida</label><select id="ac-col"><option value="Nenhuma">Nenhuma</option><option value="Tamanho">Tamanho</option><option value="Mínimo">Mínimo</option><option value="Tamanho/Minimo">Tamanho/Mínimo</option></select></div></div>
-                    <div class="cat-rich-wrapper" style="margin-bottom: 15px;"><label>Comunicado Categoria</label><div class="cat-rich-toolbar aviso-rich-toolbar"><div class="rich-tools-left"><button type="button" onclick="window.execCatRichText('bold','ac')"><b>B</b></button><button type="button" onclick="window.execCatRichText('italic','ac')"><i>I</i></button><button type="button" onclick="window.execCatRichText('underline','ac')"><u>U</u></button></div><div class="rich-tools-separator"></div><div class="rich-tools-right"><button type="button" onclick="window.execCatRichText('justifyLeft','ac')"><i class="fas fa-align-left"></i></button><button type="button" onclick="window.execCatRichText('justifyCenter','ac')"><i class="fas fa-align-center"></i></button><button type="button" onclick="window.execCatRichText('justifyRight','ac')"><i class="fas fa-align-right"></i></button><button type="button" onclick="window.execCatRichText('justifyFull','ac')"><i class="fas fa-align-justify"></i></button></div></div><div id="ac-obs-editor" class="cat-rich-editor" contenteditable="true" onfocus="window.focusCatEditor('ac')"></div><textarea id="ac-obs" rows="2" style="display:none;"></textarea></div>
+                    <div class="rd-incluir" style="margin-bottom:15px;"><div class="rd-incluir-cab"><label>Itens</label><button type="button" class="btn btn-outline rd-mini" onclick="window.rdAbrirSeletorProdutos('ac')"><i class="fas fa-plus"></i> Incluir itens</button></div><div id="ac-produtos-sel" class="rd-chips"></div></div>
+                    <div class="form-grid"><div><label>Mínimo total</label><input type="number" id="ac-min" value="0" required></div><div><label>Medida</label><select id="ac-col"><option value="Nenhuma">Nenhuma</option><option value="Tamanho">Tamanho</option><option value="Mínimo">Mínimo</option><option value="Tamanho/Minimo">Tamanho/Mínimo</option></select></div></div>
+                    <div class="cat-rich-wrapper" style="margin-bottom: 15px;"><label>Comunicado da categoria</label><div class="cat-rich-toolbar aviso-rich-toolbar"><div class="rich-tools-left"><button type="button" onclick="window.execCatRichText('bold','ac')"><b>B</b></button><button type="button" onclick="window.execCatRichText('italic','ac')"><i>I</i></button><button type="button" onclick="window.execCatRichText('underline','ac')"><u>U</u></button></div><div class="rich-tools-separator"></div><div class="rich-tools-right"><button type="button" onclick="window.execCatRichText('justifyLeft','ac')"><i class="fas fa-align-left"></i></button><button type="button" onclick="window.execCatRichText('justifyCenter','ac')"><i class="fas fa-align-center"></i></button><button type="button" onclick="window.execCatRichText('justifyRight','ac')"><i class="fas fa-align-right"></i></button><button type="button" onclick="window.execCatRichText('justifyFull','ac')"><i class="fas fa-align-justify"></i></button></div></div><div id="ac-obs-editor" class="cat-rich-editor" contenteditable="true" onfocus="window.focusCatEditor('ac')"></div><textarea id="ac-obs" rows="2" style="display:none;"></textarea></div>
                     
                     <div class="aviso-schedule-box cat-schedule-box">
                         <label class="aviso-schedule-title cat-schedule-title"><strong>Programar exibição</strong></label>
-                        <div class="form-grid" style="margin-bottom:10px;"><div><label style="font-size:0.85rem;">Data Início</label><input type="date" id="ac-inid"></div><div><label style="font-size:0.85rem;">Hora Início</label><input type="text" id="ac-inih" class="time-free-input" placeholder="" inputmode="numeric" autocomplete="off" maxlength="5" oninput="window.formatarCampoHoraPedido(this)" onblur="window.normalizarCampoHoraPedido(this)"></div></div>
-                        <div class="form-grid" style="margin-bottom:0;"><div><label style="font-size:0.85rem;">Data Fim</label><input type="date" id="ac-fimd"></div><div><label style="font-size:0.85rem;">Hora Fim</label><input type="text" id="ac-fimh" class="time-free-input" placeholder="" inputmode="numeric" autocomplete="off" maxlength="5" oninput="window.formatarCampoHoraPedido(this)" onblur="window.normalizarCampoHoraPedido(this)"></div></div>
+                        <div class="form-grid" style="margin-bottom:10px;"><div><label style="font-size:0.85rem;">Data início</label><input type="date" id="ac-inid"></div><div><label style="font-size:0.85rem;">Hora início</label><input type="text" id="ac-inih" class="time-free-input" placeholder="" inputmode="numeric" autocomplete="off" maxlength="5" oninput="window.formatarCampoHoraPedido(this)" onblur="window.normalizarCampoHoraPedido(this)"></div></div>
+                        <div class="form-grid" style="margin-bottom:0;"><div><label style="font-size:0.85rem;">Data fim</label><input type="date" id="ac-fimd"></div><div><label style="font-size:0.85rem;">Hora fim</label><input type="text" id="ac-fimh" class="time-free-input" placeholder="" inputmode="numeric" autocomplete="off" maxlength="5" oninput="window.formatarCampoHoraPedido(this)" onblur="window.normalizarCampoHoraPedido(this)"></div></div>
                     </div>
 
                     <div class="aviso-schedule-box cat-schedule-box cat-entrega-box" style="margin-top:12px;">
@@ -6717,28 +6719,28 @@ html body #t-horarios .excecoes-grade .excecao-card-cardapio { align-self: flex-
                         <div class="cat-rich-wrapper" style="margin-bottom:0;"><label style="font-size:0.85rem;">Mensagem exibida no site</label><div class="cat-rich-toolbar aviso-rich-toolbar"><div class="rich-tools-left"><button type="button" onclick="window.execCatRichText('bold','ac-ent')"><b>B</b></button><button type="button" onclick="window.execCatRichText('italic','ac-ent')"><i>I</i></button><button type="button" onclick="window.execCatRichText('underline','ac-ent')"><u>U</u></button></div><div class="rich-tools-separator"></div><div class="rich-tools-right"><button type="button" onclick="window.execCatRichText('justifyLeft','ac-ent')"><i class="fas fa-align-left"></i></button><button type="button" onclick="window.execCatRichText('justifyCenter','ac-ent')"><i class="fas fa-align-center"></i></button><button type="button" onclick="window.execCatRichText('justifyRight','ac-ent')"><i class="fas fa-align-right"></i></button><button type="button" onclick="window.execCatRichText('justifyFull','ac-ent')"><i class="fas fa-align-justify"></i></button></div></div><div id="ac-ent-obs-editor" class="cat-rich-editor" contenteditable="true" data-placeholder="Em branco: Pedidos contendo os itens da categoria X só são permitidos para retirada no período de DD/MM/AAAA - DD/MM/AAAA." onfocus="window.focusCatEditor('ac-ent')"></div><textarea id="ac-ent-obs" rows="2" style="display:none;"></textarea></div>
                     </div>
 
-                    <div style="display: flex; gap: 10px;"><button type="button" class="btn btn-secondary" onclick="window.closeModal('modal-add-cat', 'form-add-cat')" style="flex:1;">Cancelar</button><button type="submit" class="btn btn-primary" style="flex:1;">Criar Categoria</button></div>
+                    <div style="display: flex; gap: 10px;"><button type="button" class="btn btn-secondary" onclick="window.closeModal('modal-add-cat', 'form-add-cat')" style="flex:1;">Cancelar</button><button type="submit" class="btn btn-primary" style="flex:1;">Salvar</button></div>
                 </form>
             </div>
         </div>
     </div>
 
     <div id="modal-editar-cat" class="modal">
-        <div class="modal-content" style="max-width: 500px; border: 2px solid var(--favu-moss);">
-            <div class="modal-header"><h3 style="color: var(--favu-moss);">Editar Categoria</h3><button class="close-modal" onclick="window.closeModal('modal-editar-cat', 'form-edit-cat')">&times;</button></div>
+        <div class="modal-content" style="max-width: 560px;">
+            <div class="modal-header"><h3>Editar categoria</h3><button class="close-modal" onclick="window.closeModal('modal-editar-cat', 'form-edit-cat')">&times;</button></div>
             <div class="modal-body">
                 <form id="form-edit-cat">
                     <input type="hidden" id="ec-id">
                     <div style="margin-bottom:15px;"><label>Nome</label><input type="text" id="ec-nome" required></div>
                     <div id="ec-cardapios" class="cat-cardapios-lista" style="display:none"></div>
-                    <div class="rd-incluir" style="margin-bottom:15px;"><div class="rd-incluir-cab"><label>Produtos</label><button type="button" class="btn btn-outline rd-mini" onclick="window.rdAbrirSeletorProdutos('ec')"><i class="fas fa-plus"></i> Incluir produtos</button></div><div id="ec-produtos-sel" class="rd-chips"></div></div>
-                    <div class="form-grid"><div><label>Mínimo Total</label><input type="number" id="ec-min" required></div><div><label>Medida</label><select id="ec-col"><option value="Nenhuma">Nenhuma</option><option value="Tamanho">Tamanho</option><option value="Mínimo">Mínimo</option><option value="Tamanho/Minimo">Tamanho/Mínimo</option></select></div></div>
-                    <div class="cat-rich-wrapper" style="margin-bottom: 15px;"><label>Comunicado Categoria</label><div class="cat-rich-toolbar aviso-rich-toolbar"><div class="rich-tools-left"><button type="button" onclick="window.execCatRichText('bold','ec')"><b>B</b></button><button type="button" onclick="window.execCatRichText('italic','ec')"><i>I</i></button><button type="button" onclick="window.execCatRichText('underline','ec')"><u>U</u></button></div><div class="rich-tools-separator"></div><div class="rich-tools-right"><button type="button" onclick="window.execCatRichText('justifyLeft','ec')"><i class="fas fa-align-left"></i></button><button type="button" onclick="window.execCatRichText('justifyCenter','ec')"><i class="fas fa-align-center"></i></button><button type="button" onclick="window.execCatRichText('justifyRight','ec')"><i class="fas fa-align-right"></i></button><button type="button" onclick="window.execCatRichText('justifyFull','ec')"><i class="fas fa-align-justify"></i></button></div></div><div id="ec-obs-editor" class="cat-rich-editor" contenteditable="true" onfocus="window.focusCatEditor('ec')"></div><textarea id="ec-obs" rows="2" style="display:none;"></textarea></div>
+                    <div class="rd-incluir" style="margin-bottom:15px;"><div class="rd-incluir-cab"><label>Itens</label><button type="button" class="btn btn-outline rd-mini" onclick="window.rdAbrirSeletorProdutos('ec')"><i class="fas fa-plus"></i> Incluir itens</button></div><div id="ec-produtos-sel" class="rd-chips"></div></div>
+                    <div class="form-grid"><div><label>Mínimo total</label><input type="number" id="ec-min" required></div><div><label>Medida</label><select id="ec-col"><option value="Nenhuma">Nenhuma</option><option value="Tamanho">Tamanho</option><option value="Mínimo">Mínimo</option><option value="Tamanho/Minimo">Tamanho/Mínimo</option></select></div></div>
+                    <div class="cat-rich-wrapper" style="margin-bottom: 15px;"><label>Comunicado da categoria</label><div class="cat-rich-toolbar aviso-rich-toolbar"><div class="rich-tools-left"><button type="button" onclick="window.execCatRichText('bold','ec')"><b>B</b></button><button type="button" onclick="window.execCatRichText('italic','ec')"><i>I</i></button><button type="button" onclick="window.execCatRichText('underline','ec')"><u>U</u></button></div><div class="rich-tools-separator"></div><div class="rich-tools-right"><button type="button" onclick="window.execCatRichText('justifyLeft','ec')"><i class="fas fa-align-left"></i></button><button type="button" onclick="window.execCatRichText('justifyCenter','ec')"><i class="fas fa-align-center"></i></button><button type="button" onclick="window.execCatRichText('justifyRight','ec')"><i class="fas fa-align-right"></i></button><button type="button" onclick="window.execCatRichText('justifyFull','ec')"><i class="fas fa-align-justify"></i></button></div></div><div id="ec-obs-editor" class="cat-rich-editor" contenteditable="true" onfocus="window.focusCatEditor('ec')"></div><textarea id="ec-obs" rows="2" style="display:none;"></textarea></div>
 
                     <div class="aviso-schedule-box cat-schedule-box">
                         <label class="aviso-schedule-title cat-schedule-title"><strong>Programar exibição</strong></label>
-                        <div class="form-grid" style="margin-bottom:10px;"><div><label style="font-size:0.85rem;">Data Início</label><input type="date" id="ec-inid"></div><div><label style="font-size:0.85rem;">Hora Início</label><input type="text" id="ec-inih" class="time-free-input" placeholder="" inputmode="numeric" autocomplete="off" maxlength="5" oninput="window.formatarCampoHoraPedido(this)" onblur="window.normalizarCampoHoraPedido(this)"></div></div>
-                        <div class="form-grid" style="margin-bottom:0;"><div><label style="font-size:0.85rem;">Data Fim</label><input type="date" id="ec-fimd"></div><div><label style="font-size:0.85rem;">Hora Fim</label><input type="text" id="ec-fimh" class="time-free-input" placeholder="" inputmode="numeric" autocomplete="off" maxlength="5" oninput="window.formatarCampoHoraPedido(this)" onblur="window.normalizarCampoHoraPedido(this)"></div></div>
+                        <div class="form-grid" style="margin-bottom:10px;"><div><label style="font-size:0.85rem;">Data início</label><input type="date" id="ec-inid"></div><div><label style="font-size:0.85rem;">Hora início</label><input type="text" id="ec-inih" class="time-free-input" placeholder="" inputmode="numeric" autocomplete="off" maxlength="5" oninput="window.formatarCampoHoraPedido(this)" onblur="window.normalizarCampoHoraPedido(this)"></div></div>
+                        <div class="form-grid" style="margin-bottom:0;"><div><label style="font-size:0.85rem;">Data fim</label><input type="date" id="ec-fimd"></div><div><label style="font-size:0.85rem;">Hora fim</label><input type="text" id="ec-fimh" class="time-free-input" placeholder="" inputmode="numeric" autocomplete="off" maxlength="5" oninput="window.formatarCampoHoraPedido(this)" onblur="window.normalizarCampoHoraPedido(this)"></div></div>
                     </div>
 
                     <div class="aviso-schedule-box cat-schedule-box cat-entrega-box" style="margin-top:12px;">
@@ -6747,7 +6749,7 @@ html body #t-horarios .excecoes-grade .excecao-card-cardapio { align-self: flex-
                         <div class="cat-rich-wrapper" style="margin-bottom:0;"><label style="font-size:0.85rem;">Mensagem exibida no site</label><div class="cat-rich-toolbar aviso-rich-toolbar"><div class="rich-tools-left"><button type="button" onclick="window.execCatRichText('bold','ec-ent')"><b>B</b></button><button type="button" onclick="window.execCatRichText('italic','ec-ent')"><i>I</i></button><button type="button" onclick="window.execCatRichText('underline','ec-ent')"><u>U</u></button></div><div class="rich-tools-separator"></div><div class="rich-tools-right"><button type="button" onclick="window.execCatRichText('justifyLeft','ec-ent')"><i class="fas fa-align-left"></i></button><button type="button" onclick="window.execCatRichText('justifyCenter','ec-ent')"><i class="fas fa-align-center"></i></button><button type="button" onclick="window.execCatRichText('justifyRight','ec-ent')"><i class="fas fa-align-right"></i></button><button type="button" onclick="window.execCatRichText('justifyFull','ec-ent')"><i class="fas fa-align-justify"></i></button></div></div><div id="ec-ent-obs-editor" class="cat-rich-editor" contenteditable="true" data-placeholder="Em branco: Pedidos contendo os itens da categoria X só são permitidos para retirada no período de DD/MM/AAAA - DD/MM/AAAA." onfocus="window.focusCatEditor('ec-ent')"></div><textarea id="ec-ent-obs" rows="2" style="display:none;"></textarea></div>
                     </div>
 
-                    <div style="display: flex; gap: 10px;"><button type="button" class="btn btn-secondary" onclick="window.closeModal('modal-editar-cat', 'form-edit-cat')" style="flex:1;">Cancelar</button><button type="submit" class="btn btn-primary" style="flex:1;">Atualizar</button></div>
+                    <div style="display: flex; gap: 10px;"><button type="button" class="btn btn-secondary" onclick="window.closeModal('modal-editar-cat', 'form-edit-cat')" style="flex:1;">Cancelar</button><button type="submit" class="btn btn-primary" style="flex:1;">Salvar</button></div>
                 </form>
             </div>
         </div>
@@ -6755,13 +6757,13 @@ html body #t-horarios .excecoes-grade .excecao-card-cardapio { align-self: flex-
 
     <div id="modal-add-aviso" class="modal">
         <div class="modal-content" style="max-width: 560px;">
-            <div class="modal-header"><h3>Criar Comunicado</h3><button class="close-modal" onclick="window.closeModal('modal-add-aviso', 'form-add-aviso')">&times;</button></div>
+            <div class="modal-header"><h3>Novo comunicado</h3><button class="close-modal" onclick="window.closeModal('modal-add-aviso', 'form-add-aviso')">&times;</button></div>
             <div class="modal-body">
                 <form id="form-add-aviso">
-                    <div style="margin-bottom:15px;"><label>Título do Aviso <small style="font-family: var(--font-numbers); color:#999; font-weight: normal; text-transform:none;"></small></label><input type="text" id="aa-tit" placeholder=""></div>
+                    <div style="margin-bottom:15px;"><label>Título do aviso <small style="font-family: var(--font-numbers); color:#999; font-weight: normal; text-transform:none;"></small></label><input type="text" id="aa-tit" placeholder=""></div>
 
                     <div class="aviso-rich-wrapper" style="margin-bottom: 15px;">
-                        <label>Texto do Aviso</label>
+                        <label>Texto do aviso</label>
                         <div class="cat-rich-toolbar aviso-rich-toolbar">
                             <div class="rich-tools-left">
                                 <button type="button" onclick="window.execAvisoRichText('bold','aa')"><b>B</b></button>
@@ -6794,10 +6796,10 @@ html body #t-horarios .excecoes-grade .excecao-card-cardapio { align-self: flex-
 
                     <div class="aviso-schedule-box cat-schedule-box">
                         <label class="aviso-schedule-title cat-schedule-title"><strong>Programação</strong></label>
-                        <div class="form-grid" style="margin-bottom:10px;"><div><label style="font-size:0.85rem;">Data Início</label><input type="date" id="aa-inid"></div><div><label style="font-size:0.85rem;">Hora Início</label><input type="text" id="aa-inih" class="time-free-input" placeholder="" inputmode="text" autocomplete="off"></div></div>
-                        <div class="form-grid" style="margin-bottom:0;"><div><label style="font-size:0.85rem;">Data Fim</label><input type="date" id="aa-fimd"></div><div><label style="font-size:0.85rem;">Hora Fim</label><input type="text" id="aa-fimh" class="time-free-input" placeholder="" inputmode="text" autocomplete="off"></div></div>
+                        <div class="form-grid" style="margin-bottom:10px;"><div><label style="font-size:0.85rem;">Data início</label><input type="date" id="aa-inid"></div><div><label style="font-size:0.85rem;">Hora início</label><input type="text" id="aa-inih" class="time-free-input" placeholder="" inputmode="text" autocomplete="off"></div></div>
+                        <div class="form-grid" style="margin-bottom:0;"><div><label style="font-size:0.85rem;">Data fim</label><input type="date" id="aa-fimd"></div><div><label style="font-size:0.85rem;">Hora fim</label><input type="text" id="aa-fimh" class="time-free-input" placeholder="" inputmode="text" autocomplete="off"></div></div>
                     </div>
-                    <div style="display: flex; gap: 10px;"><button type="button" class="btn btn-secondary" onclick="window.closeModal('modal-add-aviso', 'form-add-aviso')" style="flex:1;">Cancelar</button><button type="submit" class="btn btn-primary" style="flex:1;">Criar Comunicado</button></div>
+                    <div style="display: flex; gap: 10px;"><button type="button" class="btn btn-secondary" onclick="window.closeModal('modal-add-aviso', 'form-add-aviso')" style="flex:1;">Cancelar</button><button type="submit" class="btn btn-primary" style="flex:1;">Salvar</button></div>
                 </form>
             </div>
         </div>
@@ -6805,14 +6807,14 @@ html body #t-horarios .excecoes-grade .excecao-card-cardapio { align-self: flex-
 
     <div id="modal-editar-aviso" class="modal">
         <div class="modal-content" style="max-width: 560px; border: 2px solid var(--favu-moss);">
-            <div class="modal-header"><h3 style="color: var(--favu-moss);">Editar Comunicado</h3><button class="close-modal" onclick="window.closeModal('modal-editar-aviso', 'form-edit-aviso')">&times;</button></div>
+            <div class="modal-header"><h3 style="color: var(--favu-moss);">Editar comunicado</h3><button class="close-modal" onclick="window.closeModal('modal-editar-aviso', 'form-edit-aviso')">&times;</button></div>
             <div class="modal-body">
                 <form id="form-edit-aviso">
                     <input type="hidden" id="ea-id">
-                    <div style="margin-bottom:15px;"><label>Título do Aviso <small style="font-family: var(--font-numbers); color:#999; font-weight: normal; text-transform:none;"></small></label><input type="text" id="ea-tit" placeholder=""></div>
+                    <div style="margin-bottom:15px;"><label>Título do aviso <small style="font-family: var(--font-numbers); color:#999; font-weight: normal; text-transform:none;"></small></label><input type="text" id="ea-tit" placeholder=""></div>
 
                     <div class="aviso-rich-wrapper" style="margin-bottom: 15px;">
-                        <label>Texto do Aviso</label>
+                        <label>Texto do aviso</label>
                         <div class="cat-rich-toolbar aviso-rich-toolbar">
                             <div class="rich-tools-left">
                                 <button type="button" onclick="window.execAvisoRichText('bold','ea')"><b>B</b></button>
@@ -6838,18 +6840,18 @@ html body #t-horarios .excecoes-grade .excecao-card-cardapio { align-self: flex-
                             <button type="button" id="ea-img-pos-bottom" class="aviso-pos-btn" onclick="window.setAvisoImagePosition('ea','bottom')">Rodapé</button>
                         </div>
                         <div class="aviso-image-field">
-                            <label style="font-size: 0.9rem;">Imagem Atual:</label><div style="display: flex; align-items: center; gap: 15px; margin-bottom: 15px;"><img id="ea-img-preview" src="" style="width: 70px; height: 70px; object-fit: cover; border-radius: 8px; display: none;"><button type="button" id="btn-remove-ea-img" class="btn btn-danger" style="padding: 6px 12px; font-size: 0.85rem; display: none;" onclick="window.markImageForRemoval('aviso')"><i class="fas fa-trash"></i> </button><span id="ea-img-none" style="font-family: var(--font-numbers); font-size: 0.9rem; color: #999; display: none;">Nenhuma imagem.</span></div>
-                            <label style="font-size: 0.9rem; margin-top: 10px;">Substituir/Adicionar Foto:</label><label class="custom-file-upload"><i class="fas fa-camera"></i> Selecionar Fotos<input type="file" id="ea-file" accept="image/*" multiple onchange="window.adicionarImagensUpload('ea-file');"></label><span id="ea-file-name" class="file-name-display"></span><div id="ea-file-list" class="upload-image-list"></div><input type="hidden" id="ea-remove-img" value="false">
+                            <label style="font-size: 0.9rem;">Imagem atual:</label><div style="display: flex; align-items: center; gap: 15px; margin-bottom: 15px;"><img id="ea-img-preview" src="" style="width: 70px; height: 70px; object-fit: cover; border-radius: 8px; display: none;"><button type="button" id="btn-remove-ea-img" class="btn btn-danger" style="padding: 6px 12px; font-size: 0.85rem; display: none;" onclick="window.markImageForRemoval('aviso')"><i class="fas fa-trash"></i> </button><span id="ea-img-none" style="font-family: var(--font-numbers); font-size: 0.9rem; color: #999; display: none;">Nenhuma imagem.</span></div>
+                            <label style="font-size: 0.9rem; margin-top: 10px;">Substituir/Adicionar foto:</label><label class="custom-file-upload"><i class="fas fa-camera"></i> Selecionar fotos<input type="file" id="ea-file" accept="image/*" multiple onchange="window.adicionarImagensUpload('ea-file');"></label><span id="ea-file-name" class="file-name-display"></span><div id="ea-file-list" class="upload-image-list"></div><input type="hidden" id="ea-remove-img" value="false">
                         </div>
                         <input type="hidden" id="ea-img-pos" value="top">
                     </div>
 
                     <div class="aviso-schedule-box cat-schedule-box">
                         <label class="aviso-schedule-title cat-schedule-title"><strong>Programação</strong></label>
-                        <div class="form-grid" style="margin-bottom:10px;"><div><label style="font-size:0.85rem;">Data Início</label><input type="date" id="ea-inid"></div><div><label style="font-size:0.85rem;">Hora Início</label><input type="text" id="ea-inih" class="time-free-input" placeholder="" inputmode="text" autocomplete="off"></div></div>
-                        <div class="form-grid" style="margin-bottom:0;"><div><label style="font-size:0.85rem;">Data Fim</label><input type="date" id="ea-fimd"></div><div><label style="font-size:0.85rem;">Hora Fim</label><input type="text" id="ea-fimh" class="time-free-input" placeholder="" inputmode="text" autocomplete="off"></div></div>
+                        <div class="form-grid" style="margin-bottom:10px;"><div><label style="font-size:0.85rem;">Data início</label><input type="date" id="ea-inid"></div><div><label style="font-size:0.85rem;">Hora início</label><input type="text" id="ea-inih" class="time-free-input" placeholder="" inputmode="text" autocomplete="off"></div></div>
+                        <div class="form-grid" style="margin-bottom:0;"><div><label style="font-size:0.85rem;">Data fim</label><input type="date" id="ea-fimd"></div><div><label style="font-size:0.85rem;">Hora fim</label><input type="text" id="ea-fimh" class="time-free-input" placeholder="" inputmode="text" autocomplete="off"></div></div>
                     </div>
-                    <div style="display: flex; gap: 10px;"><button type="button" class="btn btn-secondary" onclick="window.closeModal('modal-editar-aviso', 'form-edit-aviso')" style="flex:1;">Cancelar</button><button type="submit" class="btn btn-primary" style="flex:1;">Salvar Alterações</button></div>
+                    <div style="display: flex; gap: 10px;"><button type="button" class="btn btn-secondary" onclick="window.closeModal('modal-editar-aviso', 'form-edit-aviso')" style="flex:1;">Cancelar</button><button type="submit" class="btn btn-primary" style="flex:1;">Salvar alterações</button></div>
                 </form>
             </div>
         </div>
@@ -6857,21 +6859,21 @@ html body #t-horarios .excecoes-grade .excecao-card-cardapio { align-self: flex-
 
     <div id="edit-modal-pedido" class="modal" onclick="if(event.target === this) window.fecharModalPedido('edit-modal-pedido')">
         <div class="modal-content">
-            <div class="modal-header"><h3>Editar Pedido</h3><button class="close-modal" onclick="window.fecharModalPedido('edit-modal-pedido')">&times;</button></div>
+            <div class="modal-header"><h3>Editar pedido</h3><button class="close-modal" onclick="window.fecharModalPedido('edit-modal-pedido')">&times;</button></div>
             <div class="modal-body">
                 <div id="modal-id-display" style="font-size:1.1rem; color:var(--favu-moss); font-family: var(--font-numbers); font-weight: bold; margin-bottom: 15px; border-bottom: 1px dashed rgba(224,159,65,0.3); padding-bottom: 10px;"></div>
                 <form id="edit-form-pedido" onsubmit="window.submitEditForm(event)">
                     <input type="hidden" id="edit-id-pedido">
-                    <label>Nome do Cliente:</label> <input type="text" id="edit-nome-pedido" required style="margin-bottom:10px;">
+                    <label>Nome do cliente:</label> <input type="text" id="edit-nome-pedido" required style="margin-bottom:10px;">
                     <label>Telefone:</label> <input type="text" id="edit-telefone-pedido" required style="margin-bottom:10px;">
                     <label>Cardápio do pedido:</label> <select id="edit-cardapio-pedido" style="margin-bottom:10px;"></select>
                     <div class="edit-pedido-pair-grid">
-                        <div><label>Data Entrega:</label> <input type="date" id="edit-data-pedido" required></div>
+                        <div><label>Data de entrega:</label> <input type="date" id="edit-data-pedido" required></div>
                         <div><label>Horário:</label> <input type="text" id="edit-hora-pedido" class="time-free-input" placeholder="" inputmode="numeric" autocomplete="off" maxlength="5" oninput="window.formatarCampoHoraPedido(this)" onblur="window.normalizarCampoHoraPedido(this)" required></div>
                     </div>
                     <div class="edit-pedido-pair-grid">
-                        <div><label>Forma Pagamento:</label><select id="edit-forma-pedido"><option value="A confirmar">A confirmar</option><option value="Crédito Link">Crédito Link</option><option value="Crédito Retirada">Crédito Retirada</option><option value="Débito">Débito</option><option value="Dinheiro">Dinheiro</option><option value="Pix">Pix</option></select></div>
-                        <div><label>Status Pagamento:</label><select id="edit-status-pgto-pedido"><option value="Pendente">Pendente</option><option value="Pago 50%">Pago 50%</option><option value="Pago 100%">Pago 100%</option></select></div>
+                        <div><label>Forma de pagamento:</label><select id="edit-forma-pedido"><option value="A confirmar">A confirmar</option><option value="Crédito Link">Crédito link</option><option value="Crédito Retirada">Crédito retirada</option><option value="Débito">Débito</option><option value="Dinheiro">Dinheiro</option><option value="Pix">Pix</option></select></div>
+                        <div><label>Status do pagamento:</label><select id="edit-status-pgto-pedido"><option value="Pendente">Pendente</option><option value="Pago 50%">Pago 50%</option><option value="Pago 100%">Pago 100%</option></select></div>
                     </div>
 <div class="edit-pedido-grid edit-pedido-grid-financeiro">
                         <div class="edit-field-group">
@@ -6892,14 +6894,14 @@ html body #t-horarios .excecoes-grade .excecao-card-cardapio { align-self: flex-
                         </div>
                     </div>
 
-                    <label>Total Final (R$):</label>
+                    <label>Total final (R$):</label>
                     <input type="text" id="edit-total-pedido" required readonly style="margin-bottom:10px;">
 
                     <label>Observações:</label>
                     <textarea id="edit-obs-pedido" rows="2" style="margin-bottom:10px;"></textarea>
 
                     <fieldset class="edit-itens-pedido-box">
-                        <legend>Itens do Pedido</legend>
+                        <legend>Itens do pedido</legend>
                         <div class="itens-ped-topo"><span id="edit-itens-estoque-resumo" class="itens-est-resumo"></span><button type="button" id="btn-modo-itens-pedido" class="btn-modo-itens" onclick="window.alternarModoItensPedido()"><i class="fas fa-pen"></i> Editar itens</button></div>
                         <div id="edit-itens-pedido-ver"></div>
                         <div id="edit-itens-pedido-list"></div>
@@ -6924,7 +6926,8 @@ html body #t-horarios .excecoes-grade .excecao-card-cardapio { align-self: flex-
     <div id="bulk-move-modal" class="modal-direct">
         <div class="modal-content modal-content-small" style="text-align:center;">
             <div class="modal-body">
-                <h3 style="color:var(--favu-rust); font-family:'Basic Choice', cursive; margin-bottom:15px;">Mover para...</h3>
+                <h3 style="color:var(--favu-rust); font-family:'Basic Choice', cursive; margin-bottom:15px;">Mover pedidos</h3>
+                <label for="bulk-move-select">Etapa</label>
                 <select id="bulk-move-select" style="width:100%; margin: 10px 0 20px 0;"></select>
                 <div style="display:flex; gap:10px;">
                     <button class="btn btn-outline" style="flex:1;" onclick="document.getElementById('bulk-move-modal').style.display='none'">Cancelar</button>
@@ -6937,7 +6940,8 @@ html body #t-horarios .excecoes-grade .excecao-card-cardapio { align-self: flex-
     <div id="bulk-payment-modal" class="modal-direct">
         <div class="modal-content modal-content-small" style="text-align:center;">
             <div class="modal-body">
-                <h3 style="color:var(--favu-rust); font-family:'Basic Choice', cursive; margin-bottom:15px;">Alterar Pagamento</h3>
+                <h3 style="color:var(--favu-rust); font-family:'Basic Choice', cursive; margin-bottom:15px;">Alterar pagamento</h3>
+                <label for="bulk-payment-select">Status do pagamento</label>
                 <select id="bulk-payment-select" style="width:100%; margin: 10px 0 20px 0;">
                     <option value="Pendente">Pendente</option><option value="Pago 50%">Pago 50%</option><option value="Pago 100%">Pago 100%</option>
                 </select>
@@ -7006,8 +7010,8 @@ html body #t-horarios .excecoes-grade .excecao-card-cardapio { align-self: flex-
             <button class="close-modal" style="position:absolute; right:15px; top:15px;" onclick="document.getElementById('resumos-modal').style.display='none'">&times;</button>
             <div class="modal-body" style="padding-top:40px;">
                 <h3 style="margin-bottom:20px; color:var(--favu-green); font-family:'Basic Choice', cursive; font-size:1.5rem;">Escolha o resumo</h3>
-                <button class="btn btn-primary" style="width:100%; justify-content:center; margin-bottom:10px;" onclick="window.gerarListaPedidos()">📋 Lista de pedidos (Inteira)</button>
-                <button class="btn btn-secondary" style="width:100%; justify-content:center;" onclick="window.gerarResumoItens()">📦 Lista de itens (Agrupados)</button>
+                <button class="btn btn-primary" style="width:100%; justify-content:center; margin-bottom:10px;" onclick="window.gerarListaPedidos()"><i class="fas fa-list"></i> Lista de pedidos</button>
+                <button class="btn btn-secondary" style="width:100%; justify-content:center;" onclick="window.gerarResumoItens()"><i class="fas fa-boxes-stacked"></i> Lista de itens agrupados</button>
             </div>
         </div>
     </div>
@@ -7491,7 +7495,7 @@ body.side-menu-open #bulk-actions-categorias {
         <div class="modal-body" style="font-family: var(--font-numbers) !important;">
             
             <div style="background: rgba(224, 159, 65, 0.08); padding: 15px; border-radius: 12px; margin-bottom: 15px; border: 1px dashed var(--favu-rust); font-family: var(--font-numbers) !important;">
-                <h4 style="margin: 0 0 10px 0; color: var(--favu-moss); font-size: 1rem; font-family: var(--font-numbers) !important;">Divisão de Lucros (%):</h4>
+                <h4 style="margin: 0 0 10px 0; color: var(--favu-moss); font-size: 1rem; font-family: var(--font-numbers) !important;">Divisão de lucros (%):</h4>
                 <div class="stack-mobile">
                     <div style="flex: 1;">
                         <label style="font-size: 0.85rem; display: block; margin-bottom: 4px; font-family: var(--font-numbers) !important;">% Caixa</label>
@@ -7509,10 +7513,10 @@ body.side-menu-open #bulk-actions-categorias {
             </div>
 
             <div style="background: rgba(224, 159, 65, 0.08); padding: 15px; border-radius: 12px; margin-bottom: 15px; border: 1px dashed var(--favu-rust); font-family: var(--font-numbers) !important;">
-                <h4 style="margin: 0 0 10px 0; color: var(--favu-moss); font-size: 1rem; font-family: var(--font-numbers) !important;">Lançar Gastos do Período (R$):</h4>
+                <h4 style="margin: 0 0 10px 0; color: var(--favu-moss); font-size: 1rem; font-family: var(--font-numbers) !important;">Lançar gastos do período (R$):</h4>
                 <div class="stack-mobile">
                     <div style="flex: 1;">
-                        <label style="font-size: 0.85rem; display: block; margin-bottom: 4px; font-family: var(--font-numbers) !important;">Gastos Caixa</label>
+                        <label style="font-size: 0.85rem; display: block; margin-bottom: 4px; font-family: var(--font-numbers) !important;">Gastos caixa</label>
                         <input type="number" id="gasto-manual-caixa" step="0.01" value="0.00" style="width: 100%; padding: 6px; border-radius: 6px; border: 1px solid #ccc; font-family: var(--font-numbers) !important; font-size: 1.05rem;" oninput="window.onGastoManualInput('caixa')">
                     </div>
                     <div style="flex: 1;">
@@ -7543,17 +7547,17 @@ body.side-menu-open #bulk-actions-categorias {
 
     <div id="modal-edit-estoque" class="modal">
         <div class="modal-content" style="max-width: 500px; border: 2px solid var(--favu-moss);">
-            <div class="modal-header"><h3 style="color: var(--favu-moss);">Editar Insumo</h3><button class="close-modal" onclick="window.closeModal('modal-edit-estoque', 'form-edit-estoque')">&times;</button></div>
+            <div class="modal-header"><h3 style="color: var(--favu-moss);">Editar insumo</h3><button class="close-modal" onclick="window.closeModal('modal-edit-estoque', 'form-edit-estoque')">&times;</button></div>
             <div class="modal-body">
                 <form id="form-edit-estoque">
                     <input type="hidden" id="ee-id">
                     <div class="form-grid">
-                        <div><label>Nome do Insumo</label><input type="text" id="ee-nome" required></div>
-                        <div><label>Unidade de Medida</label><select id="ee-unidade" required><option value="Unidade">Unidade (un)</option><option value="Kg">Quilograma (kg)</option><option value="Gramas">Gramas (g)</option><option value="Litros">Litros (L)</option><option value="Caixa">Caixa/Lata</option></select></div>
+                        <div><label>Nome do insumo</label><input type="text" id="ee-nome" required></div>
+                        <div><label>Unidade de medida</label><select id="ee-unidade" required><option value="Unidade">Unidade (un)</option><option value="Kg">Quilograma (kg)</option><option value="Gramas">Gramas (g)</option><option value="Litros">Litros (L)</option><option value="Caixa">Caixa/Lata</option></select></div>
                     </div>
                     <div class="form-grid">
-                        <div><label>Estoque Atual</label><input type="number" step="0.01" id="ee-atual" required></div>
-                        <div><label>Alerta de Estoque Mínimo</label><input type="number" step="0.01" id="ee-minimo" required></div>
+                        <div><label>Estoque atual</label><input type="number" step="0.01" id="ee-atual" required></div>
+                        <div><label>Alerta de estoque mínimo</label><input type="number" step="0.01" id="ee-minimo" required></div>
                     </div>
                     <div style="display: flex; gap: 10px; margin-top: 15px;">
                         <button type="button" class="btn btn-outline" onclick="window.closeModal('modal-edit-estoque', 'form-edit-estoque')" style="border-color: var(--favu-moss); color: var(--favu-moss); flex:1;">Cancelar</button>
@@ -7567,7 +7571,7 @@ body.side-menu-open #bulk-actions-categorias {
     <div id="modal-registrar-compra" class="modal">
         <div class="modal-content" style="max-width: 500px; border: 2px solid var(--favu-rust);">
             <div class="modal-header">
-                <h3 style="color: var(--favu-rust);">Lançar Compra</h3>
+                <h3 style="color: var(--favu-rust);">Lançar compra</h3>
                 <button class="close-modal" onclick="window.closeModal('modal-registrar-compra', 'form-registrar-compra')">&times;</button>
             </div>
             <div class="modal-body">
@@ -7583,13 +7587,13 @@ body.side-menu-open #bulk-actions-categorias {
                             <input type="text" id="rc-marca" placeholder="Ex: Dona Benta">
                         </div>
                         <div>
-                            <label>Valor Pago (R$)</label>
+                            <label>Valor pago (R$)</label>
                             <input type="number" step="0.01" id="rc-valor" required placeholder="0,00">
                         </div>
                     </div>
                     <div class="form-grid">
                         <div>
-                            <label>Qtd Comprada</label>
+                            <label>Qtd comprada</label>
                             <input type="number" step="0.01" id="rc-qtd" required placeholder="Ex: 5">
                         </div>
                         <div>
@@ -7606,7 +7610,7 @@ body.side-menu-open #bulk-actions-categorias {
                     </div>
                     <div style="display: flex; gap: 10px; margin-top: 15px;">
                         <button type="button" class="btn btn-outline" onclick="window.closeModal('modal-registrar-compra', 'form-registrar-compra')" style="flex:1;">Cancelar</button>
-                        <button type="submit" class="btn btn-primary" style="flex:1;"><i class="fas fa-check"></i> Registrar Compra</button>
+                        <button type="submit" class="btn btn-primary" style="flex:1;"><i class="fas fa-check"></i> Registrar compra</button>
                     </div>
                 </form>
             </div>
@@ -7654,23 +7658,23 @@ body.side-menu-open #bulk-actions-categorias {
     <!-- MODAIS DE AGENDA -->
     <div id="modal-add-agenda" class="modal">
         <div class="modal-content" style="max-width: 500px;">
-            <div class="modal-header"><h3>Restringir Data</h3><button class="close-modal" onclick="window.closeModal('modal-add-agenda', 'form-add-agenda')">&times;</button></div>
+            <div class="modal-header"><h3>Restringir data</h3><button class="close-modal" onclick="window.closeModal('modal-add-agenda', 'form-add-agenda')">&times;</button></div>
             <div class="modal-body">
                 <form id="form-add-agenda">
                     <div style="margin-bottom: 15px;"><label>Selecione a Data</label><input type="date" id="ag-data" required></div>
                     <div style="margin-bottom: 15px;">
                         <label style="display:flex; align-items:center; gap:8px; cursor:pointer; color:#E60000;">
                             <input type="checkbox" id="ag-indisponivel" style="width:18px; height:18px; accent-color:#E60000;" onchange="document.getElementById('ag-horas-container').style.display = this.checked ? 'none' : 'block'"> 
-                            <strong>Dia Indisponível (Fechar Agenda)</strong>
+                            <strong>Dia indisponível (fechar agenda)</strong>
                         </label>
                     </div>
 
                     <div id="ag-horas-container" style="margin-bottom: 20px;">
-                        <label>Horários Permitidos (Separados por vírgula)</label>
+                        <label>Horários permitidos (separados por vírgula)</label>
                         <textarea id="ag-horas" rows="2" placeholder="Ex: 16:00, 16:30, 17:00"></textarea>
                     </div>
 
-                    <div style="display: flex; gap: 10px;"><button type="button" class="btn btn-outline" onclick="window.closeModal('modal-add-agenda', 'form-add-agenda')" style="flex:1;">Cancelar</button><button type="submit" class="btn btn-primary" style="flex:1;">Salvar Regra</button></div>
+                    <div style="display: flex; gap: 10px;"><button type="button" class="btn btn-outline" onclick="window.closeModal('modal-add-agenda', 'form-add-agenda')" style="flex:1;">Cancelar</button><button type="submit" class="btn btn-primary" style="flex:1;">Salvar regra</button></div>
                 </form>
             </div>
         </div>
@@ -7678,7 +7682,7 @@ body.side-menu-open #bulk-actions-categorias {
 
     <div id="modal-editar-agenda" class="modal">
         <div class="modal-content" style="max-width: 500px; border: 2px solid var(--favu-moss);">
-            <div class="modal-header"><h3 style="color: var(--favu-moss);">Editar Data</h3><button class="close-modal" onclick="window.closeModal('modal-editar-agenda', 'form-edit-agenda')">&times;</button></div>
+            <div class="modal-header"><h3 style="color: var(--favu-moss);">Editar data</h3><button class="close-modal" onclick="window.closeModal('modal-editar-agenda', 'form-edit-agenda')">&times;</button></div>
             <div class="modal-body">
                 <form id="form-edit-agenda">
                     <input type="hidden" id="e-ag-data">
@@ -7686,12 +7690,12 @@ body.side-menu-open #bulk-actions-categorias {
                     <div style="margin-bottom: 15px;">
                         <label style="display:flex; align-items:center; gap:8px; cursor:pointer; color:#E60000;">
                             <input type="checkbox" id="e-ag-indisponivel" style="width:18px; height:18px; accent-color:#E60000;" onchange="document.getElementById('e-ag-horas-container').style.display = this.checked ? 'none' : 'block'"> 
-                            <strong>Dia Indisponível (Fechar Agenda)</strong>
+                            <strong>Dia indisponível (fechar agenda)</strong>
                         </label>
                     </div>
 
                     <div id="e-ag-horas-container" style="margin-bottom: 20px;">
-                        <label>Horários Permitidos (Separados por vírgula)</label>
+                        <label>Horários permitidos (separados por vírgula)</label>
                         <textarea id="e-ag-horas" rows="2"></textarea>
                     </div>
 
@@ -13199,13 +13203,13 @@ html body #t-orcamentos > .buttons-area { display: flex; justify-content: flex-e
 #modal-editor-tema .tema-sub-rotulo { font-family: 'Basic Choice', cursive; color: var(--favu-rust); font-size: 0.9rem; text-transform: uppercase; margin: 14px 0 6px; }
 </style>
 
-<script type="module" src="./admin.js?v=20261208-rd5"></script>
+<script type="module" src="./admin.js?v=20261208-rd12"></script>
 
 
     <div id="modal-gasto-item" class="modal">
         <div class="modal-content" style="border: 2px solid var(--favu-rust); max-width: 520px;">
             <div class="modal-header">
-                <h3 id="modal-gasto-item-title" style="color: var(--favu-rust);">Novo Item</h3>
+                <h3 id="modal-gasto-item-title" style="color: var(--favu-rust);">Novo item</h3>
                 <button class="close-modal" onclick="window.closeModal('modal-gasto-item', 'form-gasto-item')">&times;</button>
             </div>
             <div class="modal-body">
@@ -13241,7 +13245,7 @@ html body #t-orcamentos > .buttons-area { display: flex; justify-content: flex-e
                         <input type="text" id="gasto-lote-local-novo-input" class="gasto-local-novo-input" placeholder="Nome do novo local" style="display:none;" onkeydown="if(event.key==='Enter'){event.preventDefault(); this.blur();}" onblur="window.confirmarNovoLocalGastoInline(this)">
                     </div>
                     <div>
-                        <label>Nota Fiscal</label>
+                        <label>Nota fiscal</label>
                         <div class="gasto-nota-wrap">
                             <input type="text" id="gasto-lote-nota-unica" placeholder="Cole o link da nota fiscal">
                             <button type="button" class="gastos-icon-btn copy" onclick="window.abrirNotaFiscalGasto(this)" title="Abrir nota fiscal"><i class="fas fa-file-invoice"></i></button>
@@ -13285,7 +13289,7 @@ html body #t-orcamentos > .buttons-area { display: flex; justify-content: flex-e
                 </div>
                 <div style="display:flex; flex-wrap:wrap; gap:10px; margin-top:12px;">
                     <button type="button" class="btn gastos-lote-add-linha-btn" style="flex:1;" onclick="window.adicionarLinhaGastoLote()"><i class="fas fa-plus"></i> Adicionar linha</button>
-                    <button type="button" class="btn btn-primary" style="flex:1;" onclick="window.salvarGastosLote()"><i class="fas fa-check"></i> Salvar Todos</button>
+                    <button type="button" class="btn btn-primary" style="flex:1;" onclick="window.salvarGastosLote()"><i class="fas fa-check"></i> Salvar todos</button>
                 </div>
             </div>
         </div>
@@ -13294,7 +13298,7 @@ html body #t-orcamentos > .buttons-area { display: flex; justify-content: flex-e
     <div id="modal-editar-gasto-lancamento" class="modal">
         <div class="modal-content" style="max-width: 560px; border: 2px solid var(--favu-moss);">
             <div class="modal-header">
-                <h3 style="color: var(--favu-moss);">Editar Lançamento</h3>
+                <h3 style="color: var(--favu-moss);">Editar lançamento</h3>
                 <button class="close-modal" onclick="window.closeModal('modal-editar-gasto-lancamento')">&times;</button>
             </div>
             <div class="modal-body">
@@ -13351,7 +13355,7 @@ html body #t-orcamentos > .buttons-area { display: flex; justify-content: flex-e
                         </div>
                     </div>
                     <div style="margin-bottom:15px;">
-                        <label>Nota Fiscal</label>
+                        <label>Nota fiscal</label>
                         <div class="gasto-nota-wrap">
                             <input type="text" id="edit-lanc-nota" placeholder="Link da nota fiscal">
                             <button type="button" class="gastos-icon-btn copy" onclick="window.abrirNotaFiscalGasto(this)" title="Abrir nota fiscal"><i class="fas fa-file-invoice"></i></button>
@@ -13392,7 +13396,7 @@ html body #t-orcamentos > .buttons-area { display: flex; justify-content: flex-e
         <div class="modal-content" style="max-width: 480px; border: 2px solid var(--favu-rust);">
             <div class="modal-header">
                 <div>
-                    <h3 style="color: var(--favu-rust); font-family: var(--font-numbers) !important; font-weight: bold; margin: 0;">Exportar Gastos</h3>
+                    <h3 style="color: var(--favu-rust); font-family: var(--font-numbers) !important; font-weight: bold; margin: 0;">Exportar gastos</h3>
                     <span id="gastos-exportar-periodo" style="display: block; font-size: 1rem; color: #666; font-family: var(--font-numbers) !important; margin-top: 4px;"></span>
                 </div>
                 <button class="close-modal" onclick="window.closeModal('modal-exportar-gastos')">&times;</button>
@@ -13692,6 +13696,6 @@ html body #summary-estoque-orc:empty { display: none; }
     .est-rec-linha select { grid-area: sel; } .est-rec-linha .est-vinc-qtd { grid-area: qtd; } .est-rec-linha .est-vinc-x { grid-area: x; }
 }
 </style>
-<link rel="stylesheet" href="./painel.css?v=20261208-rd5">
+<link rel="stylesheet" href="./painel.css?v=20261208-rd12">
 </body>
 </html>

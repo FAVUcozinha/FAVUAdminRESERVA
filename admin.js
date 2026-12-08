@@ -2364,7 +2364,7 @@ document.getElementById('form-add-cat').onsubmit = async(e) => {
         ...entrega
     }); 
     await reorderCategoriesAlphabetically();
-    customAlert("Categoria Criada!"); window.closeModal('modal-add-cat', 'form-add-cat'); window.setCatRichText('ac-ent', ''); syncCats();
+    customAlert("Categoria criada!"); window.closeModal('modal-add-cat', 'form-add-cat'); window.setCatRichText('ac-ent', ''); syncCats();
 };
 
 window.openEditCat = async(id) => {
@@ -2417,7 +2417,7 @@ document.getElementById('form-edit-cat').onsubmit = async(e) => {
     if (nomeAntigoCat && nomeNovoCat && nomeAntigoCat !== nomeNovoCat) {
         await renomearCategoriaNosVinculos(nomeAntigoCat, nomeNovoCat);
     }
-    customAlert("Categoria Atualizada!"); window.closeModal('modal-editar-cat', 'form-edit-cat'); syncCats(); loadProds();
+    customAlert("Categoria atualizada!"); window.closeModal('modal-editar-cat', 'form-edit-cat'); syncCats(); loadProds();
 };
 async function renomearCategoriaNosVinculos(antigo, novo) {
     const produtos = allProducts.filter(p => catsDoProduto(p).includes(antigo));
@@ -2640,7 +2640,7 @@ window.addVariation = (isSizeCategory = true, isMixed = false) => {
     div.innerHTML = `${btnRemove}
         <div class="form-grid" style="grid-template-columns: repeat(auto-fit, minmax(100px, 1fr)); margin-bottom: 0;">
             ${sizeFieldHtml}
-            <div><label>Mínimo por Produto</label><input type="number" class="v-min" placeholder="Ex: 10"></div>
+            <div><label>Mínimo por item</label><input type="number" class="v-min" placeholder="Ex: 10"></div>
             <div><label>Preço (R$)</label><input type="number" step="0.01" class="v-preco" required style="font-family: var(--font-numbers) !important;"></div>
         </div>`;
     container.appendChild(div);
@@ -2688,9 +2688,9 @@ window.addGridRow = () => {
     let opts = `<option value="">Categoria...</option>`; globalCategories.forEach(cat => opts += `<option value="${cat.nome}">${cat.nome}</option>`);
     d.innerHTML = `<div><label class="bulk-file-upload"><i class="fas fa-camera" style="font-size: 1.2rem;"></i><input type="file" class="b-file" accept="image/*" onchange="this.parentElement.classList.add('has-file');"></label></div>
         <div><select class="b-cat cat-select" onchange="window.handleBulkCategoryChange(this)">${opts}</select></div>
-        <div><textarea class="b-nome" rows="1" placeholder="Nome Produto"></textarea></div>
+        <div><textarea class="b-nome" rows="1" placeholder="Nome do item"></textarea></div>
         <div><input type="number" class="b-min" value="1" style="font-family: var(--font-numbers) !important;"></div>
-        <div><textarea class="b-dmenu" rows="2" placeholder="Desc. Produto"></textarea></div>
+        <div><textarea class="b-dmenu" rows="2" placeholder="Descrição do item"></textarea></div>
         <div class="b-variations-container" style="display:flex; flex-direction:column;">
             <div class="b-var-row" style="display:flex; gap:5px; align-items:center;">
                 <input type="text" class="b-tam" placeholder="(P - 1,5KG)" style="width:60px;" disabled><input type="number" step="0.01" class="b-preco" placeholder="R$" style="width:75px; font-family: var(--font-numbers) !important;"><input type="text" class="b-dres" placeholder="Desc. Resumo" style="flex:1;">
@@ -2978,7 +2978,7 @@ window.renderProdsTable = function() {
 
     // EMPTY STATE DA TABELA AQUI!
     if (filtered.length === 0) {
-        tb.innerHTML = `<tr><td colspan="12" style="text-align:center; padding: 50px 20px; color: #999; font-family: var(--font-numbers); font-size: 1.1rem;"><i class="fas fa-box-open" style="font-size:3rem; margin-bottom:15px; display:block; color:#ddd;"></i>Nenhum produto encontrado por aqui.</td></tr>`;
+        tb.innerHTML = `<tr><td colspan="12" style="text-align:center; padding: 50px 20px; color: #999; font-family: var(--font-numbers); font-size: 1.1rem;"><i class="fas fa-box-open" style="font-size:3rem; margin-bottom:15px; display:block; color:#ddd;"></i>Nenhum item encontrado.</td></tr>`;
         return;
     }
     
@@ -3117,9 +3117,9 @@ document.getElementById('form-add-prod').onsubmit = async(e) => {
                 descricaoResumo: gerarDescricaoResumoProduto(nomeBase, descMenuBase, v.querySelector('.v-tam').value.trim()) || descResumoBase
             });
         }
-        customAlert("Item(ns) Adicionado(s)!"); window.limparListaImagensUpload?.('a-file');
+        customAlert("Item cadastrado!"); window.limparListaImagensUpload?.('a-file');
         window.closeModal('modal-add-prod', 'form-add-prod'); loadProds();
-    } catch(err) { console.error(err); customAlert("Erro ao salvar.", "Erro"); } finally { btn.innerHTML = 'Salvar Novo Produto'; btn.disabled = false; }
+    } catch(err) { console.error(err); customAlert("Erro ao salvar.", "Erro"); } finally { btn.innerHTML = 'Salvar'; btn.disabled = false; }
 };
 
 
@@ -3127,7 +3127,7 @@ window.openEditor = async function(id) {
     try {
         const snap = await getDoc(doc(db, "produtos", id));
         if (!snap.exists()) {
-            customAlert("Produto não encontrado.", "Erro");
+            customAlert("Item não encontrado.", "Erro");
             return;
         }
 
@@ -3183,7 +3183,7 @@ window.openEditor = async function(id) {
         window.openModal('modal-editar-prod');
     } catch (err) {
         console.error("Erro ao abrir edição do produto:", err);
-        customAlert("Erro ao abrir edição do produto. Veja o Console para detalhes.", "Erro");
+        customAlert("Erro ao abrir a edição do item.", "Erro");
     }
 };
 window.openEditProd = window.openEditor;
@@ -3282,7 +3282,7 @@ document.getElementById('form-edit-prod').onsubmit = async(e) => {
         });
 
         await Promise.all(ops);
-        customAlert("Produto Atualizado!"); window.limparListaImagensUpload?.('e-file');
+        window.showToast("Item atualizado!"); window.limparListaImagensUpload?.('e-file');
         window.closeModal('modal-editar-prod', 'form-edit-prod'); loadProds(); 
     } catch(err) { console.error('Erro ao salvar produto:', err); customAlert('Erro ao salvar produto. Veja o Console para detalhes.', 'Erro'); } finally { btn.innerHTML = 'Salvar Alterações'; btn.disabled = false; }
 };
@@ -3614,7 +3614,8 @@ window.renderOrcamentoMenu = function() {
             const secTxt = v => tipoColuna === 'Mínimo' ? `Mín. ${v.min || 1}` : formatarTamanhoOrcamento(v.tamanho || '-').replace(/<br\s*\/?>/gi, ' ');
             const metaUma = uma ? `<div class="rd-orc-meta">${temSec ? `${secTxt(p)} · ` : ''}R$ ${moeda(p.preco)}</div>` : '';
             t += `<div class="rd-orc-lin ${uma ? 'uma' : 'varias'}">
-                <div class="rd-orc-item" onclick="window.rdFotoOrc('${p.id}')">${temFotoOrc ? `<div class="mini-foto" data-orc-mini="${p.id}"></div>` : ''}<div class="rd-orc-txt"><div class="rd-orc-nome">${window.formatText((p.nome || 'Sem Nome').trim())}</div>${descOrc ? `<div class="rd-orc-desc">${window.formatText(descOrc)}</div>` : ''}${metaUma}</div></div>
+                <div class="rd-orc-item" onclick="window.rdFotoOrc('${p.id}')"><div class="rd-orc-nome-m">${window.formatText((p.nome || 'Sem Nome').trim())}</div>${temFotoOrc ? `<div class="mini-foto" data-orc-mini="${p.id}"></div>` : ''}<div class="rd-orc-txt"><div class="rd-orc-nome">${window.formatText((p.nome || 'Sem Nome').trim())}</div>${descOrc ? `<div class="rd-orc-desc">${window.formatText(descOrc)}</div>` : ''}${metaUma}</div></div>
+                <div class="rd-orc-mcab">${temSec ? `<span>${tipoColuna === 'Mínimo' ? 'Mín.' : 'Tam.'}</span>` : ''}<span>Unid.</span><span>Qtd</span></div>
                 <div class="rd-orc-vars">${g.map(v => `<div class="rd-orc-var${(orcQtdState[v.id] || 0) > 0 ? ' tem-qtd' : ''}">
                     ${temSec ? `<span class="rd-orc-sec">${tipoColuna === 'Mínimo' ? (v.min || 1) : formatarTamanhoOrcamento(v.tamanho || '-')}</span>` : ''}
                     <span class="rd-orc-unid">R$ ${moeda(v.preco)}</span>
@@ -3652,7 +3653,7 @@ window.renderOrcamentoMenu = function() {
         }
         
         // Igual ao cardápio: comunicado da categoria embaixo da tabela.
-        if (catObj.mensagemObs && String(catObj.mensagemObs).trim()) htmlFull += `<div class="info-box"><div class="info-box-content">${sanitizeRichText(catObj.mensagemObs)}</div></div>`;
+        // 2026-12-08: o orçamento não mostra o comunicado da categoria.
         htmlFull += `</div>`; 
         container.innerHTML += htmlFull;
     });
@@ -3971,7 +3972,7 @@ document.getElementById('form-cores').onsubmit = async(e) => { e.preventDefault(
 
 document.getElementById('form-carrossel').onsubmit = async(e) => {
     e.preventDefault(); const btn = document.getElementById('btn-up-car'); btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Enviando...'; btn.disabled = true;
-    try { let count = (await getDocs(collection(db, "carrossel"))).size; for(let f of document.getElementById('car-files').files) { let url = await upImg(f); if(url) { await addDoc(collection(db, "carrossel"), { url: url, order: count }); count++; } } customAlert("Carrossel Atualizado!"); loadCarrossel(); e.target.reset(); document.getElementById('car-file-name').textContent = 'Nenhum arquivo'; } catch(err) {} finally { btn.innerHTML = '<i class="fas fa-upload"></i> Adicionar ao Carrossel'; btn.disabled = false; }
+    try { let count = (await getDocs(collection(db, "carrossel"))).size; for(let f of document.getElementById('car-files').files) { let url = await upImg(f); if(url) { await addDoc(collection(db, "carrossel"), { url: url, order: count }); count++; } } customAlert("Carrossel atualizado!"); loadCarrossel(); e.target.reset(); document.getElementById('car-file-name').textContent = 'Nenhum arquivo'; } catch(err) {} finally { btn.innerHTML = '<i class="fas fa-upload"></i> Adicionar ao Carrossel'; btn.disabled = false; }
 };
 
 let dragSrcEl = null;
@@ -5128,12 +5129,27 @@ window.criarCardHTML = function(p) {
 function campanhaBrindeDoCardapio(id) {
     const c = (window.__cardapios || []).find(x => x.id === (id || 'padrao'));
     const b = c && c.brinde;
-    return b && b.ativo && Number(b.minimo) > 0 ? { minimo: Number(b.minimo), texto: String(b.texto || 'Brinde').trim() || 'Brinde' } : null;
+    return b && b.ativo && Number(b.minimo) > 0 ? { minimo: Number(b.minimo), texto: String(b.texto || 'Brinde').trim() || 'Brinde', ini: b.ini || '', fim: b.fim || '', entregas: Array.isArray(b.entregas) ? b.entregas : [] } : null;
+}
+// 2026-12-08: a campanha vale para pedidos feitos dentro da validade e, se houver
+// datas escolhidas, só para entregas nessas datas/períodos e janelas de horário.
+function pedidoDentroDaCampanha(p, camp) {
+    if (!camp) return false;
+    const m = String(p.ID_do_Pedido || '').match(/(\d{4})(\d{2})(\d{2})(\d{2})(\d{2})/);
+    const criado = Number(p.createdAt || p.criadoEm) || (m ? new Date(+m[1], +m[2] - 1, +m[3], +m[4], +m[5]).getTime() : 0);
+    if (camp.ini && criado && criado < new Date(camp.ini).getTime()) return false;
+    if (camp.fim && criado && criado > new Date(camp.fim).getTime()) return false;
+    if (!camp.entregas.length) return true;
+    const d = parseDataBR(p.Data_Entrega); if (!d) return false;
+    const iso = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    const hm = String(p.Horario_Entrega || '').match(/(\d{1,2}):(\d{2})/);
+    const h = hm ? `${hm[1].padStart(2, '0')}:${hm[2]}` : '';
+    return camp.entregas.some(e => iso >= e.de && iso <= (e.ate || e.de) && (!h || ((!e.hIni || h >= e.hIni) && (!e.hFim || h <= e.hFim))));
 }
 function brindeDoPedido(p, total) {
     const camp = campanhaBrindeDoCardapio(p.CardapioId);
     const valor = typeof total === 'number' ? total : calcularValorPedido(p);
-    const auto = !!(camp && valor >= camp.minimo - 0.001);
+    const auto = !!(camp && valor >= camp.minimo - 0.001 && pedidoDentroDaCampanha(p, camp));
     const manual = p.Brinde === true || p.Brinde === false;
     const tem = manual ? p.Brinde === true : auto;
     return { tem, auto, manual: manual && p.Brinde !== auto, minimo: camp ? camp.minimo : 0, texto: camp ? camp.texto : 'Brinde' };
@@ -5155,29 +5171,48 @@ window.alternarBrindePedido = async function(id) {
 window.abrirCampanhaBrinde = function(i) {
     const c = window.__cardapios[i]; if (!c) return;
     const b = c.brinde || {};
+    window.__brindeEnt = (Array.isArray(b.entregas) ? b.entregas : []).map(e => ({ ...e }));
     let m = document.getElementById('modal-brinde-cardapio');
-    if (!m) { m = document.createElement('div'); m.id = 'modal-brinde-cardapio'; m.className = 'modal'; document.body.appendChild(m); }
-    m.innerHTML = `<div class="modal-content" style="max-width:440px;">
-        <div class="modal-header"><h3><i class="fas fa-gift"></i> Brinde · ${escapeHtmlPedido(c.nome)}</h3><button class="close-modal" onclick="window.closeModal('modal-brinde-cardapio')">&times;</button></div>
+    if (!m) { m = document.createElement('div'); m.id = 'modal-brinde-cardapio'; m.className = 'modal'; m.addEventListener('click', e => { if (e.target === m) window.closeModal('modal-brinde-cardapio'); }); document.body.appendChild(m); }
+    m.innerHTML = `<div class="modal-content" style="max-width:560px;">
+        <div class="modal-header"><h3>Brinde · ${escapeHtmlPedido(c.nome)}</h3><button class="close-modal" onclick="window.closeModal('modal-brinde-cardapio')">&times;</button></div>
         <div class="modal-body">
-            <label class="brinde-linha-ativo"><input type="checkbox" id="brinde-ativo" ${b.ativo ? 'checked' : ''}> Campanha ativa neste cardápio</label>
-            <div class="form-grid" style="margin-top:12px;">
-                <div><label>Pedidos a partir de (R$)</label><input type="number" id="brinde-minimo" min="0" step="0.01" inputmode="decimal" value="${b.minimo != null ? b.minimo : 200}"></div>
-                <div><label>Texto da etiqueta</label><input type="text" id="brinde-texto" maxlength="30" value="${escapeHtmlPedido(b.texto || 'Brinde')}"></div>
-            </div>
-            <small class="campo-ajuda" style="margin-top:10px;">Os pedidos deste cardápio com valor igual ou maior aparecem com a etiqueta nos cartões. Em cada pedido, o botão <i class="fas fa-gift"></i> marca ou tira o brinde à mão.</small>
-            <div style="display:flex; gap:10px; margin-top:16px;"><button type="button" class="btn btn-outline" style="flex:1;" onclick="window.closeModal('modal-brinde-cardapio')">Cancelar</button><button type="button" class="btn btn-primary" style="flex:1;" onclick="window.salvarCampanhaBrinde(${i})">Salvar</button></div>
-        </div></div>`;
+            <div class="rd-brinde-top"><div><label>Pedidos a partir de (R$)</label><input type="text" inputmode="decimal" id="brinde-minimo" value="${String(b.minimo != null ? b.minimo : 200).replace('.', ',')}"></div>
+                <label class="rd-switch"><input type="checkbox" id="brinde-ativo" ${b.ativo ? 'checked' : ''}><span></span>Campanha ativa</label></div>
+            <label>Texto da etiqueta</label><input type="text" id="brinde-texto" maxlength="30" value="${escapeHtmlPedido(b.texto || 'Brinde')}">
+            <div class="rd-incluir"><div class="rd-incluir-cab"><label>Validade (pedidos feitos entre)</label></div>
+                <div class="rd-g2"><div><label>Início</label><input type="datetime-local" id="brinde-ini" value="${escapeHtmlPedido(b.ini || '')}"></div><div><label>Fim</label><input type="datetime-local" id="brinde-fim" value="${escapeHtmlPedido(b.fim || '')}"></div></div></div>
+            <div class="rd-incluir"><div class="rd-incluir-cab"><label>Entregas que contam</label><button type="button" class="btn btn-outline rd-mini" onclick="window.rdBrindeAddEnt()"><i class="fas fa-plus"></i> Data ou período</button></div>
+                <div id="brinde-entregas"></div></div>
+        </div>
+        <div class="rd-mdl-rod"><button type="button" class="btn btn-outline" onclick="window.closeModal('modal-brinde-cardapio')">Cancelar</button><button type="button" class="btn btn-primary" onclick="window.salvarCampanhaBrinde(${i})">Salvar</button></div></div>`;
+    window.rdBrindeRender();
     window.openModal('modal-brinde-cardapio');
 };
+window.rdBrindeLer = function() {
+    document.querySelectorAll('#brinde-entregas .rd-brinde-ent').forEach((el, i) => { const e = window.__brindeEnt[i]; if (!e) return; ['de', 'ate', 'hIni', 'hFim'].forEach(k => { e[k] = el.querySelector(`[data-k="${k}"]`).value; }); });
+};
+window.rdBrindeRender = function() {
+    const box = document.getElementById('brinde-entregas'); if (!box) return;
+    box.innerHTML = window.__brindeEnt.length ? window.__brindeEnt.map((e, i) => `<div class="rd-brinde-ent">
+        <div><label>Data</label><input type="date" data-k="de" value="${e.de || ''}"></div><div><label>Até (opcional)</label><input type="date" data-k="ate" value="${e.ate || ''}"></div>
+        <div><label>Das</label><input type="time" data-k="hIni" value="${e.hIni || ''}"></div><div><label>Até as</label><input type="time" data-k="hFim" value="${e.hFim || ''}"></div>
+        <button type="button" class="rd-ib del" aria-label="Tirar" onclick="window.rdBrindeLer(); window.__brindeEnt.splice(${i}, 1); window.rdBrindeRender()"><i class="fas fa-trash"></i></button></div>`).join('') : '<div class="rd-mudo">Todas as entregas</div>';
+};
+window.rdBrindeAddEnt = function() { window.rdBrindeLer(); window.__brindeEnt.push({ de: '', ate: '', hIni: '', hFim: '' }); window.rdBrindeRender(); };
 window.salvarCampanhaBrinde = async function(i) {
     const c = window.__cardapios[i]; if (!c) return;
-    const minimo = Math.max(0, parseFloat(String(document.getElementById('brinde-minimo')?.value || '0').replace(',', '.')) || 0);
-    c.brinde = { ativo: !!document.getElementById('brinde-ativo')?.checked, minimo, texto: String(document.getElementById('brinde-texto')?.value || '').trim() || 'Brinde' };
+    window.rdBrindeLer();
+    const minimo = Math.max(0, parseFloat(String(document.getElementById('brinde-minimo')?.value || '0').replace(/\./g, '').replace(',', '.')) || 0);
+    const entregas = window.__brindeEnt.filter(e => e.de).map(e => ({ de: e.de, ate: e.ate && e.ate >= e.de ? e.ate : '', hIni: e.hIni || '', hFim: e.hFim || '' }));
+    if (window.__brindeEnt.some(e => !e.de && (e.ate || e.hIni || e.hFim))) return window.showToast('Coloque a data em cada linha de entrega.', true);
+    const ini = document.getElementById('brinde-ini')?.value || '', fim = document.getElementById('brinde-fim')?.value || '';
+    if (ini && fim && fim < ini) return window.showToast('O fim da validade precisa ser depois do início.', true);
+    c.brinde = { ativo: !!document.getElementById('brinde-ativo')?.checked, minimo, texto: String(document.getElementById('brinde-texto')?.value || '').trim() || 'Brinde', ini, fim, entregas };
     try { await salvarCardapios(); window.showToast('Campanha salva!'); } catch (e) { console.error(e); window.showToast('Erro ao salvar a campanha.', true); return; }
     window.closeModal('modal-brinde-cardapio');
     try { window.filtrarPedidos?.(); } catch (e) {}
-    window.abrirGerenciarCardapios();
+    window.rdRenderCardapios?.();
 };
 
 window.copiarPedido = function(id) {
@@ -5185,7 +5220,7 @@ window.copiarPedido = function(id) {
     if (!p) return;
 
     const tituloModalPedido = document.querySelector('#edit-modal-pedido .modal-header h3');
-    if (tituloModalPedido) tituloModalPedido.textContent = 'Copiar Pedido';
+    if (tituloModalPedido) tituloModalPedido.textContent = 'Copiar pedido';
 
     const novoId = gerarPedidoId('CPD');
 
@@ -5322,7 +5357,7 @@ window.atualizarStatusPagamentoDireto = async function(id, sel) { window.mostrar
 window.abrirModalEdicao = function(id) {
     const p = window.todosPedidos.find(x => x.ID_do_Pedido === id); if(!p) return;
     const tituloModalPedido = document.querySelector('#edit-modal-pedido .modal-header h3');
-    if (tituloModalPedido) tituloModalPedido.textContent = 'Editar Pedido';
+    if (tituloModalPedido) tituloModalPedido.textContent = 'Editar pedido';
     window.editPedidoModoCopia = false;
     window.editPedidoIdCopiaOriginal = '';
     window.editPedidoStatusCopia = p.Status_do_Pedido || 'Pedidos Orçados';
@@ -6398,7 +6433,7 @@ window.abrirModalWhatsApp = function(id) {
     const p = window.todosPedidos.find(x => x.ID_do_Pedido === id); if (!p) return; window.pedidoWhatsAppAtual = id;
     const n = (p.Nome_Cliente || 'Cliente').trim().split(' ')[0];
     document.getElementById('whatsapp-confirm-title').textContent = `Contato com ${n}`;
-    document.getElementById('whatsapp-confirm-message').innerHTML = `<div style="display: flex; flex-direction: column; gap: 10px; margin: 20px 0;"><button class="btn btn-primary" onclick="window.confirmarEnvioWhatsApp('resumo')" style="width: 100%; justify-content:center;">Enviar resumo</button><button class="btn btn-secondary" onclick="window.confirmarEnvioWhatsApp('contato')" style="width: 100%; justify-content:center;">Entrar em contato</button><button class="btn btn-outline" onclick="window.confirmarEnvioWhatsApp('pronto')" style="width: 100%; border-color:#28a745; color:#28a745; justify-content:center;">Pedido Pronto</button></div>`;
+    document.getElementById('whatsapp-confirm-message').innerHTML = `<div class="rd-wa-opcoes"><button class="btn btn-primary" onclick="window.confirmarEnvioWhatsApp('resumo')"><i class="fab fa-whatsapp"></i> Enviar resumo</button><button class="btn btn-secondary" onclick="window.confirmarEnvioWhatsApp('contato')"><i class="far fa-comment"></i> Entrar em contato</button><button class="btn btn-outline rd-wa-pronto" onclick="window.confirmarEnvioWhatsApp('pronto')"><i class="fas fa-check"></i> Pedido pronto</button></div>`;
     document.getElementById('whatsapp-confirm-modal').style.display = 'flex';
 }
 
@@ -6763,7 +6798,7 @@ if (formAddEstoque) {
                 quantidadeMinima: parseFloat(document.getElementById('ae-minimo').value) || 0,
                 custo_medio_por_unidade: 0
             });
-            customAlert("Insumo Adicionado!");
+            customAlert("Insumo cadastrado!");
             window.closeModal('modal-add-estoque', 'form-add-estoque');
             loadEstoque();
         } catch(err) { 
@@ -6797,7 +6832,7 @@ if (formEditEstoque) {
                 quantidadeAtual: parseFloat(document.getElementById('ee-atual').value) || 0,
                 quantidadeMinima: parseFloat(document.getElementById('ee-minimo').value) || 0,
             });
-            customAlert("Insumo Atualizado!");
+            customAlert("Insumo atualizado!");
             window.closeModal('modal-edit-estoque', 'form-edit-estoque');
             loadEstoque();
         } catch(err) { 
@@ -11854,7 +11889,7 @@ window.criarLinhaGastoLoteHTML = function() {
             </div>
         </td>
         <td data-label="Medida:"><input class="gasto-lote-peso" type="text" placeholder="Medida"></td>
-        <td data-label="Quantidade:"><input class="gasto-lote-qtd" type="number" min="0" step="0.001" value="1" oninput="window.atualizarTotalGastoLote(this)"></td>
+        <td data-label="Quantidade:"><div class="rd-qtd-un"><input class="gasto-lote-qtd" type="number" min="0" step="0.001" value="1" oninput="window.atualizarTotalGastoLote(this)"><select class="gasto-lote-un" aria-label="Unidade da quantidade">${rdOpcoesUnGasto('')}</select></div></td>
         <td data-label="Unidade:"><input class="gasto-lote-unit" type="number" min="0" step="0.01" placeholder="0,00" oninput="window.atualizarTotalGastoLote(this)"></td>
         <td data-label="Total:"><input class="gasto-lote-total" type="number" min="0" step="0.01" value="0.00" readonly></td>
         <td data-label="Comprador:"><select class="gasto-lote-comprador"><option value="Caixa" selected>Caixa</option><option value="Arabela">Arabela</option><option value="Flávio">Flávio</option></select></td>
@@ -12066,6 +12101,7 @@ window.salvarGastosLote = async function() {
         const valorTotal = quantidade * valorUnidade;
         const comprador = row.querySelector('.gasto-lote-comprador')?.value || 'Caixa';
         const observacao = String(row.querySelector('.gasto-lote-obs')?.value || '').trim();
+        const unidadeQtd = row.querySelector('.gasto-lote-un')?.value || 'un';
 
         const linhaVazia = !itemId && !marca && !peso && !quantidade && !valorUnidade;
         if (linhaVazia) continue;
@@ -12086,6 +12122,7 @@ window.salvarGastosLote = async function() {
                 localCompra,
                 peso,
                 quantidade,
+                unidadeQtd,
                 valorUnidade,
                 valorTotal,
                 comprador,
@@ -13178,6 +13215,7 @@ const CAMPOS_IMG_TEMA = [
     ['imgTopo', 'Topo — faixa (imagem)', 'Cabeçalho da página inicial (3)', 'inicio', 1376, 196, 'Topo', 'header', '', 'topo.png'],
     ['logoPrincipal', 'Logo central — imagem', 'Logo grande da página inicial (5)', 'inicio', 800, 471, 'Logo', '.hero-logo-big', '', 'favu.png'],
     ['imgRodape', 'Rodapé — faixa (imagem)', 'Rodapé da página inicial (10)', 'inicio', 1376, 196, 'Rodapé', 'footer', '', 'roda.png'],
+    ['bgImg', 'Fundo — imagem', 'Imagem de fundo da página inicial', 'inicio', 1080, 1920, 'Tela', 'body', '', ''],
     ['logoMenu', 'Menu — logo', 'Logo do menu (12) · em branco = logo central', 'menu', 800, 471, 'Menu lateral', '.menu-logo-img', 'menu', 'favu.png'],
     ['imgQuemSomos', 'Janela — imagem', 'Imagem no topo da janela (19)', 'quemsomos', 600, 600, 'Janela Quem somos', '#aboutModal .modal-img', 'quemsomos', 'BS.png'],
     ['imgTopoCardapio', 'Topo — faixa (imagem)', 'Cabeçalho do cardápio · em branco = faixa padrão (não copia a da página inicial)', 'cardapio', 1376, 196, 'Topo', 'header', '', 'topo.png'],
@@ -13301,6 +13339,7 @@ function dadosPublicosTema(t) {
         out[k] = (k === 'bgCardapio' && normCor(v) === normCor(SITE_PADRAO_TEMA[k])) ? '' : v;
     });
     out.regrasCss = regrasCssTema(k => valorEfetivoTema(t, k));
+    out.bgModo = t.bgModo || 'cor'; out.bgVeu = Number(t.bgVeu ?? 40); out.bgVeuCor = t.bgVeuCor || '#F4E6CB';
     out.conteudoInicio = conteudoEfetivoTema(t, 'inicio');
     out.conteudoCardapio = conteudoEfetivoTema(t, 'cardapio');
     out.porCardapio = {};
@@ -13698,7 +13737,7 @@ window.enviarTemaAoVivo = function() {
     if (!f || !ed || f.dataset.pronta !== '1') return;
     const t = { id: ed.id || 'novo' };
     const valor = k => ed.cores[k] || basePadraoCampo(ed.id, k);
-    const dados = { bg: valor('bg'), card: valor('card'), txt: valor('txt'), acc: valor('acc'), bgCardapio: valor('bgCardapio'), regrasCss: regrasCssTema(valor) };
+    const dados = { bg: valor('bg'), card: valor('card'), txt: valor('txt'), acc: valor('acc'), bgCardapio: valor('bgCardapio'), regrasCss: regrasCssTema(valor), ...rdFundoExtra(ed, {}) };
     CHAVES_IMG_TEMA.forEach(k => {
         if (ed.arquivos[k]) { ed.__blobs = ed.__blobs || {}; if (!ed.__blobs[k] || ed.__blobs[k].f !== ed.arquivos[k]) ed.__blobs[k] = { f: ed.arquivos[k], u: URL.createObjectURL(ed.arquivos[k]) }; dados[k] = ed.__blobs[k].u; }
         else dados[k] = ed.imgs[k] || (ed.id !== 'padrao' ? (getTemaPadrao()[k] || '') : '');
@@ -13868,7 +13907,7 @@ window.salvarTema = async function() {
         const agendaInicio = juntar(document.getElementById('tema-agenda-ini-data')?.value, document.getElementById('tema-agenda-ini-hora')?.value);
         const agendaFim = juntar(document.getElementById('tema-agenda-fim-data')?.value, document.getElementById('tema-agenda-fim-hora')?.value || '23:59');
         if (agendaInicio && agendaFim && agendaFim <= agendaInicio) { customAlert('No agendamento, o fim precisa ser depois do início.', 'Atenção'); if (btn) { btn.disabled = false; btn.innerHTML = 'Salvar tema'; } return; }
-        const dados = { id: ed.id || gerarIdTema(), nome, ordem: anterior.ordem || Date.now(), agendaInicio, agendaFim, ...imgs };
+        const dados = { id: ed.id || gerarIdTema(), nome, ordem: anterior.ordem || Date.now(), agendaInicio, agendaFim, ...imgs, ...rdFundoExtra(ed, anterior) };
         // Botões e textos da página editada (iguais aos do Padrão = vazio, segue o Padrão).
         dados.conteudoInicio = anterior.conteudoInicio || '';
         dados.conteudoCardapio = anterior.conteudoCardapio || '';
@@ -14185,7 +14224,7 @@ function listaItensGastoComUso() {
     const usos = {};
     (allGastosLancamentos || []).forEach(l => { if (l.itemId) usos[l.itemId] = (usos[l.itemId] || 0) + 1; });
     return [...(allGastosItens || [])]
-        .map(i => ({ id: i.id, nome: String(i.nome || '').trim(), usos: usos[i.id] || 0 }))
+        .map(i => ({ id: i.id, nome: String(i.nome || '').trim(), medida: i.medida || 'Unidade', usos: usos[i.id] || 0 }))
         .sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR', { sensitivity: 'base' }));
 }
 
@@ -14220,7 +14259,7 @@ window.renderListaProdutosGasto = function() {
     window.__produtosGastoLista = itens;
     box.innerHTML = itens.length ? itens.map((it, i) => `
         <div class="marca-gasto-row">
-            <div><input type="text" value="${escapeHTMLGasto(it.nome)}" class="marca-gasto-nome-input" onkeydown="if(event.key==='Enter'){event.preventDefault(); window.renomearProdutoGasto(${i}, this.value);}"><small>${it.usos} lançamento(s)</small></div>
+            <div><input type="text" value="${escapeHTMLGasto(it.nome)}" class="marca-gasto-nome-input" onkeydown="if(event.key==='Enter'){event.preventDefault(); window.renomearProdutoGasto(${i}, this.value);}"><div class="rd-gi-med"><select aria-label="Medida" onchange="window.rdMedidaItemGasto(${i}, this.value)">${['Unidade', 'Peso', 'Líquido', 'Misto'].map(m => `<option ${it.medida === m ? 'selected' : ''}>${m}</option>`).join('')}</select><small>${it.usos} ${it.usos === 1 ? 'lançamento' : 'lançamentos'}</small></div></div>
             <button type="button" class="btn-action edit" title="Salvar novo nome" onclick="window.renomearProdutoGasto(${i}, this.closest('.marca-gasto-row').querySelector('input').value)"><i class="fas fa-check"></i></button>
             <button type="button" class="btn-action del" title="Excluir" onclick="window.excluirProdutoGastoLista(${i})"><i class="fas fa-trash"></i></button>
         </div>`).join('') : '<small style="color:#999;">Nenhum produto encontrado.</small>';
@@ -14577,7 +14616,7 @@ function renderCategoriasExcecao(containerId, selecionadas = []) {
         : '<small style="color:#999;">Nenhuma categoria cadastrada.</small>';
 }
 function lerCategoriasExcecao(containerId) {
-    return Array.from(document.querySelectorAll(`#${containerId} input[type="checkbox"]:checked`)).map(i => i.value);
+    return Array.from(document.querySelectorAll(`#${containerId} input[type="checkbox"]:checked:not([data-todas])`)).map(i => i.value);
 }
 (function() {
     const abrirNova = window.abrirModalNovaDataEspecifica;
@@ -15207,12 +15246,12 @@ function renderSeletoresCardapio() {
     document.querySelectorAll('[data-seletor-cardapio]').forEach(box => {
         const noOrcamento = !!box.closest('#t-orcamentos');
         // Com um só cardápio, não há o que escolher: só o botão para criar outros (em Categorias).
-        if (!varios) { box.innerHTML = box.closest('#t-cats') ? `<div class="seletor-cardapio-linha so-gerenciar"><button type="button" class="btn btn-outline seletor-cardapio-gerenciar" onclick="window.abrirGerenciarCardapios()"><i class="fas fa-cog"></i> Cardápios</button></div>` : ''; return; }
+        if (!varios) { box.innerHTML = ''; return; }
         const itens = noOrcamento ? window.__cardapios : opcoes;
         box.innerHTML = `<div class="seletor-cardapio-linha">
             <span class="seletor-cardapio-rotulo"><i class="fas fa-book-open"></i> Cardápio:</span>
             <div class="seletor-cardapio-opcoes">${itens.map(c => `<button type="button" class="seletor-cardapio-btn ${c.id === window.__cardapioAdmin || (noOrcamento && window.__cardapioAdmin === 'todos' && c.id === 'padrao') ? 'active' : ''} ${c.ativo === false ? 'pausado' : ''}" onclick="window.escolherCardapioAdmin('${c.id}')" title="${c.ativo === false ? 'Pausado no site' : ''}">${escapeHtmlPedido(c.nome)}${c.ativo === false ? ' <i class="fas fa-pause"></i>' : ''}</button>`).join('')}</div>
-            <button type="button" class="btn btn-outline seletor-cardapio-gerenciar" onclick="window.abrirGerenciarCardapios()"><i class="fas fa-cog"></i> Cardápios</button>
+            <select class="seletor-cardapio-sel" onchange="window.escolherCardapioAdmin(this.value)" aria-label="Cardápio">${itens.map(c => `<option value="${c.id}" ${c.id === window.__cardapioAdmin || (noOrcamento && window.__cardapioAdmin === 'todos' && c.id === 'padrao') ? 'selected' : ''}>${escapeHtmlPedido(c.nome)}${c.ativo === false ? ' (pausado)' : ''}</option>`).join('')}</select>
         </div>`;
     });
     renderCardapiosCategoria('ac', [window.__cardapioAdmin === 'todos' ? 'padrao' : window.__cardapioAdmin]);
@@ -15403,15 +15442,16 @@ function partesExcecao(chave) { const [data, cardapio] = String(chave || '').spl
 window.chaveExcecao = chaveExcecao;
 function selectCardapioExcecao(boxId, selId, atual, aoMudar) {
     const box = document.getElementById(boxId); if (!box) return;
-    box.innerHTML = `<select id="${selId}" onchange="${aoMudar}">${(window.__cardapios || [{ id: 'padrao', nome: 'Cardápio padrão' }]).map(c => `<option value="${c.id}" ${c.id === atual ? 'selected' : ''}>${escapeHtmlPedido(c.nome)}</option>`).join('')}</select>`;
+    const todos = selId === 'exc-cardapio-sel' && (window.__cardapios || []).length > 1 ? `<option value="__todos" ${atual === '__todos' ? 'selected' : ''}>Todos os cardápios</option>` : '';
+    box.innerHTML = `<select id="${selId}" onchange="${aoMudar}">${todos}${(window.__cardapios || [{ id: 'padrao', nome: 'Cardápio padrão' }]).map(c => `<option value="${c.id}" ${c.id === atual ? 'selected' : ''}>${escapeHtmlPedido(c.nome)}</option>`).join('')}</select>`;
 }
 // Categorias da restrição: só as do cardápio escolhido.
 function renderCategoriasExcecaoCardapio(containerId, cardapioId, marcadas) {
     const box = document.getElementById(containerId); if (!box) return;
-    const lista = (globalCategories || []).filter(c => cardapioDaCategoriaAdmin(c) === cardapioId).map(c => c.nome)
+    const lista = (globalCategories || []).filter(c => cardapioId === '__todos' || cardapiosDaCategoria(c).includes(cardapioId)).map(c => c.nome)
         .sort((a, b) => baseNomeCategoria(a).localeCompare(baseNomeCategoria(b), 'pt-BR'));
     const set = new Set(marcadas || []);
-    box.innerHTML = lista.length ? lista.map(n => `<label class="exc-cat-opcao"><input type="checkbox" value="${escapeHtmlPedido(n)}" ${set.has(n) ? 'checked' : ''}> <span>${escapeHtmlPedido(baseNomeCategoria(n))}</span></label>`).join('')
+    box.innerHTML = lista.length ? `<label class="exc-cat-opcao rd-exc-todas"><input type="checkbox" data-todas="1" ${set.size ? '' : 'checked'} onchange="if(this.checked) this.closest('.exc-categorias-lista').querySelectorAll('input:not([data-todas])').forEach(i => i.checked = false)"> <span>Todas</span></label>` + lista.map(n => `<label class="exc-cat-opcao"><input type="checkbox" value="${escapeHtmlPedido(n)}" ${set.has(n) ? 'checked' : ''} onchange="const t = this.closest('.exc-categorias-lista').querySelector('[data-todas]'); if (t) t.checked = !this.closest('.exc-categorias-lista').querySelector('input:not([data-todas]):checked')"> <span>${escapeHtmlPedido(baseNomeCategoria(n))}</span></label>`).join('')
         : '<small style="color:#999;">Nenhuma categoria neste cardápio.</small>';
 }
 window.trocarCardapioNovaExcecao = function() { renderCategoriasExcecaoCardapio('exc-categorias', document.getElementById('exc-cardapio-sel')?.value || 'padrao', []); };
@@ -15433,12 +15473,12 @@ window.salvarExcecaoData = async function() {
     const mensagem = document.getElementById('exc-mensagem')?.value.trim() || '';
     if (!ini) return window.showToast('Selecione uma data.', true);
     if (fim && fim < ini) return window.showToast('A data "Até" precisa ser depois do início.', true);
-    const payload = { indisponivel: !!fechado, horarios: fechado ? '' : horarios, mensagem: fechado ? mensagem : '', categorias: lerCategoriasExcecao('exc-categorias') };
+    const payload = { indisponivel: !!fechado, horarios: fechado ? '' : horarios, mensagem: fechado ? mensagem : '', categorias: lerCategoriasExcecao('exc-categorias'), etiqueta: (document.getElementById('exc-etiqueta')?.value || '').trim() };
     const regras = {};
     const d = new Date(`${ini}T12:00:00`), ate = new Date(`${fim || ini}T12:00:00`);
     for (let n = 0; d <= ate && n < 366; n++) {
         const iso = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-        regras[chaveExcecao(iso, cardapio)] = { ...payload };
+        (cardapio === '__todos' ? (window.__cardapios || []).map(c => c.id) : [cardapio]).forEach(cid => { regras[chaveExcecao(iso, cid)] = { ...payload }; });
         d.setDate(d.getDate() + 1);
     }
     window.mostrarLoading(true);
@@ -15463,7 +15503,7 @@ async function prepararEdicaoExcecao(chave, copiar) {
     document.getElementById('edit-exc-data-display').value = copiar ? '' : data;
     document.getElementById('edit-exc-fechado').checked = !!regra.indisponivel;
     document.getElementById('edit-exc-horas').value = regra.horarios || '';
-    document.getElementById('edit-exc-mensagem').value = regra.mensagem || '';
+    document.getElementById('edit-exc-mensagem').value = regra.mensagem || ''; const etqEd = document.getElementById('edit-exc-etiqueta'); if (etqEd) etqEd.value = regra.etiqueta || '';
     selectCardapioExcecao('edit-exc-cardapio-box', 'edit-exc-cardapio-sel', cardapio, 'window.trocarCardapioEditExcecao()');
     renderCategoriasExcecaoCardapio('edit-exc-categorias', cardapio, regra.categorias || []);
     window.toggleEditExcecaoCampos();
@@ -15488,7 +15528,7 @@ if (formEditExcecaoAgenda) formEditExcecaoAgenda.onsubmit = async function(e) {
     const cardapio = document.getElementById('edit-exc-cardapio-sel')?.value || 'padrao';
     const fechado = document.getElementById('edit-exc-fechado')?.checked;
     if (!data) return window.showToast('Informe a data específica.', true);
-    const payload = { indisponivel: !!fechado, horarios: fechado ? '' : (document.getElementById('edit-exc-horas')?.value.trim() || ''), mensagem: fechado ? (document.getElementById('edit-exc-mensagem')?.value.trim() || '') : '', categorias: lerCategoriasExcecao('edit-exc-categorias') };
+    const payload = { indisponivel: !!fechado, horarios: fechado ? '' : (document.getElementById('edit-exc-horas')?.value.trim() || ''), mensagem: fechado ? (document.getElementById('edit-exc-mensagem')?.value.trim() || '') : '', categorias: lerCategoriasExcecao('edit-exc-categorias'), etiqueta: (document.getElementById('edit-exc-etiqueta')?.value || '').trim() };
     const nova = chaveExcecao(data, cardapio);
     window.mostrarLoading(true);
     try {
@@ -15689,7 +15729,7 @@ function abrirEdicaoGrupo(g, copiar) {
     const fim = document.getElementById('edit-exc-data-fim'); if (fim) fim.value = copiar || g.fim === g.ini ? '' : g.fim;
     document.getElementById('edit-exc-fechado').checked = !!regra.indisponivel;
     document.getElementById('edit-exc-horas').value = regra.horarios || '';
-    document.getElementById('edit-exc-mensagem').value = regra.mensagem || '';
+    document.getElementById('edit-exc-mensagem').value = regra.mensagem || ''; const etqEd = document.getElementById('edit-exc-etiqueta'); if (etqEd) etqEd.value = regra.etiqueta || '';
     selectCardapioExcecao('edit-exc-cardapio-box', 'edit-exc-cardapio-sel', g.cardapio, 'window.trocarCardapioEditExcecao()');
     renderCategoriasExcecaoCardapio('edit-exc-categorias', g.cardapio, regra.categorias || []);
     window.toggleEditExcecaoCampos();
@@ -15723,7 +15763,7 @@ if (formEditExcecaoAgenda) formEditExcecaoAgenda.onsubmit = async function(e) {
     const fechado = document.getElementById('edit-exc-fechado')?.checked;
     if (!ini) return window.showToast('Informe a data específica.', true);
     if (fim && fim < ini) return window.showToast('A data "Até" precisa ser depois do início.', true);
-    const payload = { indisponivel: !!fechado, horarios: fechado ? '' : (document.getElementById('edit-exc-horas')?.value.trim() || ''), mensagem: fechado ? (document.getElementById('edit-exc-mensagem')?.value.trim() || '') : '', categorias: lerCategoriasExcecao('edit-exc-categorias') };
+    const payload = { indisponivel: !!fechado, horarios: fechado ? '' : (document.getElementById('edit-exc-horas')?.value.trim() || ''), mensagem: fechado ? (document.getElementById('edit-exc-mensagem')?.value.trim() || '') : '', categorias: lerCategoriasExcecao('edit-exc-categorias'), etiqueta: (document.getElementById('edit-exc-etiqueta')?.value || '').trim() };
     const novas = {}; diasDoPeriodo(ini, fim).forEach(d => { novas[chaveExcecao(d, cardapio)] = { ...payload }; });
     const antigas = (window.__excEdicaoChaves || []).filter(k => !(k in novas));
     window.mostrarLoading(true);
@@ -16563,11 +16603,12 @@ function atualizarEstoqueOrcamento() {
 // Só muda a aparência; as funções e os dados continuam os mesmos.
 // =====================================================================
 const RD_TRILHO = new Set(['t-pedidos', 't-gastos']); // no computador, essas abas usam o menu só com ícones
-function rdMarcarAba(id) {
+function rdMarcarAba(idAba) {
+    const id = ['t-cats', 't-cardapios'].includes(idAba) ? 't-prods' : idAba; // Categorias e Cardápios são subabas de Produtos
     document.querySelectorAll('#rd-side .rd-link[data-tab], #rd-bnav .rd-blink[data-tab], #rd-mais a[data-tab]').forEach(a => a.classList.toggle('active', a.dataset.tab === id));
     const naBarra = !!document.querySelector(`#rd-bnav .rd-blink[data-tab="${id}"]`);
     document.querySelector('#rd-bnav [data-mais]')?.classList.toggle('active', !naBarra);
-    document.body.classList.toggle('rd-trilho', RD_TRILHO.has(id));
+    rdAplicarMenu();
     document.body.dataset.aba = id;
 }
 (function() {
@@ -16579,6 +16620,9 @@ function rdMarcarAba(id) {
         return r;
     };
 })();
+// Menu lateral: abre e fecha pelo botão ao lado da logo, em qualquer aba (fica lembrado no aparelho).
+function rdAplicarMenu() { let ab = false; try { ab = localStorage.getItem('rd-menu-aberto') === '1'; } catch (e) {} document.body.classList.toggle('rd-trilho', !ab); }
+window.rdRecolherMenu = function() { let ab = false; try { ab = localStorage.getItem('rd-menu-aberto') === '1'; localStorage.setItem('rd-menu-aberto', ab ? '0' : '1'); } catch (e) {} rdAplicarMenu(); };
 window.rdMais = function(abrir) {
     const m = document.getElementById('rd-mais'); if (!m) return;
     m.classList.toggle('show', !!abrir);
@@ -16681,7 +16725,8 @@ window.criarCardHTML = function(p) {
             : `<span class="rd-ic ok" title="O estoque cobre os itens deste pedido"><i class="fas fa-check"></i></span>`;
     }
     const icObs = obs ? `<span class="rd-ic obs" title="${escapeHtmlPedido(obs)}"><i class="fas fa-note-sticky"></i></span>` : '';
-    const cardapio = p.CardapioId && p.CardapioId !== 'padrao' ? `<div class="rd-pc-cd">${escapeHtmlPedido(p.Cardapio || p.CardapioId)}</div>` : '';
+    const nomeCard = p.CardapioId ? (p.Cardapio || ((window.__cardapios || []).find(c => c.id === p.CardapioId) || {}).nome || p.CardapioId) : 'Cardápio padrão';
+    const cardapio = `<div class="rd-pc-cd"><span class="rd-tag-cd">${escapeHtmlPedido(String(nomeCard).replace(/^Cardápio\s+padrão$/i, 'Padrão'))}</span></div>`;
     const alertas = (al.atraso ? `<div class="rd-pc-al r"><i class="fas fa-circle-exclamation"></i>Em atraso</div>` : '')
         + (al.pagamento ? `<div class="rd-pc-al a"><i class="fas fa-circle-exclamation"></i>Pagamento pendente/incompleto</div>` : '');
     const cupom = rdCupomDescontoPedido(p);
@@ -17054,7 +17099,7 @@ window.renderProdsTable = function() {
         if (!busca) return true;
         return `${p.nome} ${baseNomeCategoria(p.categoria)} ${p.tamanho || ''} ${p.min || 1} ${p.preco} ${p.descricaoItem || ''} ${p.ativo ? 'visível' : 'oculto'}`.toLowerCase().includes(busca);
     });
-    if (!lista.length) { box.innerHTML = `<div class="panel-card rd-nada">Nenhum produto encontrado.</div>`; return; }
+    if (!lista.length) { box.innerHTML = `<div class="panel-card rd-nada">Nenhum item encontrado.</div>`; return; }
     const grupos = new Map();
     lista.slice().sort((a, b) => sortProducts({ nome: a.nome }, { nome: b.nome }) || sortProducts(a, b)).forEach(p => {
         const k = `${textoPuroProduto(p.nome).toLowerCase()}|||${textoPuroProduto(p.descricaoItem).toLowerCase()}`;
@@ -17162,14 +17207,14 @@ window.renderCatsTable = function() {
         const nProd = rdGruposCatalogo().filter(g => g.docs.some(p => catsDoProduto(p).includes(c.nome))).length;
         const min = Number(c.minTotal) > 0 ? c.minTotal : '—';
         return `<div class="rd-bxr rd-catr" data-cat-id="${c.id}">
-            <div class="rd-cat-nome"><button type="button" class="rd-drag" title="Arrastar para reorganizar" aria-label="Arrastar" onpointerdown="window.rdCatArrastar(event, '${c.id}')"><i class="fas fa-grip-vertical"></i></button><input type="checkbox" class="bulk-checkbox row-checkbox" value="${c.id}" onchange="window.checkSelection('categorias')" aria-label="Selecionar"><div><div class="rd-nmb">${escapeHtmlPedido(baseNomeCategoria(c.nome))}</div><span class="rd-sub2">${nProd} ${nProd === 1 ? 'produto' : 'produtos'}</span></div></div>
+            <div class="rd-cat-nome"><button type="button" class="rd-drag" title="Arrastar para reorganizar" aria-label="Arrastar" onpointerdown="window.rdCatArrastar(event, '${c.id}')"><i class="fas fa-grip-vertical"></i></button><input type="checkbox" class="bulk-checkbox row-checkbox" value="${c.id}" onchange="window.checkSelection('categorias')" aria-label="Selecionar"><div><div class="rd-nmb">${escapeHtmlPedido(baseNomeCategoria(c.nome))}</div><span class="rd-sub2">${nProd} ${nProd === 1 ? 'item' : 'itens'}</span></div></div>
             <div class="rd-cc"><span class="rd-rl">Cardápios</span><span class="rd-cat-cards">${cardapiosDaCategoria(c).length ? cardapiosDaCategoria(c).map(id => `<span>${escapeHtmlPedido(nomeCardapioEst(id).replace(/^Cardápio\s+padrão$/i, 'Padrão'))}</span>`).join('') : '<span class="rd-mudo">—</span>'}</span></div>
             <div class="rd-cc"><span class="rd-rl">Mínimo</span><span>${min}</span></div>
             <div class="rd-cc"><span class="rd-rl">Medida</span><span class="rd-med-l">${med[0]}</span><span class="rd-med-c">${med[1]}</span></div>
             <div class="rd-cc"><span class="rd-rl">Programação</span>${prog}${progRet}</div>
             <div class="rd-cc"><span class="rd-rl">Aviso</span><span class="rd-aviso ${temAviso ? 'sim' : 'nao'}" title="${temAviso ? escapeHtmlPedido(String(c.mensagemObs).replace(/<[^>]*>/g, ' ').trim()) : 'Sem aviso'}"><i class="fas fa-${temAviso ? 'circle-check' : 'circle-xmark'}"></i></span></div>
             <div class="rd-cc"><span class="rd-rl">Status</span><span class="rd-pill ${sv.visivelAgora ? 'g' : 'n'}">${sv.statusTexto}</span></div>
-            <div class="rd-acts rd-acts4"><button type="button" class="rd-ib ed" title="Editar" aria-label="Editar" onclick="window.openEditCat('${c.id}')"><i class="fas fa-pen"></i></button><button type="button" class="rd-ib cp" title="Copiar categoria" aria-label="Copiar" onclick="window.copyCat('${c.id}')"><i class="fas fa-copy"></i></button><button type="button" class="rd-ib ${sv.visivelAgora ? 'vis' : 'ocu'}" title="${sv.ativoManual ? 'Ocultar' : 'Mostrar'}" aria-label="Mostrar ou ocultar" onclick="window.togC('${c.id}', ${!sv.ativoManual})"><i class="fas fa-${sv.toggleIcone}"></i></button><button type="button" class="rd-ib del" title="Excluir" aria-label="Excluir" onclick="window.delC('${c.id}')"><i class="fas fa-trash"></i></button></div>
+            <div class="rd-acts rd-acts3"><button type="button" class="rd-ib ed" title="Editar" aria-label="Editar" onclick="window.openEditCat('${c.id}')"><i class="fas fa-pen"></i></button><button type="button" class="rd-ib ${sv.visivelAgora ? 'vis' : 'ocu'}" title="${sv.ativoManual ? 'Ocultar' : 'Mostrar'}" aria-label="Mostrar ou ocultar" onclick="window.togC('${c.id}', ${!sv.ativoManual})"><i class="fas fa-${sv.toggleIcone}"></i></button><button type="button" class="rd-ib del" title="Excluir" aria-label="Excluir" onclick="window.delC('${c.id}')"><i class="fas fa-trash"></i></button></div>
         </div>`;
     };
     box.innerHTML = `<div class="rd-bxh rd-cath"><span>Categoria</span><span>Cardápios</span><span>Mínimo</span><span>Medida</span><span>Programação</span><span>Aviso</span><span>Status</span><span>Ações</span></div>${lista.map(linha).join('')}`;
@@ -17212,9 +17257,9 @@ window.rdRenderCardapios = function() {
         const ativo = c.ativo !== false;
         return `<div class="rd-cdbox ${ativo ? '' : 'pausado'}">
             <div class="rd-cd-info">
-                <div class="rd-cd-tit"><span class="rd-nmb">${escapeHtmlPedido(c.nome)}</span>${c.id === 'padrao' ? '<span class="rd-pill n">Padrão</span>' : ''}${brinde ? `<span class="rd-cd-gift" title="Brinde ativo a partir de R$ ${formatarNumeroMoedaPedido(c.brinde.minimo)}"><i class="fas fa-gift"></i></span>` : ''}<span class="rd-pill ${ativo ? 'g' : 'n'}">${ativo ? 'Ativo' : 'Pausado'}</span></div>
-                <div class="rd-cd-cats">${cats.length ? cats.map(x => `<span>${escapeHtmlPedido(baseNomeCategoria(x.nome))}</span>`).join('') : '<span class="rd-mudo">Nenhuma categoria</span>'}</div>
-                <div class="rd-sub2">${cats.length} ${cats.length === 1 ? 'categoria' : 'categorias'}</div>
+                <div class="rd-cd-tit"><span class="rd-nmb">${escapeHtmlPedido(c.nome)}</span>${c.id === 'padrao' ? '<span class="rd-pill b">Padrão</span>' : ''}${brinde ? `<span class="rd-cd-gift" title="Brinde ativo a partir de R$ ${formatarNumeroMoedaPedido(c.brinde.minimo)}"><i class="fas fa-gift"></i></span>` : ''}<span class="rd-pill rd-cd-st ${ativo ? 'g' : 'n'}">${ativo ? 'Ativo' : 'Pausado'}</span></div>
+                <div class="rd-sub2">${cats.length} ${cats.length === 1 ? 'categoria' : 'categorias'} · ${(() => { const n = rdGruposCatalogo().filter(g => g.docs.some(p => catsDoProduto(p).some(c => cats.some(x => x.nome === c)))).length; return `${n} ${n === 1 ? 'item' : 'itens'}`; })()}</div>
+                <div class="rd-cd-cats">${cats.length ? cats.map(x => `<span>${escapeHtmlPedido(baseNomeCategoria(x.nome))}</span>`).join('') : ''}</div>
             </div>
             <div class="rd-acts rd-cd-acts">
                 <button type="button" class="rd-ib ed" title="Editar" aria-label="Editar" onclick="window.rdEditarCardapio(${i})"><i class="fas fa-pen"></i></button>
@@ -17355,9 +17400,11 @@ window.rdPreviewAviso = function(id) {
 function rdHorasTexto(regra) {
     if (!regra) return '';
     if (regra.indisponivel) return 'Fechado';
-    const h = regra.horarios || '';
-    const pv = window.previewHorariosAdmin ? window.previewHorariosAdmin(h).join(', ') : '';
-    return pv || h || 'Sem horários';
+    const h = String(regra.horarios || '').trim();
+    if (!h) return 'Sem horários';
+    // "08:00-19:00", "8h às 19h", "08h30 as 12h" → "8h às 19h" / "8h30 às 12h"
+    const hora = t => { const m = String(t).toLowerCase().replace(/(\d)\s*h\s*(\d)/, '$1:$2').replace(/[^0-9:]/g, '').split(':'); const hh = parseInt(m[0], 10); if (isNaN(hh)) return String(t).trim(); const mm = parseInt(m[1] || 0, 10); return `${hh}h${mm ? String(mm).padStart(2, '0') : ''}`; };
+    return h.split(',').map(b => b.trim()).filter(Boolean).map(b => { const p = b.split(/\s*(?:às|as|-|a)\s*/i).filter(Boolean); return p.length >= 2 ? `${hora(p[0])} às ${hora(p[p.length - 1])}` : hora(p[0]); }).join(', ');
 }
 function rdDiaCurto(iso) { const [a, m, d] = String(iso).split('-'); return d ? `${d}/${m}` : iso; }
 window.renderizarExcecoesAgendaLista = function() {
@@ -17368,7 +17415,17 @@ window.renderizarExcecoesAgendaLista = function() {
     const varios = (window.__cardapios || []).length > 1;
     const filtro = window.__cardapioAdmin || 'padrao';
     const chaves = Object.keys(dados).filter(k => filtro === 'todos' || partesExcecao(k).cardapio === filtro);
-    const grupos = agruparExcecoes(chaves, dados);
+    // Como no esboço: dias seguidos com a mesma etiqueta, cardápio, situação, categorias e
+    // mensagem ficam num cartão só, mesmo com horários diferentes (um dia por linha).
+    const base = agruparExcecoes(chaves, dados);
+    const assin = g => { const r = dados[g.chaves[0]] || {}; return JSON.stringify([g.cardapio, !!r.indisponivel, String(r.etiqueta || ''), String(r.mensagem || ''), [...(r.categorias || [])].sort()]); };
+    const grupos = [];
+    base.sort((x, y) => x.cardapio === y.cardapio ? x.ini.localeCompare(y.ini) : x.cardapio.localeCompare(y.cardapio)).forEach(g => {
+        const ult = grupos[grupos.length - 1];
+        const r = dados[g.chaves[0]] || {};
+        if (ult && r.etiqueta && assin(ult) === assin(g) && isoMaisUmDia(ult.fim) === g.ini) { ult.fim = g.fim; ult.chaves = ult.chaves.concat(g.chaves); ult.misto = true; }
+        else grupos.push({ ...g, chaves: g.chaves.slice() });
+    });
     window.__gruposExcecao = grupos;
     const card = (g, passada) => {
         const i = grupos.indexOf(g);
@@ -17378,14 +17435,16 @@ window.renderizarExcecoesAgendaLista = function() {
         const iguais = textos.every(t => t === textos[0]);
         const titulo = g.ini === g.fim ? rdDiaCurto(g.ini) : `${rdDiaCurto(g.ini)} a ${rdDiaCurto(g.fim)}`;
         const nomeCard = ((window.__cardapios || []).find(c => c.id === g.cardapio) || {}).nome || g.cardapio;
-        const tags = [regra.etiqueta ? `<span class="rd-tag">${escapeHtmlPedido(regra.etiqueta)}</span>` : '', varios ? `<span class="rd-onde">${escapeHtmlPedido(nomeCard)}</span>` : ''].join('');
-        const dias = !iguais ? `<div class="rd-exc-dias">${regras.map((x, n) => `<div><b>${rdDiaCurto(partesExcecao(x.k).data)}</b><span>${escapeHtmlPedido(textos[n])}</span></div>`).join('')}</div>` : '';
+        const tags = regra.etiqueta ? `<span class="rd-tag">${escapeHtmlPedido(regra.etiqueta)}</span>` : '';
+        const dias = !iguais ? `<div class="rd-exc-dias">${regras.map((x, n) => `<div><b>${rdDiaCurto(partesExcecao(x.k).data)}</b><span>${escapeHtmlPedido(textos[n])}</span><button type="button" class="rd-ib ed rd-exc-dia-ed" title="Editar este dia" aria-label="Editar este dia" onclick="window.editarExcecaoData('${x.k}')"><i class="fas fa-pen"></i></button></div>`).join('')}</div>` : '';
         const cats = Array.isArray(regra.categorias) && regra.categorias.length ? `<div class="rd-exc-cats">Só para: ${regra.categorias.map(c => escapeHtmlPedido(baseNomeCategoria(c))).join(', ')}</div>` : '';
         const msg = regra.mensagem ? `<div class="rd-exc-msg"><i class="far fa-comment"></i> ${escapeHtmlPedido(regra.mensagem)}</div>` : '';
         return `<div class="rd-exc ${passada ? 'passada' : ''}">
-            <div class="rd-exc-tit"><b>${titulo}</b>${iguais ? `<span class="rd-exc-h">· ${escapeHtmlPedido(textos[0])}</span>` : ''}${tags}</div>
-            ${dias}${cats}${msg}
-            <div class="rd-acts"><button type="button" class="rd-ib ed" title="Editar" aria-label="Editar" onclick="window.editarGrupoExcecao(${i})"><i class="fas fa-pen"></i></button><button type="button" class="rd-ib cp" title="Copiar" aria-label="Copiar" onclick="window.copiarGrupoExcecao(${i})"><i class="fas fa-copy"></i></button><button type="button" class="rd-ib del" title="Excluir" aria-label="Excluir" onclick="window.deletarGrupoExcecao(${i})"><i class="fas fa-trash"></i></button></div>
+            <div class="rd-exc-tit"><b>${titulo}</b>${regra.indisponivel ? '<span class="rd-pill r">Fechado</span>' : (iguais ? `<span class="rd-exc-h">· ${escapeHtmlPedido(textos[0])}</span>` : '')}${tags}</div>
+            ${dias}
+            <div class="rd-exc-vale"><i class="fas fa-book-open"></i> ${escapeHtmlPedido(nomeCard.replace(/^Cardápio\s+padrão$/i, 'Padrão'))} · ${Array.isArray(regra.categorias) && regra.categorias.length ? regra.categorias.map(c => escapeHtmlPedido(baseNomeCategoria(c))).join(', ') : 'Todas as categorias'}</div>
+            ${msg}
+            <div class="rd-acts">${iguais ? `<button type="button" class="rd-ib ed" title="Editar" aria-label="Editar" onclick="window.editarGrupoExcecao(${i})"><i class="fas fa-pen"></i></button><button type="button" class="rd-ib cp" title="Copiar" aria-label="Copiar" onclick="window.copiarGrupoExcecao(${i})"><i class="fas fa-copy"></i></button>` : ''}<button type="button" class="rd-ib del" title="Excluir" aria-label="Excluir" onclick="window.deletarGrupoExcecao(${i})"><i class="fas fa-trash"></i></button></div>
         </div>`;
     };
     const at = grupos.filter(g => g.fim >= hoje).sort((a, b) => a.ini.localeCompare(b.ini));
@@ -17464,7 +17523,7 @@ window.renderGastosLancamentosLista = function() {
             ${cel('Marca', escapeHTMLGasto(l.marca || l.nome || '—'))}
             ${cel('Local', window.formatarLocalComTagGasto(l.localCompra))}
             ${cel('Medida', escapeHTMLGasto(l.peso || '—'))}
-            ${cel('Quantidade', (Number(l.quantidade) || 0).toLocaleString('pt-BR', { maximumFractionDigits: 3 }))}
+            ${cel('Quantidade', `${(Number(l.quantidade) || 0).toLocaleString('pt-BR', { maximumFractionDigits: 3 })} ${escapeHTMLGasto(l.unidadeQtd || 'un')}`)}
             ${cel('Unidade', formatarMoedaGasto(l.valorUnidade), 'nw')}
             ${cel('Total', `<b>${formatarMoedaGasto(t)}</b>`, 'nw')}
             ${cel('Comprador', escapeHTMLGasto(l.comprador || '—'))}
@@ -17754,7 +17813,16 @@ window.rdFechSalvarMov = async function(tipo) {
 // pode estar em vários cardápios (campo "cardapios"). O site lê os dois.
 // =====================================================================
 function rdChaveProd(p) { return `${textoPuroProduto(p.nome).toLowerCase()}|||${textoPuroProduto(p.descricaoItem).toLowerCase()}`; }
+// Agrupamento do catálogo: guardado só durante a mesma renderização (evita
+// recalcular a lista inteira para cada categoria/linha).
+let __rdGruposCache = null;
 function rdGruposCatalogo() {
+    if (__rdGruposCache) return __rdGruposCache;
+    __rdGruposCache = rdGruposCatalogoCalc();
+    queueMicrotask(() => { __rdGruposCache = null; });
+    return __rdGruposCache;
+}
+function rdGruposCatalogoCalc() {
     const g = new Map();
     allProducts.slice().sort((a, b) => sortProducts({ nome: a.nome }, { nome: b.nome }) || sortProducts(a, b)).forEach(p => {
         const k = rdChaveProd(p);
@@ -17808,12 +17876,12 @@ function rdDescTamanhos(g) {
 function rdRenderProdsCategoria(pre) {
     const box = document.getElementById(`${pre}-produtos-sel`); if (!box) return;
     const gs = rdGruposCatalogo().filter(g => window.__rdCatProds[pre].has(g.k));
-    box.innerHTML = gs.length ? gs.map(g => `<span class="rd-chip">${escapeHtmlPedido(g.nome)}<button type="button" aria-label="Tirar" onclick="window.__rdCatProds['${pre}'].delete('${escapeHtmlPedido(g.k).replace(/'/g, '&#39;')}'); window.rdRenderProdsCategoria('${pre}')"><i class="fas fa-xmark"></i></button></span>`).join('') : '<span class="rd-mudo">Nenhum produto</span>';
+    box.innerHTML = gs.length ? gs.map(g => `<span class="rd-chip">${escapeHtmlPedido(g.nome)}<button type="button" aria-label="Tirar" onclick="window.__rdCatProds['${pre}'].delete('${escapeHtmlPedido(g.k).replace(/'/g, '&#39;')}'); window.rdRenderProdsCategoria('${pre}')"><i class="fas fa-xmark"></i></button></span>`).join('') : '<span class="rd-mudo">Nenhum item</span>';
 }
 window.rdRenderProdsCategoria = rdRenderProdsCategoria;
 window.rdAbrirSeletorProdutos = function(pre) {
     const itens = rdGruposCatalogo().map(g => ({ k: g.k, nome: g.nome, sub: rdDescTamanhos(g) }));
-    window.rdSeletor({ titulo: 'Incluir produtos', itens, marcados: window.__rdCatProds[pre], aoAplicar: set => { window.__rdCatProds[pre] = set; rdRenderProdsCategoria(pre); } });
+    window.rdSeletor({ titulo: 'Incluir itens', itens, marcados: window.__rdCatProds[pre], aoAplicar: set => { window.__rdCatProds[pre] = set; rdRenderProdsCategoria(pre); } });
 };
 async function rdAplicarProdutosCategoria(nome, keys, nomeAntigo) {
     const ops = [];
@@ -17848,7 +17916,7 @@ window.rdNovaCategoria = function() {
         const keys = new Set(window.__rdCatProds.ac);
         await orig.call(this, e);
         if (document.getElementById('modal-add-cat')?.classList.contains('show')) return;
-        try { await rdAplicarProdutosCategoria(nome, keys); } catch (err) { console.error(err); window.showToast('A categoria foi criada, mas houve erro ao incluir os produtos.', true); }
+        try { await rdAplicarProdutosCategoria(nome, keys); } catch (err) { console.error(err); window.showToast('A categoria foi criada, mas houve erro ao incluir os itens.', true); }
         window.renderCatsTable(); window.renderProdsTable?.(); window.renderOrcamentoMenu?.();
     }; }
     if (fe) { const orig = fe.onsubmit; fe.onsubmit = async function(e) {
@@ -17859,7 +17927,7 @@ window.rdNovaCategoria = function() {
         const keys = new Set(window.__rdCatProds.ec);
         await orig.call(this, e);
         if (document.getElementById('modal-editar-cat')?.classList.contains('show')) return;
-        try { await rdAplicarProdutosCategoria(nome, keys); } catch (err) { console.error(err); window.showToast('Erro ao atualizar os produtos da categoria.', true); }
+        try { await rdAplicarProdutosCategoria(nome, keys); } catch (err) { console.error(err); window.showToast('Erro ao atualizar os itens da categoria.', true); }
         window.renderCatsTable(); window.renderProdsTable?.(); window.renderOrcamentoMenu?.();
     }; }
 })();
@@ -17884,7 +17952,7 @@ window.__rdCardCats = new Set();
 function rdRenderCatsCardapio() {
     const box = document.getElementById('rd-cd-cats-sel'); if (!box) return;
     const cats = orderedCategoriesList().filter(c => window.__rdCardCats.has(c.id));
-    box.innerHTML = cats.length ? cats.map((c, n) => `<div><b>${n + 1}</b><span>${escapeHtmlPedido(baseNomeCategoria(c.nome))}</span><button type="button" class="rd-ib del" aria-label="Tirar" onclick="window.__rdCardCats.delete('${c.id}'); window.rdRenderCatsCardapio()"><i class="fas fa-xmark"></i></button></div>`).join('') : '<div class="rd-mudo">Nenhuma categoria</div>';
+    box.innerHTML = cats.length ? cats.map((c, n) => `<div><b>${n + 1}</b><span>${escapeHtmlPedido(baseNomeCategoria(c.nome))}<small class="rd-cd-itens">${rdGruposCatalogo().filter(g => g.docs.some(p => catsDoProduto(p).includes(c.nome))).map(g => escapeHtmlPedido(g.nome)).join(' · ') || 'Nenhum item'}</small></span><button type="button" class="rd-ib del" aria-label="Tirar" onclick="window.__rdCardCats.delete('${c.id}'); window.rdRenderCatsCardapio()"><i class="fas fa-xmark"></i></button></div>`).join('') : '<div class="rd-mudo">Nenhuma categoria</div>';
 }
 window.rdRenderCatsCardapio = rdRenderCatsCardapio;
 window.rdAbrirSeletorCategorias = function() {
@@ -17979,9 +18047,9 @@ window.renderProdsTable = function() {
     const box = document.getElementById('tbl-produtos'); if (!box) return;
     setTimeout(() => window.observarFotosProdutos?.(), 0);
     const busca = normEst(document.getElementById('search-prod')?.value || '');
-    const grupos = rdGruposCatalogo().filter(g => !busca || normEst(`${g.nome} ${g.desc} ${g.docs.map(p => `${p.tamanho || ''} ${p.min || ''} ${p.preco}`).join(' ')}`).includes(busca));
+    const grupos = rdGruposCatalogo().filter(g => !busca || normEst(`${g.nome} ${g.desc} ${g.docs.map(p => `${p.tamanho || ''} ${p.min || ''} ${p.preco} ${catsDoProduto(p).join(' ')}`).join(' ')}`).includes(busca));
     const dup = rdGruposCatalogo().filter(g => rdLinhasProd(g).some(ps => ps.length > 1)).length;
-    let html = dup ? `<div class="rd-aviso-dup"><span><b>${dup}</b> ${dup === 1 ? 'produto está repetido' : 'produtos estão repetidos'} em categorias diferentes.</span><button type="button" class="btn btn-outline rd-mini" onclick="window.rdUnificarProdutos()">Unificar</button></div>` : '';
+    let html = dup ? `<div class="rd-aviso-dup"><span><b>${dup}</b> ${dup === 1 ? 'item está repetido' : 'itens estão repetidos'} em categorias diferentes.</span><button type="button" class="btn btn-outline rd-mini" onclick="window.rdUnificarProdutos()">Unificar</button></div>` : '';
     if (!grupos.length) { box.innerHTML = html + '<div class="panel-card rd-nada">Nenhum produto encontrado.</div>'; return; }
     grupos.forEach(g => {
         const base = g.docs[0];
@@ -17999,13 +18067,24 @@ window.renderProdsTable = function() {
         html += `<div class="rd-pbox">
             <input type="checkbox" class="bulk-checkbox rd-pbox-ck" title="Selecionar" aria-label="Selecionar" onchange="window.rdSelProd(this)">
             <div class="rd-pbox-foto">${foto}</div>
-            <div class="rd-pbox-info"><div class="rd-nmb">${window.formatText(base.nome || '')}</div>${base.descricaoItem ? `<div class="rd-pbox-desc">${window.formatText(base.descricaoItem)}</div>` : ''}</div>
+            <div class="rd-pbox-info"><div class="rd-nmb">${window.formatText(base.nome || '')}</div>${base.descricaoItem ? `<div class="rd-pbox-desc">${window.formatText(base.descricaoItem)}</div>` : ''}<div class="rd-pbox-onde">${rdOndeItem(g)}</div></div>
             <div class="rd-vars"><div class="rd-vt rd-vt-h"><span>${usaTam ? 'Tamanho' : 'Mínimo'}</span><span>Preço</span><span>Status</span><span>Ações</span></div>${vars}</div>
         </div>`;
     });
     box.innerHTML = html;
     setTimeout(() => window.iniciarCarrosseisAutomaticosAdmin?.(box), 80);
 };
+// Onde o item aparece: "Cardápio › Categoria" para cada lugar.
+function rdOndeItem(g) {
+    const lugares = new Set();
+    g.docs.forEach(p => catsDoProduto(p).forEach(n => {
+        const c = globalCategories.find(x => x.nome === n); if (!c) return;
+        const cards = cardapiosDaCategoria(c);
+        if (!cards.length) lugares.add(`Sem cardápio › ${baseNomeCategoria(n)}`);
+        cards.forEach(id => lugares.add(`${curtoCardapioEst(id)} › ${baseNomeCategoria(n)}`));
+    }));
+    return lugares.size ? [...lugares].sort().map(l => `<span class="rd-onde">${escapeHtmlPedido(l)}</span>`).join('') : '<span class="rd-onde fora">Fora das categorias</span>';
+}
 function rdLinhasProd(g) {
     const usaTam = g.docs.some(p => String(p.tamanho || '').trim());
     const m = new Map();
@@ -18035,7 +18114,7 @@ window.rdUnificarProdutos = function() {
                 return updateDoc(doc(db, EST_ITENS, it.id), { vinculos: vs, produtos: vs.map(v => v.produtoId) });
             }).filter(Boolean));
             allProducts = allProducts.filter(p => !troca[p.id]);
-            window.showToast('Produtos unificados!');
+            window.showToast('Itens unificados!');
             loadProds();
         } catch (e) { console.error(e); window.showToast('Erro ao unificar.', true); }
         window.mostrarLoading?.(false);
@@ -18106,7 +18185,7 @@ window.renderEstoqueLista = function() {
             if (it.tipo === 'peso' && g.consumo > 0) {
                 const un = Math.max(0, Math.floor((Math.max(0, fisico) + 1e-9) / g.consumo));
                 const sobra = Math.max(0, fisico) - un * g.consumo;
-                rende = ` <em>| rende ${fmtEst(un)} un${sobra > 1e-9 ? ` · sobra ${fmtEst(Math.round(sobra * 100) / 100)} g` : ''}</em>`;
+                if (un > 0) rende = ` <em>| rende ${fmtEst(un)} un${sobra > 1e-9 ? ` · sobra ${fmtEst(Math.round(sobra * 100) / 100)} g` : ''}</em>`;
             }
             return `<span><b>${escEst(g.nome)}</b> – ${fmtEst(g.consumo)} ${unEst(it)}${rende}</span>`;
         }).join('') || '<span class="rd-mudo">Nenhum item usa este material ainda</span>';
@@ -18192,7 +18271,7 @@ function rdRenderFormMaterial() {
         <div class="rd-incluir"><div class="rd-incluir-cab"><label>Itens que usam (${f.tipo === 'peso' ? 'gramas por unidade' : 'unidades por item'})</label><button type="button" class="btn btn-outline rd-mini" onclick="window.rdMatIncluir()"><i class="fas fa-plus"></i> Incluir itens</button></div>
         <div id="rd-mat-itens" class="rd-mat-itens">${linhas || '<div class="rd-mudo">Nenhum item</div>'}</div></div>
         ${it ? '' : `<label>Já tem pronto agora? (opcional)</label><div class="est-linha2"><input type="text" inputmode="decimal" id="est-form-inicial" placeholder="0"><span class="est-un">${un}</span></div>`}
-        <div class="est-bts"><button type="button" class="btn btn-outline" onclick="window.closeModal('modal-est-item')">Cancelar</button><button type="button" class="btn btn-primary" onclick="window.rdSalvarMaterial()">${it ? 'Salvar' : 'Criar material'}</button></div>`, 560);
+        <div class="est-bts"><button type="button" class="btn btn-outline" onclick="window.closeModal('modal-est-item')">Cancelar</button><button type="button" class="btn btn-primary" onclick="window.rdSalvarMaterial()">Salvar</button></div>`, 560);
 }
 window.rdMatTipo = function(t) { rdLerFormMaterial(); const f = window.__rdMat; if (f.tipo === t) return; f.tipo = t; if (t === 'unidade') f.usos.forEach(u => { u.consumo = '1'; }); rdRenderFormMaterial(); };
 window.rdMatTirar = function(i) { rdLerFormMaterial(); window.__rdMat.usos.splice(i, 1); rdRenderFormMaterial(); };
@@ -18241,3 +18320,379 @@ window.rdSalvarMaterial = async function() {
     window.mostrarLoading?.(false);
 };
 window.abrirFormItemEstoque = window.rdFormMaterial;
+
+// Datas específicas (2026-12-08): lista objetiva — Data, Situação, Horários, Vale para, Mensagem, Ações.
+
+// Novo item por tamanho: já vem P, M e G com peso e preço. O preço de M e G é
+// calculado pelo peso, na proporção do P (dá para mudar à vontade).
+(function() {
+    const medida = window.rdMedidaProd;
+    window.rdMedidaProd = function(pre, m, inicial) {
+        medida.apply(this, arguments);
+        if (pre !== 'a' || m !== 'tam') return;
+        const cont = document.getElementById('variations-container'); if (!cont) return;
+        cont.innerHTML = '';
+        ['P', 'M', 'G'].forEach(() => window.addVariation(true, false));
+        [...cont.querySelectorAll('.variation-block')].forEach((b, i) => {
+            const tam = b.querySelector('.v-tam'); if (tam) tam.value = ['P', 'M', 'G'][i];
+            const preco = b.querySelector('.v-preco');
+            const grade = b.querySelector('.form-grid');
+            const peso = document.createElement('div');
+            peso.innerHTML = `<label>Peso (kg)</label><input type="text" inputmode="decimal" class="v-peso" placeholder="${['1', '2', '3'][i]}">`;
+            if (grade && preco) grade.insertBefore(peso, preco.closest('div'));
+            const minBox = b.querySelector('.v-min')?.closest('div'); if (minBox) minBox.style.display = 'none';
+            if (preco && i > 0) preco.addEventListener('input', () => { preco.dataset.manual = '1'; });
+        });
+        cont.addEventListener('input', rdPrecoProporcional);
+    };
+    function num(v) { return parseFloat(String(v || '').replace(',', '.')) || 0; }
+    function rdPrecoProporcional(e) {
+        const bs = [...document.querySelectorAll('#variations-container .variation-block')];
+        if (bs.length < 2 || !bs[0].querySelector('.v-peso')) return;
+        const p0 = num(bs[0].querySelector('.v-preco')?.value), w0 = num(bs[0].querySelector('.v-peso')?.value);
+        if (!(p0 > 0 && w0 > 0)) return;
+        bs.slice(1).forEach(b => {
+            const pr = b.querySelector('.v-preco'), w = num(b.querySelector('.v-peso')?.value);
+            if (!pr || pr.dataset.manual === '1' || e?.target === pr || !(w > 0)) return;
+            pr.value = (Math.round(p0 * w / w0 * 100) / 100).toFixed(2);
+        });
+    }
+    // Ao salvar, o peso entra no tamanho: "P (1,5kg)".
+    document.getElementById('form-add-prod')?.addEventListener('submit', () => {
+        document.querySelectorAll('#variations-container .variation-block').forEach(b => {
+            const t = b.querySelector('.v-tam'), w = b.querySelector('.v-peso');
+            if (t && w && String(w.value).trim() && !/\(/.test(t.value)) t.value = `${t.value.trim()} (${String(w.value).trim().replace('.', ',')}kg)`;
+        });
+    }, true);
+})();
+
+// =====================================================================
+// REVISÃO 2026-12-08 (padronização e robustez)
+// =====================================================================
+// Aviso rápido: um só por vez (o tempo reinicia a cada aviso novo), cores da paleta,
+// e avisos de validação aparecem como alerta (não como sucesso).
+(function() {
+    let timer = null;
+    window.showToast = function(msg, isError = false) {
+        const t = document.getElementById('toast'); if (!t) return;
+        t.textContent = msg;
+        t.classList.toggle('rd-toast-erro', !!isError);
+        t.style.backgroundColor = '';
+        t.style.display = 'block';
+        t.setAttribute('role', isError ? 'alert' : 'status');
+        clearTimeout(timer);
+        timer = setTimeout(() => { t.style.display = 'none'; }, isError ? 4500 : 3000);
+    };
+    const alerta = window.customAlert;
+    window.customAlert = function(msg, title) {
+        if (title === undefined || title === 'Sucesso!' || title === 'Sucesso') {
+            const ok = /!\s*$/.test(String(msg || ''));
+            return window.showToast(msg, !ok);
+        }
+        return alerta.call(this, msg, title);
+    };
+})();
+
+// Janela de categoria: o básico (nome, itens, mínimo, medida) fica à vista;
+// comunicado, programação e retirada viram seções que abrem e fecham.
+function rdSecoesCat(pre) {
+    const form = document.getElementById(pre === 'ac' ? 'form-add-cat' : 'form-edit-cat'); if (!form) return;
+    if (!form.dataset.rdSecoes) {
+        form.dataset.rdSecoes = '1';
+        const partes = [
+            [form.querySelector(`#${pre}-obs-editor`)?.closest('.cat-rich-wrapper'), 'Comunicado da categoria', 'far fa-comment', 'com'],
+            [form.querySelector(`#${pre}-inid`)?.closest('.cat-schedule-box'), 'Programar exibição', 'far fa-calendar', 'prog'],
+            [form.querySelector(`#${pre}-entini`)?.closest('.cat-schedule-box'), 'Datas permitidas para retirada', 'fas fa-bag-shopping', 'ret']
+        ];
+        partes.forEach(([el, tit, ic, k]) => {
+            if (!el) return;
+            const d = document.createElement('details'); d.className = 'rd-sec'; d.dataset.k = k;
+            d.innerHTML = `<summary><i class="${ic}"></i><span>${tit}</span><em class="rd-sec-st"></em><i class="fas fa-chevron-down rd-sec-chev"></i></summary><div class="rd-sec-corpo"></div>`;
+            el.parentNode.insertBefore(d, el);
+            d.querySelector('.rd-sec-corpo').appendChild(el);
+            el.querySelector('.cat-schedule-title')?.remove();
+            el.querySelector(':scope > label')?.remove?.();
+        });
+        form.addEventListener('input', () => rdSecoesCatStatus(pre));
+        form.addEventListener('change', () => rdSecoesCatStatus(pre));
+    }
+    rdSecoesCatStatus(pre, true);
+}
+function rdSecoesCatStatus(pre, abrir) {
+    const v = id => String(document.getElementById(id)?.value || '').trim();
+    const txt = id => String(document.getElementById(id)?.innerText || '').trim();
+    const st = { com: !!txt(`${pre}-obs-editor`), prog: !!(v(`${pre}-inid`) || v(`${pre}-fimd`)), ret: !!(v(`${pre}-entini`) || v(`${pre}-entfim`)) };
+    document.querySelectorAll(`#${pre === 'ac' ? 'form-add-cat' : 'form-edit-cat'} details.rd-sec`).forEach(d => {
+        const on = st[d.dataset.k];
+        d.querySelector('.rd-sec-st').textContent = on ? 'Preenchido' : '';
+        if (abrir) d.open = false;
+    });
+}
+(function() {
+    const ed = window.openEditCat;
+    if (ed) window.openEditCat = function() { const r = ed.apply(this, arguments); Promise.resolve(r).then(() => rdSecoesCat('ec')); return r; };
+    const nv = window.rdNovaCategoria;
+    if (nv) window.rdNovaCategoria = function() { const r = nv.apply(this, arguments); setTimeout(() => rdSecoesCat('ac'), 0); return r; };
+})();
+
+
+// Esc fecha só a janela de cima (antes fechava todas e perdia o que estava aberto embaixo).
+document.addEventListener('keydown', function(ev) {
+    if (ev.key !== 'Escape') return;
+    const abertas = [...document.querySelectorAll('.modal.show, .modal[style*="display: flex"], .modal[style*="display:flex"], .modal-direct[style*="display: flex"], .modal-direct[style*="display: block"]')]
+        .filter(m => m.offsetParent !== null || getComputedStyle(m).position === 'fixed');
+    if (!abertas.length) return;
+    ev.stopImmediatePropagation();
+    const z = m => parseInt(getComputedStyle(m).zIndex, 10) || 0;
+    const topo = abertas.reduce((a, b) => (z(b) >= z(a) ? b : a));
+    if (topo.classList.contains('modal-direct')) topo.style.display = 'none';
+    else window.closeModal(topo.id);
+}, true);
+
+// Rótulos das janelas sem dois-pontos no fim ("Telefone:" → "Telefone"), como nas janelas novas.
+(function() {
+    const limpar = raiz => (raiz || document).querySelectorAll('.modal label, .modal-direct label').forEach(l => {
+        const n = [...l.childNodes].reverse().find(x => x.nodeType === 3 && x.textContent.trim());
+        if (n && /:\s*$/.test(n.textContent)) n.textContent = n.textContent.replace(/\s*:\s*$/, '');
+    });
+    limpar();
+    const abrir = window.openModal;
+    if (typeof abrir === 'function') window.openModal = function(id) { const r = abrir.apply(this, arguments); try { limpar(document.getElementById(id)); } catch (e) {} return r; };
+})();
+// Barras de seleção: o texto "N selecionados" segue a fonte do painel (tira o estilo antigo fixo).
+document.querySelectorAll('.bulk-actions-bar > span[style]').forEach(s => s.removeAttribute('style'));
+(function() {
+    const ck = window.checkSelection;
+    window.checkSelection = function(type) {
+        const r = ck.apply(this, arguments);
+        try {
+            const c = document.getElementById(`count-${type}`); const sp = c && c.parentElement;
+            if (sp && type === 'produtos') {
+                const n = document.querySelectorAll('#tbl-produtos .rd-pbox-ck:checked').length || Number(c.textContent) || 0;
+                c.textContent = n;
+                const t = [...sp.childNodes].find(x => x.nodeType === 3 && x.textContent.trim());
+                if (t) t.textContent = n === 1 ? ' item selecionado' : ' itens selecionados';
+            }
+        } catch (e) {}
+        return r;
+    };
+})();
+
+// =====================================================================
+// EDITOR DE TEMA como no esboço aprovado: nome na largura toda, agendamento
+// sempre à vista logo abaixo, e "Editar" com as 6 partes do site em botões
+// iguais (3 por linha; 2 no celular). "Menu lateral" mostra os dois menus
+// (página inicial e cardápio) juntos.
+// =====================================================================
+(function() {
+    const abrir = window.abrirEditorTema;
+    window.abrirEditorTema = function() {
+        const r = abrir.apply(this, arguments);
+        try { rdOrganizarEditorTema(); } catch (e) { console.warn(e); }
+        return r;
+    };
+    function rdOrganizarEditorTema() {
+        const m = document.getElementById('modal-editor-tema'); if (!m) return;
+        const campos = m.querySelector('.tema-editor-campos'); if (!campos || campos.dataset.rd) return;
+        campos.dataset.rd = '1';
+        // Agendamento fixo, logo abaixo do nome
+        const ag = m.querySelector('[data-bloco="agenda"]');
+        const nome = m.querySelector('#tema-nome')?.parentElement;
+        if (ag && nome) {
+            const box = document.createElement('div'); box.className = 'rd-tema-agenda';
+            box.innerHTML = '<div class="rd-tema-rot">Agendamento</div>';
+            const grade = ag.querySelector('.form-grid'); if (grade) box.appendChild(grade);
+            nome.after(box); ag.remove();
+        }
+        // Botões das partes do site
+        const grupos = m.querySelector('.tema-areas-grupos');
+        if (grupos) {
+            const partes = [['inicio', 'inicio', 'Página inicial'], ['menu', 'inicio', 'Menu lateral'], ['quemsomos', 'inicio', 'Quem somos'], ['cardapio', 'cardapio', 'Cardápio'], ['resumo', 'cardapio', 'Janela do resumo'], ['info', 'cardapio', 'Informações do pedido']];
+            const novo = document.createElement('div'); novo.className = 'rd-tema-partes';
+            novo.innerHTML = '<div class="rd-tema-rot">Editar</div><div class="rd-tema-grade">' + partes.map(([b, pg, n]) => `<button type="button" class="rd-tema-parte" data-bloco-btn="${pg}:${b}" onclick="window.trocarBlocoTema('${b}', '${pg}')">${n}</button>`).join('') + '</div>';
+            grupos.replaceWith(novo);
+        }
+        m.querySelector('.tema-editor-campos > .tema-secao-ajuda')?.remove();
+        // Rótulos dentro dos dois menus laterais
+        [['inicio:menu', 'Na página inicial'], ['cardapio:menu', 'No cardápio']].forEach(([k, t]) => {
+            const b = m.querySelector(`[data-bloco="${k}"]`); if (b && !b.querySelector('.rd-tema-sub')) b.insertAdjacentHTML('afterbegin', `<div class="rd-tema-sub">${t}</div>`);
+        });
+        window.trocarBlocoTema(window.__temaEdicao?.bloco || 'inicio', window.__temaEdicao?.pagina || 'inicio');
+    }
+    const trocar = window.trocarBlocoTema;
+    window.trocarBlocoTema = function(bloco, pg) {
+        const r = trocar.apply(this, arguments);
+        if (bloco === 'menu') {
+            ['inicio:menu', 'cardapio:menu'].forEach(k => { const p = document.querySelector(`#modal-editor-tema [data-bloco="${k}"]`); if (p) p.style.display = ''; });
+            document.querySelectorAll('#modal-editor-tema .rd-tema-parte').forEach(b => b.classList.toggle('active', /:menu$/.test(b.dataset.blocoBtn)));
+        }
+        return r;
+    };
+})();
+// Lançar gastos: nomes dos campos sem dois-pontos ("Item:" → "Item") no tablet e no celular.
+(function() {
+    const limpar = () => document.querySelectorAll('#modal-gastos-lote td[data-label]:not([data-rot])').forEach(td => { td.dataset.rot = td.dataset.label.replace(/:\s*$/, ''); });
+    const alvo = document.getElementById('modal-gastos-lote');
+    if (alvo && window.MutationObserver) new MutationObserver(limpar).observe(alvo, { childList: true, subtree: true });
+})();
+
+// Janelas pequenas (contato, pagamento, mover, resumos): cabeçalho como as outras janelas.
+(function() {
+    const ajustar = (id, titulo) => {
+        const m = document.getElementById(id); if (!m || m.dataset.rd) return; m.dataset.rd = '1';
+        const c = m.querySelector('.modal-content'); if (!c) return;
+        c.classList.add('rd-mini-modal'); c.style.textAlign = '';
+        const h = c.querySelector('h3'); const x = c.querySelector(':scope > .close-modal');
+        const cab = document.createElement('div'); cab.className = 'modal-header';
+        const h3 = document.createElement('h3'); if (h) { h3.id = h.id || ''; h3.textContent = h.textContent; h.remove(); } if (titulo) h3.textContent = titulo;
+        const fx = document.createElement('button'); fx.className = 'close-modal'; fx.innerHTML = '&times;'; fx.onclick = () => { m.style.display = 'none'; };
+        x?.remove(); cab.append(h3, fx); c.prepend(cab);
+        const b = c.querySelector('.modal-body'); if (b) b.style.paddingTop = '';
+    };
+    ajustar('whatsapp-confirm-modal'); ajustar('bulk-payment-modal'); ajustar('bulk-move-modal'); ajustar('resumos-modal');
+    ['bulk-payment-modal', 'bulk-move-modal'].forEach(id => { const m = document.getElementById(id); m?.addEventListener('click', e => { if (e.target === m) m.style.display = 'none'; }); });
+})();
+
+// =====================================================================
+// GASTOS (2026-12-08): medida do item, unidade da quantidade, foto da nota
+// fiscal e, no celular, cada linha do lançamento recolhível.
+// =====================================================================
+const UN_GASTO = { Unidade: ['un', 'cx', 'pct'], Peso: ['g', 'kg'], 'Líquido': ['ml', 'L'], Misto: ['un', 'cx', 'pct', 'g', 'kg', 'ml', 'L'] };
+function rdOpcoesUnGasto(medida, atual) {
+    const lista = UN_GASTO[medida] || UN_GASTO.Misto;
+    return lista.map(u => `<option value="${u}" ${u === atual ? 'selected' : ''}>${u}</option>`).join('');
+}
+window.rdOpcoesUnGasto = rdOpcoesUnGasto;
+window.rdMedidaItemGasto = async function(idx, medida) {
+    const item = (window.__produtosGastoLista || [])[idx]; if (!item) return;
+    try {
+        await updateDoc(doc(db, 'gastos_itens', item.id), { medida, updatedAt: Date.now() });
+        const it = (allGastosItens || []).find(x => x.id === item.id); if (it) it.medida = medida;
+        window.showToast('Medida salva!');
+    } catch (e) { console.error(e); window.showToast('Erro ao salvar a medida.', true); }
+};
+document.addEventListener('change', e => {
+    const sel = e.target.closest?.('.gasto-lote-item'); if (!sel) return;
+    const row = sel.closest('.gasto-lote-row'); const un = row?.querySelector('.gasto-lote-un'); if (!un) return;
+    const it = (allGastosItens || []).find(x => x.id === sel.value);
+    const med = it?.medida || 'Misto';
+    un.innerHTML = rdOpcoesUnGasto(med, (UN_GASTO[med] || [])[0]);
+    rdTituloLinhaGasto(row);
+});
+(function() {
+    const wrap = document.querySelector('#gasto-lote-nota-unica')?.closest('.gasto-nota-wrap'); if (!wrap || wrap.querySelector('.rd-nota-anexo')) return;
+    wrap.insertAdjacentHTML('beforeend', `<label class="gastos-icon-btn rd-nota-anexo" title="Anexar foto da nota"><i class="fas fa-paperclip"></i><input type="file" accept="image/*" hidden onchange="window.rdAnexarNotaGasto(this)"></label>`);
+})();
+window.rdAnexarNotaGasto = async function(inp) {
+    const f = inp.files && inp.files[0]; if (!f) return;
+    const campo = document.getElementById('gasto-lote-nota-unica');
+    try {
+        window.mostrarLoading?.(true);
+        const url = await upImg(f);
+        if (campo) campo.value = url;
+        window.showToast('Nota anexada!');
+    } catch (e) { console.error(e); window.showToast('Erro ao anexar a nota.', true); }
+    window.mostrarLoading?.(false); inp.value = '';
+};
+(function() {
+    const abrir = window.abrirNotaFiscalGasto;
+    window.abrirNotaFiscalGasto = function(botao) {
+        const url = String(botao.closest('.gasto-nota-wrap')?.querySelector('input')?.value || botao.dataset?.url || '').trim();
+        if (/^data:image\//.test(url)) { const w = window.open(); if (w) w.document.write(`<img src="${url}" style="max-width:100%">`); return; }
+        return abrir.apply(this, arguments);
+    };
+})();
+function rdTituloLinhaGasto(row) {
+    const cab = row?.querySelector('.rd-gl-cab'); if (!cab) return;
+    const sel = row.querySelector('.gasto-lote-item');
+    const op = sel && sel.selectedOptions && sel.selectedOptions[0];
+    const nome = sel && sel.value && op && sel.value !== window.SENTINELA_ADICIONAR_GASTO ? op.textContent : 'Novo item';
+    const tot = Number(row.querySelector('.gasto-lote-total')?.value || 0);
+    cab.querySelector('span').textContent = nome;
+    cab.querySelector('b').textContent = `R$ ${tot.toFixed(2).replace('.', ',')}`;
+}
+function rdCabLinhasGasto() {
+    const rows = [...document.querySelectorAll('#gastos-lote-rows .gasto-lote-row')];
+    rows.forEach(row => {
+        if (!row.querySelector('.rd-gl-cab')) {
+            const td = document.createElement('td'); td.className = 'rd-gl-cab'; td.colSpan = 20;
+            td.innerHTML = '<span></span><b></b><i class="fas fa-chevron-down"></i>';
+            td.onclick = () => row.classList.toggle('rd-fechada');
+            row.prepend(td);
+            if (rows.length > 1) rows.forEach(r => { if (r !== row) r.classList.add('rd-fechada'); });
+        }
+        rdTituloLinhaGasto(row);
+    });
+}
+(function() {
+    const alvo = document.getElementById('gastos-lote-rows');
+    let ocupado = false;
+    if (alvo && window.MutationObserver) new MutationObserver(() => { if (ocupado) return; ocupado = true; try { rdCabLinhasGasto(); } catch (e) {} ocupado = false; }).observe(alvo, { childList: true });
+    document.addEventListener('input', e => { const r = e.target.closest?.('.gasto-lote-row'); if (r) rdTituloLinhaGasto(r); });
+})();
+
+// Recorte quadrado: girar (90°) e centralizar, além de zoom, posição e original.
+window.rdGirarCropProduto = function() {
+    const st = window.produtoCropState; if (!st || !st.img) return;
+    const src = st.img, w = src.naturalWidth || src.width, h = src.naturalHeight || src.height;
+    const c = document.createElement('canvas'); c.width = h; c.height = w;
+    const ctx = c.getContext('2d'); ctx.translate(h / 2, w / 2); ctx.rotate(Math.PI / 2); ctx.drawImage(src, -w / 2, -h / 2);
+    st.img = c;
+    window.rdCentralizarCropProduto();
+};
+window.rdCentralizarCropProduto = function() {
+    const x = document.getElementById('produto-crop-x'), y = document.getElementById('produto-crop-y');
+    if (x) x.value = 50; if (y) y.value = 50;
+    window.atualizarCropProdutoControle?.();
+    window.renderCropProdutoCanvas?.();
+};
+
+
+// =====================================================================
+// FUNDO DA PÁGINA INICIAL (esboço do editor de tema): Cor ou Imagem.
+// Com imagem: véu translúcido por cima (cor e transparência), cobrindo a tela
+// toda, sem repetir.
+// =====================================================================
+function rdFundoExtra(ed, anterior) {
+    const x = ed?.fundo || {};
+    return { bgModo: x.modo || anterior.bgModo || 'cor', bgVeu: Number(x.veu ?? anterior.bgVeu ?? 40), bgVeuCor: x.veuCor || anterior.bgVeuCor || '#F4E6CB' };
+}
+(function() {
+    const abrir = window.abrirEditorTema;
+    window.abrirEditorTema = function(id = '') {
+        const r = abrir.apply(this, arguments);
+        try { rdMontarFundoTema(id); } catch (e) { console.warn(e); }
+        return r;
+    };
+    function rdMontarFundoTema(id) {
+        const ed = window.__temaEdicao; if (!ed) return;
+        const t = temasLista.find(x => x.id === id) || {};
+        ed.fundo = { modo: t.bgModo || (t.bgImg ? 'imagem' : 'cor'), veu: Number(t.bgVeu ?? 40), veuCor: t.bgVeuCor || '#F4E6CB' };
+        const bloco = document.querySelector('#modal-editor-tema [data-bloco="inicio:inicio"]'); if (!bloco || bloco.querySelector('.rd-fundo')) return;
+        const campoCor = bloco.querySelector('[data-campo="bg"]');
+        const campoImg = bloco.querySelector('[data-campo-img="bgImg"]');
+        const box = document.createElement('div'); box.className = 'rd-fundo';
+        box.innerHTML = `<div class="rd-tema-rot">Fundo da página inicial</div>
+            <div class="rd-seg rd-fundo-seg"><button type="button" data-m="cor">Cor</button><button type="button" data-m="imagem">Imagem</button></div>
+            <div class="rd-fundo-cor"></div>
+            <div class="rd-fundo-img"><div class="rd-fundo-imgcampo"></div>
+                <div class="rd-fundo-veu"><label>Translucidez (véu por cima)</label><div class="rd-fundo-range"><input type="range" min="0" max="90" step="5" value="${ed.fundo.veu}"><b>${ed.fundo.veu}%</b></div></div>
+                <div class="rd-g2"><div><label>Cor do véu</label><input type="color" class="rd-fundo-veucor" value="${ed.fundo.veuCor}"></div><div><label>Encaixe</label><select disabled><option>Cobrir tudo (sem repetir)</option></select></div></div>
+            </div>`;
+        const primeiro = bloco.querySelector('.tema-secao') || bloco.lastElementChild;
+        bloco.insertBefore(box, bloco.querySelector('.tema-secao-rotulo') || bloco.firstChild);
+        if (campoCor) box.querySelector('.rd-fundo-cor').appendChild(campoCor);
+        if (campoImg) box.querySelector('.rd-fundo-imgcampo').appendChild(campoImg);
+        const aplicar = () => {
+            box.querySelectorAll('.rd-fundo-seg button').forEach(b => b.classList.toggle('active', b.dataset.m === ed.fundo.modo));
+            box.querySelector('.rd-fundo-cor').style.display = ed.fundo.modo === 'cor' ? '' : 'none';
+            box.querySelector('.rd-fundo-img').style.display = ed.fundo.modo === 'imagem' ? '' : 'none';
+            window.enviarTemaAoVivo?.();
+        };
+        box.querySelectorAll('.rd-fundo-seg button').forEach(b => b.onclick = () => { ed.fundo.modo = b.dataset.m; aplicar(); });
+        const rg = box.querySelector('input[type=range]');
+        rg.oninput = () => { ed.fundo.veu = Number(rg.value); box.querySelector('.rd-fundo-range b').textContent = `${rg.value}%`; window.enviarTemaAoVivo?.(); };
+        box.querySelector('.rd-fundo-veucor').oninput = e => { ed.fundo.veuCor = e.target.value; window.enviarTemaAoVivo?.(); };
+        aplicar();
+    }
+})();
