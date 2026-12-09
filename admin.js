@@ -11901,8 +11901,8 @@ window.criarLinhaGastoLoteHTML = function() {
                 <input type="text" class="gasto-marca-novo-input" placeholder="Nome da nova marca" style="display:none;" onkeydown="if(event.key==='Enter'){event.preventDefault(); this.blur();}" onblur="window.confirmarNovaMarcaGastoInline(this)">
             </div>
         </td>
-        <td data-label="Medida:" class="rd-td-oculto"><input class="gasto-lote-peso" type="text" placeholder="Medida"></td>
-        <td data-label="Quantidade:"><div class="rd-qtd-un"><input class="gasto-lote-qtd" type="number" min="0" step="0.001" value="1" oninput="window.atualizarTotalGastoLote(this)"><select class="gasto-lote-un" aria-label="Unidade da quantidade">${rdOpcoesUnGasto('')}</select></div></td>
+        <td data-label="Quantidade:"><input class="gasto-lote-qtd" type="number" min="0" step="any" value="1" title="Quantos itens foram comprados" oninput="window.atualizarTotalGastoLote(this)"></td>
+        <td data-label="Medida de cada:"><div class="rd-qtd-un"><input class="gasto-lote-med-v" type="number" min="0" step="any" placeholder="Ex: 500" title="Medida de cada item (ex.: pote de 500 g)"><select class="gasto-lote-un" aria-label="Unidade da medida">${rdOpcoesUnGasto('')}</select></div></td>
         <td data-label="Valor unitário:"><input class="gasto-lote-unit" type="number" min="0" step="0.01" placeholder="0,00" oninput="window.atualizarTotalGastoLote(this)"></td>
         <td data-label="Desconto:"><input class="gasto-lote-desc" type="number" min="0" step="0.01" placeholder="0,00" oninput="window.atualizarTotalGastoLote(this)"></td>
         <td data-label="Total:"><input class="gasto-lote-total" type="number" min="0" step="0.01" value="0.00" readonly></td>
@@ -12111,14 +12111,16 @@ window.salvarGastosLote = async function() {
     for (const row of rows) {
         const itemId = row.querySelector('.gasto-lote-item')?.value || '';
         const marca = String(row.querySelector('.gasto-lote-marca-select')?.value || '').trim();
-        const peso = row.querySelector('.gasto-lote-peso')?.value.trim() || row.querySelector('.gasto-lote-un')?.value || '';
+        const medidaValor = Number(row.querySelector('.gasto-lote-med-v')?.value || 0);
+        const medidaUn = row.querySelector('.gasto-lote-un')?.value || 'un';
+        const peso = medidaValor ? `${String(medidaValor).replace('.', ',')} ${medidaUn}` : '';
         const quantidade = Number(row.querySelector('.gasto-lote-qtd')?.value || 0);
         const valorUnidade = Number(row.querySelector('.gasto-lote-unit')?.value || 0);
         const desconto = Math.max(0, Number(row.querySelector('.gasto-lote-desc')?.value || 0));
         const valorTotal = Math.max(0, quantidade * valorUnidade - desconto);
         const comprador = row.querySelector('.gasto-lote-comprador')?.value || 'Caixa';
         const observacao = String(row.querySelector('.gasto-lote-obs')?.value || '').trim();
-        const unidadeQtd = row.querySelector('.gasto-lote-un')?.value || 'un';
+        const unidadeQtd = 'un';
 
         const linhaVazia = !itemId && !marca && !peso && !quantidade && !valorUnidade;
         if (linhaVazia) continue;
@@ -12140,6 +12142,8 @@ window.salvarGastosLote = async function() {
                 peso,
                 quantidade,
                 unidadeQtd,
+                medidaValor,
+                medidaUn,
                 desconto,
                 valorUnidade,
                 valorTotal,
@@ -17559,7 +17563,7 @@ window.renderGastosLancamentosLista = function() {
             <div class="rd-gl-item"><b>${escapeHTMLGasto(l.itemNome || '')}</b></div>
             ${cel('Marca', escapeHTMLGasto(l.marca || l.nome || '—'))}
             ${cel('Local', window.formatarLocalComTagGasto(l.localCompra))}
-            ${cel('Medida', escapeHTMLGasto(l.unidadeQtd || l.peso || '—'))}
+            ${cel('Medida', escapeHTMLGasto(l.peso || '—'))}
             ${cel('Quantidade', `${(Number(l.quantidade) || 0).toLocaleString('pt-BR', { maximumFractionDigits: 3 })} ${escapeHTMLGasto(l.unidadeQtd || 'un')}`)}
             ${cel('Unidade', formatarMoedaGasto(l.valorUnidade), 'nw')}
             ${cel('Total', `<b>${formatarMoedaGasto(t)}</b>${Number(l.desconto) > 0 ? `<small class="rd-gl-desc">- ${formatarMoedaGasto(l.desconto)} desc.</small>` : ''}`, 'nw')}
