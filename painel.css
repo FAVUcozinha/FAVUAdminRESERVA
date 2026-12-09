@@ -2369,3 +2369,104 @@ html body.rd .rd-nt-ajuda { margin: 10px 0 0; font-size: 12.5px; color: var(--rd
   html body.rd #admin-panel .rd-fp-n { margin-bottom: 0 !important; }
   html body.rd #admin-panel .rd-fp-v { margin-top: 10px !important; white-space: nowrap; }
 }
+/* rd27: Clientes — letra como seleção no celular/tablet; editar dados */
+html body.rd #admin-panel #t-clientes .rd-cli-letra-fi { display: none; }
+@media (max-width: 1100px) {
+  html body.rd #admin-panel #t-clientes .rd-cli-letra-fi { display: flex; }
+  html body.rd #admin-panel .rd-cli-letras { display: none !important; }
+  html body.rd #admin-panel #t-clientes .rd-filtros.rd-f-busca { grid-template-columns: minmax(0, 1fr) 160px 220px auto; }
+}
+@media (max-width: 640px) { html body.rd #admin-panel #t-clientes .rd-filtros.rd-f-busca { grid-template-columns: 1fr !important; } }
+html body.rd .rd-cli-modal .rd-cli-btns { margin-left: auto; display: flex; gap: 8px; align-self: center; flex-wrap: wrap; }
+html body.rd .rd-cli-modal .rd-cli-btns .btn { width: auto; margin: 0; padding: 10px 16px; display: inline-flex; align-items: center; gap: 8px; }
+html body.rd .rd-cli-modal .rd-cli-btns .rd-cli-wa { margin-left: 0; }
+html body.rd .rd-cli-chk { display: flex; align-items: center; gap: 8px; font-size: 14px; margin: 2px 0 0; cursor: pointer; }
+html body.rd .rd-cli-chk input { width: 18px !important; height: 18px; margin: 0 !important; accent-color: #c56b2c; }
+html body.rd .rd-cli-chk-dica { font-size: 12px; color: var(--rd-mute); margin-bottom: 6px; }
+@media (max-width: 640px) { html body.rd .rd-cli-modal .rd-cli-btns { margin-left: 0; width: 100%; } html body.rd .rd-cli-modal .rd-cli-btns .btn { flex: 1; justify-content: center; } }
+@media (max-width: 1100px) {
+  html body.rd #admin-panel #t-clientes .rd-cli-letra-fi { flex-direction: column; align-items: stretch; }
+  html body.rd #admin-panel #t-clientes .rd-filtros.rd-f-busca { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto !important; }
+  html body.rd #admin-panel #t-clientes .rd-filtros.rd-f-busca > .rd-fi:first-child { grid-column: 1 / -1; }
+}
+@media (max-width: 640px) { html body.rd #admin-panel #t-clientes .rd-filtros.rd-f-busca { grid-template-columns: 1fr !important; } }
+/* rd27: Registrar fechamento — resumo editável */
+html body.rd .rd-rf-dica { margin: 0 0 12px; font-size: 13px; color: var(--rd-mute); }
+html body.rd .rd-rf-g { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-bottom: 10px; }
+html body.rd .rd-rf-c { background: #fff; border: 1px solid var(--rd-line); border-radius: 12px; padding: 10px 12px; display: flex; flex-direction: column; gap: 2px; font-family: var(--rd-ui); }
+html body.rd .rd-rf-c small, html body.rd .rd-rf-c span { font-size: 12px; color: var(--rd-mute); }
+html body.rd .rd-rf-c b { font-size: 18px; white-space: nowrap; }
+html body.rd .rd-rf-c.ok b { color: #1e7a45; } html body.rd .rd-rf-c.neg b { color: #c0392b; }
+html body.rd .rd-rf-pes { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-bottom: 14px; }
+html body.rd .rd-rf-p { background: #faf6ee; border: 1px solid var(--rd-line2, #efe6d6); border-radius: 12px; padding: 10px 12px; font-family: var(--rd-ui); }
+html body.rd .rd-rf-p > b { display: block; font-size: 14px; }
+html body.rd .rd-rf-pv { display: block; font-size: 17px; font-weight: 800; margin: 2px 0 6px; }
+html body.rd .rd-rf-p .rd-fk-l { display: flex; justify-content: space-between; font-size: 12px; color: var(--rd-mute); gap: 6px; }
+@media (max-width: 640px) { html body.rd .rd-rf-g, html body.rd .rd-rf-pes { grid-template-columns: 1fr; } html body.rd .rd-rf-c b { font-size: 17px; } }
+/* rd27: Estoque — Pedidos no formato de Materiais; Histórico em 3 caixas */
+html body.rd #admin-panel .rd-ep-res { display: flex; align-items: center; gap: 8px; padding: 10px 14px; border-radius: 12px; margin: 0 0 10px; font: 14px var(--rd-ui); background: #e9f5ec; color: #1e5c37; border: 1px solid #cfe7d6; }
+html body.rd #admin-panel .rd-ep-res.pend { background: #fdf0e9; color: #8f3a1f; border-color: #f2cdb8; }
+html body.rd #admin-panel .rd-ebx-ped .rd-eb.ok .rd-eb-st { color: #1e7a45; }
+html body.rd #admin-panel .rd-hx { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; align-items: start; font-family: var(--rd-ui); }
+html body.rd #admin-panel .rd-hx-box { padding: 12px !important; margin: 0 !important; display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+html body.rd #admin-panel .rd-hx-h { display: flex; align-items: center; gap: 10px; padding: 2px 2px 8px; border-bottom: 1px solid var(--rd-line2, #efe6d6); }
+html body.rd #admin-panel .rd-hx-h > b { font-size: 15px; flex: 1; }
+html body.rd #admin-panel .rd-hx-c { font-size: 12px; font-weight: 700; background: #f1ece3; border-radius: 999px; padding: 2px 10px; color: #5b5346; }
+html body.rd #admin-panel .rd-hx-lista { display: flex; flex-direction: column; gap: 8px; max-height: 70vh; overflow-y: auto; padding-right: 2px; }
+html body.rd #admin-panel .rd-hx-l { background: #faf6ee; border: 1px solid var(--rd-line2, #efe6d6); border-radius: 10px; padding: 9px 11px; display: flex; flex-direction: column; gap: 4px; font-size: 13.5px; }
+html body.rd #admin-panel .rd-hx-top { display: flex; justify-content: space-between; gap: 8px; align-items: baseline; }
+html body.rd #admin-panel .rd-hx-n { min-width: 0; overflow-wrap: anywhere; }
+html body.rd #admin-panel .rd-hx-q { white-space: nowrap; }
+html body.rd #admin-panel .rd-hx-q.pos { color: #1e7a45; } html body.rd #admin-panel .rd-hx-q.neg { color: #b4412c; }
+html body.rd #admin-panel .rd-hx-meta { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: 12px; color: var(--rd-mute); min-height: 20px; }
+html body.rd #admin-panel .rd-hx-acts { display: flex; gap: 6px; }
+html body.rd #admin-panel .rd-hx-acts .rd-ib { width: 30px !important; height: 30px !important; font-size: 12px; }
+html body.rd #admin-panel .rd-hx-det { display: flex; flex-direction: column; gap: 1px; border-top: 1px dashed var(--rd-line); padding-top: 6px; margin-top: 2px; font-size: 13px; }
+html body.rd #admin-panel .rd-hx-det small { font-size: 12px; color: var(--rd-mute); }
+html body.rd #admin-panel .rd-hx-rot { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; color: var(--rd-mute); }
+@media (max-width: 1100px) { html body.rd #admin-panel .rd-hx { grid-template-columns: 1fr; } html body.rd #admin-panel .rd-hx-lista { max-height: none; } }
+/* rd27: editor de imagem */
+html body.rd .rd-img-modal { max-width: 780px !important; width: calc(100% - 24px); font-family: var(--rd-ui); }
+html body.rd #rd-modal-img { z-index: 10060 !important; }
+html body.rd .rd-img-palco { display: flex; justify-content: center; align-items: center; background: #ece5d8; border-radius: 12px; padding: 14px; min-height: 180px; }
+html body.rd .rd-img-palco canvas { border-radius: 6px; box-shadow: 0 0 0 1px rgba(0,0,0,.08), 0 6px 18px rgba(0,0,0,.08); cursor: grab; touch-action: none; max-width: 100%; }
+html body.rd .rd-img-palco canvas.arr { cursor: grabbing; }
+html body.rd .rd-img-dica { display: block; margin: 8px 0 12px; font-size: 12.5px; color: var(--rd-mute); }
+html body.rd .rd-img-ctrl { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between; }
+html body.rd .rd-img-zoom { display: flex; align-items: center; gap: 10px; flex: 1 1 220px; margin: 0; color: var(--rd-mute); }
+html body.rd .rd-img-zoom input { flex: 1; accent-color: #c56b2c; height: 24px; margin: 0 !important; padding: 0 !important; border: 0 !important; background: transparent !important; }
+html body.rd .rd-img-bts { display: flex; gap: 8px; flex-wrap: wrap; }
+html body.rd .rd-img-bts .btn { width: auto; margin: 0; padding: 9px 14px; font-size: 13.5px; }
+@media (max-width: 640px) { html body.rd .rd-img-bts { width: 100%; } html body.rd .rd-img-bts .btn { flex: 1; padding: 9px 8px; font-size: 13px; } }
+/* rd27: Layout — "Cores e imagens" organizado: uma linha por cor, imagem em faixa inteira, botões legíveis */
+html body.rd #modal-editor-tema .tema-itens-grade { grid-template-columns: minmax(0, 1fr) !important; gap: 8px !important; }
+html body.rd #modal-editor-tema .tema-cor-campo { display: grid !important; grid-template-columns: 44px minmax(0, 1fr) auto !important; grid-template-areas: "vis topo acoes" "vis ajuda acoes" !important; align-items: center !important; column-gap: 14px !important; row-gap: 2px !important; padding: 10px 12px !important; min-height: 64px; }
+html body.rd #modal-editor-tema .tema-cor-campo .tema-cor-visual { width: 44px !important; height: 44px !important; border-radius: 10px !important; }
+html body.rd #modal-editor-tema .tema-campo-topo { display: flex !important; flex-wrap: wrap; align-items: center; gap: 6px 8px; min-width: 0; }
+html body.rd #modal-editor-tema .tema-campo-topo label { font-size: 14px !important; font-weight: 700 !important; color: var(--rd-ink) !important; margin: 0 !important; line-height: 1.25; }
+html body.rd #modal-editor-tema .tema-badge-padrao { font-size: 10.5px !important; padding: 1px 8px !important; border-radius: 999px; background: #eee7da !important; color: #6d6455 !important; font-weight: 600; }
+html body.rd #modal-editor-tema .tema-campo-ajuda { font-size: 12px !important; color: var(--rd-mute) !important; line-height: 1.3; }
+html body.rd #modal-editor-tema .tema-cor-campo .tema-item-acoes { display: flex !important; gap: 6px !important; flex-wrap: nowrap; }
+html body.rd #modal-editor-tema .tema-item-btn { border-radius: 10px !important; font-weight: 600 !important; }
+html body.rd #modal-editor-tema .tema-item-btn-principal { background: var(--rd-ink, #1d2a17) !important; color: #fff !important; border-color: var(--rd-ink, #1d2a17) !important; }
+html body.rd #modal-editor-tema .tema-item-btn-principal * { color: #fff !important; }
+html body.rd #modal-editor-tema .tema-item-btn:not(.tema-item-btn-principal) { background: #fff !important; color: var(--rd-ink, #1d2a17) !important; border: 1px solid var(--rd-line) !important; }
+html body.rd #modal-editor-tema .tema-item-btn:disabled { opacity: .4 !important; }
+/* imagem: prévia à esquerda, dados e botões à direita */
+html body.rd #modal-editor-tema .tema-img-campo { display: grid !important; grid-template-columns: 200px minmax(0, 1fr) !important; grid-template-areas: "vis topo" "vis ajuda" "vis alerta" "vis acoes" !important; column-gap: 16px !important; row-gap: 4px !important; align-items: start !important; padding: 12px !important; }
+html body.rd #modal-editor-tema .tema-img-campo .tema-campo-topo { grid-area: topo; }
+html body.rd #modal-editor-tema .tema-img-campo .tema-campo-ajuda { grid-area: ajuda; }
+html body.rd #modal-editor-tema .tema-img-campo .tema-img-visual { grid-area: vis; width: 200px !important; height: 120px !important; margin: 0 !important; border-radius: 10px !important; }
+html body.rd #modal-editor-tema .tema-img-campo .tema-img-visual img { width: 100%; height: 100%; object-fit: contain; }
+html body.rd #modal-editor-tema .tema-img-campo .tema-img-alerta { grid-area: alerta; font-size: 12px !important; color: #a0611a; }
+html body.rd #modal-editor-tema .tema-img-campo .tema-img-alerta.ok { color: #1e7a45; }
+html body.rd #modal-editor-tema .tema-img-campo .tema-item-acoes { grid-area: acoes; display: flex !important; flex-wrap: wrap; gap: 6px !important; margin-top: 4px; align-self: end; }
+html body.rd #modal-editor-tema .tema-img-campo .tema-item-btn { height: 36px !important; padding: 0 12px !important; font-size: 13px !important; display: inline-flex !important; align-items: center; gap: 6px; width: auto !important; white-space: nowrap; }
+@media (max-width: 640px) {
+  html body.rd #modal-editor-tema .tema-img-campo { grid-template-columns: minmax(0, 1fr) !important; grid-template-areas: "topo" "ajuda" "vis" "alerta" "acoes" !important; }
+  html body.rd #modal-editor-tema .tema-img-campo .tema-img-visual { width: 100% !important; height: 140px !important; }
+  html body.rd #modal-editor-tema .tema-img-campo .tema-item-btn { flex: 1 1 auto; justify-content: center; }
+}
+html body.rd #modal-editor-tema .tema-img-campo .tema-item-acoes { display: flex !important; flex-direction: row !important; grid-template-columns: none !important; }
+html body.rd #modal-editor-tema .tema-img-campo .tema-item-acoes > * { flex: 0 0 auto !important; width: auto !important; margin: 0 !important; }
+@media (max-width: 640px) { html body.rd #modal-editor-tema .tema-img-campo .tema-item-acoes > * { flex: 1 1 auto !important; } }

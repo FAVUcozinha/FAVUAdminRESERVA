@@ -2762,7 +2762,7 @@ document.getElementById('search-prod').addEventListener('input', () => { window.
 // O painel confere isso sozinho sempre que carrega os itens e corrige o que estiver diferente.
 // 2026-11-20: a lista de itens vem SEM as fotos (elas ficam no banco e somam ~16 MB).
 // Cada foto é buscada só quando aparece na tela (ver observarFotosProdutos) ou ao editar o item.
-const MASCARA_PRODUTOS_ADMIN = '&mask.fieldPaths=nome&mask.fieldPaths=categoria&mask.fieldPaths=categoriaAnterior&mask.fieldPaths=min&mask.fieldPaths=minimo&mask.fieldPaths=minimoExigido&mask.fieldPaths=descricaoItem&mask.fieldPaths=descricaoPopup&mask.fieldPaths=descricaoResumo&mask.fieldPaths=ativo&mask.fieldPaths=tamanho&mask.fieldPaths=preco&mask.fieldPaths=ordem&mask.fieldPaths=cardapio&mask.fieldPaths=cardapios&mask.fieldPaths=peso&mask.fieldPaths=unidade&mask.fieldPaths=visivel&mask.fieldPaths=oculto&mask.fieldPaths=destaque&mask.fieldPaths=temFoto';
+const MASCARA_PRODUTOS_ADMIN = '&mask.fieldPaths=nome&mask.fieldPaths=categoria&mask.fieldPaths=categorias&mask.fieldPaths=categoriaAnterior&mask.fieldPaths=min&mask.fieldPaths=minimo&mask.fieldPaths=minimoExigido&mask.fieldPaths=descricaoItem&mask.fieldPaths=descricaoPopup&mask.fieldPaths=descricaoResumo&mask.fieldPaths=ativo&mask.fieldPaths=tamanho&mask.fieldPaths=preco&mask.fieldPaths=ordem&mask.fieldPaths=cardapio&mask.fieldPaths=cardapios&mask.fieldPaths=peso&mask.fieldPaths=unidade&mask.fieldPaths=visivel&mask.fieldPaths=oculto&mask.fieldPaths=destaque&mask.fieldPaths=temFoto';
 function valorRestAdmin(v) {
     if (!v) return null;
     if ('stringValue' in v) return v.stringValue;
@@ -15282,7 +15282,7 @@ function renderSeletoresCardapio() {
         const itens = noOrcamento ? window.__cardapios : opcoes;
         box.innerHTML = `<div class="seletor-cardapio-linha">
             <span class="seletor-cardapio-rotulo"><i class="fas fa-book-open"></i> Cardápio:</span>
-            <div class="seletor-cardapio-opcoes">${itens.map(c => `<button type="button" class="seletor-cardapio-btn ${c.id === window.__cardapioAdmin || (noOrcamento && window.__cardapioAdmin === 'todos' && c.id === 'padrao') ? 'active' : ''} ${c.ativo === false ? 'pausado' : ''}" onclick="window.escolherCardapioAdmin('${c.id}')" title="${c.ativo === false ? 'Pausado no site' : ''}">${escapeHtmlPedido(c.nome)}${c.ativo === false ? ' <i class="fas fa-pause"></i>' : ''}</button>`).join('')}</div>
+            <div class="seletor-cardapio-opcoes">${itens.map(c => `<button type="button" class="seletor-cardapio-btn ${c.id === window.__cardapioAdmin || (noOrcamento && window.__cardapioAdmin === 'todos' && c.id === 'padrao') ? 'active' : ''} ${c.ativo === false ? 'pausado' : ''}" onclick="window.escolherCardapioAdmin('${c.id}')" title="${c.ativo === false ? 'Pausado no site' : ''}">${escapeHtmlPedido(c.nome)}</button>`).join('')}</div>
             <select class="seletor-cardapio-sel" onchange="window.escolherCardapioAdmin(this.value)" aria-label="Cardápio">${itens.map(c => `<option value="${c.id}" ${c.id === window.__cardapioAdmin || (noOrcamento && window.__cardapioAdmin === 'todos' && c.id === 'padrao') ? 'selected' : ''}>${escapeHtmlPedido(c.nome)}${c.ativo === false ? ' (pausado)' : ''}</option>`).join('')}</select>
         </div>`;
     });
@@ -17049,44 +17049,33 @@ window.rdLimparReceitaEst = function(chave) {
 
 // ---------- Lançamentos: por mês, com as saídas dos pedidos ----------
 function rdLancamentosEst(lista) {
+    // Histórico em 3 caixas: Produção · Pedidos · Ajustes manuais (lado a lado no computador).
     const itens = window.__estItens;
     const calc = window.__estCalc || atualizarCalculoEstoque();
-    const MES = ['Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho', 'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro'];
-    const regs = [];
+    const busca = normEst(window.__estBusca);
+    const prod = [], peds = [], ajs = [];
     window.__estLanc.forEach(l => {
         const it = itens.find(x => x.id === l.itemId); if (!it) return;
         const v = Number(l.qtd) || 0;
-        const tipo = l.tipo === 'ajuste' ? (v < 0 ? 'Saída - manual' : 'Entrada - manual') : 'Produção';
-        regs.push({ it, data: l.data, v, tipo, obs: l.obs || '', id: l.id, ordem: l.criadoEm || 0 });
+        const r = { it, data: l.data, v, obs: l.obs || '', id: l.id, ordem: l.criadoEm || 0 };
+        (l.tipo === 'ajuste' ? ajs : prod).push(r);
     });
     itens.forEach(it => (calc.porItem[it.id]?.pedidos || []).forEach(x => {
         const d = parseDataBR(x.p.Data_Entrega);
-        regs.push({ it, data: d ? isoDeDataEst(d) : '', v: -x.uso, tipo: 'Saída - pedido', ped: x, id: '', ordem: parseHorario(x.p.Horario_Entrega) || 0 });
+        peds.push({ it, data: d ? isoDeDataEst(d) : '', v: -x.uso, ped: x, id: '', ordem: parseHorario(x.p.Horario_Entrega) || 0 });
     }));
-    const hist = window.__estHist || 'producao';
-    const regsAll = regs.splice(0, regs.length).filter(r => hist === 'ajustes' ? /manual/.test(r.tipo) : !/manual/.test(r.tipo));
-    regs.push(...regsAll);
-    if (!regs.length) { lista.innerHTML = `<div class="panel-card rd-nada">${hist === 'ajustes' ? 'Nenhum ajuste manual ainda.' : 'Nenhuma produção ou pedido ainda.'}</div>`; return; }
-    regs.sort((a, b) => String(b.data).localeCompare(String(a.data)) || (b.ordem - a.ordem));
-    const meses = new Map();
-    regs.forEach(r => { const k = String(r.data).slice(0, 7) || 'sem-data'; if (!meses.has(k)) meses.set(k, []); meses.get(k).push(r); });
-    const ICO = { 'Produção': ['ent', 'fa-arrow-down'], 'Saída - pedido': ['sai', 'fa-arrow-up'], 'Saída - manual': ['man', 'fa-hand'], 'Entrada - manual': ['man', 'fa-hand'] };
-    const cab = `<div class="rd-bxh rd-lc"><span>Material</span><span>Data</span><span>Quantidade</span><span>${hist === 'ajustes' ? 'Observação' : 'Pedido / observação'}</span><span>Ações</span></div>`;
-    const pedTxt = x => { const p = x.p; const st = normalizarStatusPedidoFluxo(p.Status_do_Pedido || ''); return `<span class="rd-lc-ped" role="button" tabindex="0" onclick="window.rdVerPedidoCupom('${escEst(p.ID_do_Pedido)}')"><span><b>${escEst(p.Nome_Cliente || 'Cliente')}</b> · nº ${escEst(String(extrairNumeroIdPedido(p.ID_do_Pedido)).slice(-6))}</span><small>${rdDataHoraPedido(p)} · ${escEst(x.nome)} × ${fmtEst(x.qtd)} un · ${escEst(st === 'Pedidos Orçados' ? 'Orçamento' : st)}</small></span>`; };
-    lista.innerHTML = `<div class="rd-boxes rd-lcx">${[...meses.entries()].map(([k, rs]) => {
-        const [a, m] = k.split('-');
-        const tit = m ? `${MES[Number(m) - 1]} ${a}` : 'Sem data';
-        return `<div class="rd-mes-h">${tit}</div>${cab}${rs.map(r => {
-            const [cls, ic] = ICO[r.tipo];
-            return `<div class="rd-bxr rd-lc">
-                <div class="rd-lc-item"><span class="rd-mv ${cls}"><i class="fas ${ic}"></i></span><div><div class="rd-nmb">${escEst(r.it.nome)}</div><span class="rd-sub2 rd-mv-t ${cls}">${r.tipo}</span></div></div>
-                <div class="rd-cc"><span class="rd-rl">Data</span><span class="rd-nw">${isoParaBREst(r.data) || '—'}</span></div>
-                <div class="rd-cc"><span class="rd-rl">Quantidade</span><b class="rd-nw rd-mv-t ${cls}">${r.v >= 0 ? '+' : ''}${qtdEst(r.it, r.v)}</b></div>
-                <div class="rd-cc">${r.ped ? `<span class="rd-rl">Pedido</span>${pedTxt(r.ped)}` : `<span class="rd-rl">Observação</span><span>${r.obs ? escEst(r.obs) : '—'}</span>`}</div>
-                <div class="rd-acts ${r.id ? '' : 'vazio'}">${r.id ? `<button type="button" class="rd-ib ed" title="Editar" aria-label="Editar" onclick="window.abrirEditarLancamento('${r.id}')"><i class="fas fa-pen"></i></button><button type="button" class="rd-ib del" title="Excluir" aria-label="Excluir" onclick="window.apagarLancamentoEstoque('${r.id}')"><i class="fas fa-trash"></i></button>` : '<span class="rd-mudo">—</span>'}</div>
-            </div>`;
-        }).join('')}`;
-    }).join('')}</div>`;
+    const filtra = arr => arr.filter(r => !busca || normEst([r.it.nome, r.obs, r.ped?.p?.Nome_Cliente, r.ped?.nome].join(' ')).includes(busca))
+        .sort((a, b) => String(b.data).localeCompare(String(a.data)) || (b.ordem - a.ordem));
+    const acoes = r => r.id ? `<div class="rd-hx-acts"><button type="button" class="rd-ib ed" title="Editar" aria-label="Editar" onclick="window.abrirEditarLancamento('${r.id}')"><i class="fas fa-pen"></i></button><button type="button" class="rd-ib del" title="Excluir" aria-label="Excluir" onclick="window.apagarLancamentoEstoque('${r.id}')"><i class="fas fa-trash"></i></button></div>` : '';
+    const linha = (r, cls) => {
+        const det = r.ped
+            ? (() => { const p = r.ped.p; const st = normalizarStatusPedidoFluxo(p.Status_do_Pedido || ''); return `<div class="rd-hx-det rd-lc-ped" role="button" tabindex="0" onclick="window.rdVerPedidoCupom('${escEst(p.ID_do_Pedido)}')"><span class="rd-hx-rot">Pedido</span><span><b>${escEst(p.Nome_Cliente || 'Cliente')}</b> · nº ${escEst(String(extrairNumeroIdPedido(p.ID_do_Pedido)).slice(-6))}</span><small>${rdDataHoraPedido(p)} · ${escEst(r.ped.nome)} × ${fmtEst(r.ped.qtd)} un · ${escEst(st === 'Pedidos Orçados' ? 'Orçamento' : st)}</small></div>`; })()
+            : (r.obs ? `<div class="rd-hx-det"><span class="rd-hx-rot">Observação</span><span>${escEst(r.obs)}</span></div>` : '');
+        return `<div class="rd-hx-l ${cls}"><div class="rd-hx-top"><b class="rd-hx-n">${escEst(r.it.nome)}</b><b class="rd-hx-q ${r.v >= 0 ? 'pos' : 'neg'}">${r.v >= 0 ? '+' : ''}${qtdEst(r.it, r.v)}</b></div>
+            <div class="rd-hx-meta"><span>${isoParaBREst(r.data) || 'Sem data'}</span>${acoes(r)}</div>${det}</div>`;
+    };
+    const caixa = (tit, ic, cls, arr, vazio) => { const f = filtra(arr); return `<div class="panel-card rd-hx-box ${cls}"><div class="rd-hx-h"><span class="rd-mv ${cls}"><i class="fas ${ic}"></i></span><b>${tit}</b><span class="rd-hx-c">${f.length}</span></div><div class="rd-hx-lista">${f.map(r => linha(r, cls)).join('') || `<div class="rd-nada">${vazio}</div>`}</div></div>`; };
+    lista.innerHTML = `<div class="rd-hx">${caixa('Produção', 'fa-arrow-down', 'ent', prod, 'Nenhuma produção lançada.')}${caixa('Pedidos', 'fa-arrow-up', 'sai', peds, 'Nenhum pedido usando o estoque.')}${caixa('Ajustes manuais', 'fa-hand', 'man', ajs, 'Nenhum ajuste manual.')}</div>`;
 }
 
 // Lançar produção: "Rende" um item por linha, com a sobra em cinza.
@@ -17482,7 +17471,9 @@ window.renderizarExcecoesAgendaLista = function() {
         const regra = regras[0].r;
         const textos = regras.map(x => rdHorasTexto(x.r));
         const iguais = textos.every(t => t === textos[0]);
-        const titulo = g.ini === g.fim ? rdDiaCurto(g.ini) : `${rdDiaCurto(g.ini)} a ${rdDiaCurto(g.fim)}`;
+        const ano = iso => String(iso).slice(0, 4);
+        const comAno = iso => `${rdDiaCurto(iso)}/${ano(iso)}`;
+        const titulo = g.ini === g.fim ? comAno(g.ini) : (ano(g.ini) === ano(g.fim) ? `${rdDiaCurto(g.ini)} a ${comAno(g.fim)}` : `${comAno(g.ini)} a ${comAno(g.fim)}`);
         const nomeCard = ((window.__cardapios || []).find(c => c.id === g.cardapio) || {}).nome || g.cardapio;
         const tags = regra.etiqueta ? `<span class="rd-tag">${escapeHtmlPedido(regra.etiqueta)}</span>` : '';
         const dias = !iguais ? `<div class="rd-exc-dias">${regras.map((x, n) => `<div><b>${rdDiaCurto(partesExcecao(x.k).data)}</b><span>${escapeHtmlPedido(textos[n])}</span><button type="button" class="rd-ib ed rd-exc-dia-ed" title="Editar este dia" aria-label="Editar este dia" onclick="window.editarExcecaoData('${x.k}')"><i class="fas fa-pen"></i></button></div>`).join('')}</div>` : '';
@@ -17768,10 +17759,59 @@ window.rdRegistrarFechamento = async function() {
     const k = window.__fechMes || fechChave(new Date());
     const c = fechCalcular(k);
     const ja = !!window.__fech.meses[k];
-    window.customConfirm(`${ja ? 'Registrar de novo' : 'Registrar'} o fechamento de ${fechNomeMes(k)}?`, async () => {
-        const meses = { ...window.__fech.meses, [k]: { vendas: c.vendas, taxas: c.taxas, gastos: c.gastos, resultado: c.resultado, divisao: { ...c.div }, recebe: c.recebe, entra: c.entra, sai: c.sai, liquidoCaixa: c.liquidoCaixa, pedidos: c.n, registradoEm: Date.now() } };
-        try { await fechSalvar({ meses }); window.showToast('Fechamento registrado!'); window.rdRenderFechamento(); } catch (e) {}
-    });
+    const v = n => (Number(n) || 0).toFixed(2).replace('.', ',');
+    const P = ['arabela', 'flavio', 'caixa'];
+    rdModalSimples('rd-modal-fech', `${ja ? 'Registrar de novo' : 'Registrar'} · ${fechNomeMes(k)}`, `
+        <p class="rd-rf-dica">Confira o resumo. Se precisar, ajuste a divisão ou os gastos aqui mesmo antes de registrar.</p>
+        <div id="rd-rf-res"></div>
+        <div class="rd-aj-sec"><div class="rd-sub-tit">Divisão de lucros (%)</div><div class="rd-g3">${P.map(p => `<div><label>${FECH_PESSOAS[p]}</label><input type="text" inputmode="decimal" id="rd-rf-pct-${p}" value="${String(c.div[p] ?? 0).replace('.', ',')}" oninput="window.rdRfAtualizar()"></div>`).join('')}</div></div>
+        <div class="rd-aj-sec"><div class="rd-sub-tit">Gastos do mês (R$)</div><div class="rd-g3">${P.map(p => `<div><label>${FECH_PESSOAS[p]}</label><input type="text" inputmode="decimal" id="rd-rf-g-${p}" value="${v(c.gPor[p])}" oninput="window.rdRfAtualizar()"></div>`).join('')}</div></div>`,
+        `<button type="button" class="btn btn-outline" onclick="window.closeModal('rd-modal-fech')">Cancelar</button><button type="button" class="btn btn-primary" id="rd-rf-ok" onclick="window.rdRfConfirmar()"><i class="fas fa-check"></i> Registrar fechamento</button>`);
+    window.rdRfAtualizar();
+};
+function rdRfLer() {
+    const n = id => parseFloat(String(document.getElementById(id)?.value || '0').replace(/\./g, '').replace(',', '.')) || 0;
+    return {
+        div: { caixa: n('rd-rf-pct-caixa'), arabela: n('rd-rf-pct-arabela'), flavio: n('rd-rf-pct-flavio') },
+        g: { caixa: n('rd-rf-g-caixa'), arabela: n('rd-rf-g-arabela'), flavio: n('rd-rf-g-flavio') }
+    };
+}
+// Calcula o mês com os valores digitados, sem salvar.
+function rdRfCalcular(k, div, g) {
+    const f = window.__fech;
+    const salvo = { divisao: f.divisao, mes: f.meses[k], ga: f.gastosAjuste };
+    try {
+        f.divisao = div;
+        if (f.meses[k]) f.meses[k] = { ...f.meses[k], divisao: div };
+        const base = fechCalcular(k);
+        const mudouG = ['caixa', 'arabela', 'flavio'].some(p => Math.abs(g[p] - base.gPor[p]) > 0.004);
+        if (mudouG) { f.gastosAjuste = { ...(f.gastosAjuste || {}), [k]: { ...g, total: g.caixa + g.arabela + g.flavio } }; }
+        return { c: fechCalcular(k), mudouG };
+    } finally { f.divisao = salvo.divisao; if (salvo.mes) f.meses[k] = salvo.mes; f.gastosAjuste = salvo.ga; }
+}
+window.rdRfAtualizar = function() {
+    const k = window.__fechMes; const { div, g } = rdRfLer();
+    const soma = div.caixa + div.arabela + div.flavio;
+    const { c } = rdRfCalcular(k, div, g);
+    const ln = (rot, val, cls = '') => `<div class="rd-fk-l ${cls}"><span>${rot}</span><span>${val}</span></div>`;
+    const res = document.getElementById('rd-rf-res'); if (!res) return;
+    res.innerHTML = `<div class="rd-rf-g">
+        <div class="rd-rf-c"><small>Vendas</small><b>${rdBRL(c.vendas - c.taxas)}</b><span>${c.n} ${c.n === 1 ? 'pedido' : 'pedidos'}</span></div>
+        <div class="rd-rf-c"><small>Gastos</small><b>${rdBRL(c.gastos)}</b><span>${c.gastosAjustados ? 'ajustado' : 'da aba Gastos'}</span></div>
+        <div class="rd-rf-c ${c.resultado >= 0 ? 'ok' : 'neg'}"><small>${c.resultado >= 0 ? 'Lucro' : 'Prejuízo'}</small><b>${c.resultado < 0 ? '− ' : ''}${rdBRL(Math.abs(c.resultado))}</b><span>&nbsp;</span></div>
+    </div>
+    <div class="rd-rf-pes">${['arabela', 'flavio', 'caixa'].map(p => `<div class="rd-rf-p"><b>${FECH_PESSOAS[p]}</b><span class="rd-rf-pv">${rdBRL(p === 'caixa' ? c.entra - c.sai : c.recebe[p])}</span><div>${p !== 'caixa' ? ln('Reembolso', rdBRL(c.gPor[p])) : ''}${ln(`Lucro (${(Number(c.div[p]) || 0).toLocaleString('pt-BR')}%)`, rdBRL(c.parte[p]))}</div></div>`).join('')}</div>
+    ${Math.abs(soma - 100) > 0.01 ? `<div class="rd-cli-aviso"><i class="fas fa-triangle-exclamation"></i> A divisão soma ${soma.toLocaleString('pt-BR')}%. Precisa dar 100%.</div>` : ''}`;
+    const bt = document.getElementById('rd-rf-ok'); if (bt) bt.disabled = Math.abs(soma - 100) > 0.01;
+};
+window.rdRfConfirmar = async function() {
+    const k = window.__fechMes; const { div, g } = rdRfLer();
+    if (Math.abs(div.caixa + div.arabela + div.flavio - 100) > 0.01) return window.showToast('A soma das porcentagens precisa dar 100%.', true);
+    const { c, mudouG } = rdRfCalcular(k, div, g);
+    const parcial = { divisao: div };
+    if (mudouG) parcial.gastosAjuste = { ...(window.__fech.gastosAjuste || {}), [k]: g };
+    parcial.meses = { ...window.__fech.meses, [k]: { vendas: c.vendas, taxas: c.taxas, gastos: c.gastos, resultado: c.resultado, divisao: { ...div }, recebe: c.recebe, entra: c.entra, sai: c.sai, liquidoCaixa: c.liquidoCaixa, pedidos: c.n, registradoEm: Date.now() } };
+    try { await fechSalvar(parcial); window.closeModal('rd-modal-fech'); window.showToast('Fechamento registrado!'); window.rdRenderFechamento(); } catch (e) {}
 };
 window.rdFechExcluirRegistro = function(k) {
     window.customConfirm(`Excluir o registro de ${fechNomeMes(k)}? Os pedidos e gastos não mudam.`, async () => {
@@ -18205,11 +18245,10 @@ window.renderEstoque = function() {
         <div class="rd-topo"><h1 class="rd-tit">Estoque</h1><div class="rd-topo-acoes">
             <button type="button" class="btn btn-primary rd-btn-topo" onclick="window.rdFormMaterial()" title="Novo material"><i class="fas fa-plus"></i><span>Novo material</span></button>
         </div></div>
-        ${rdSeg([['materiais', 'Materiais'], ['pedidos', 'Pedidos'], ['lancamentos', 'Lançamentos']], aba, 'window.trocarAbaEstoque')}
-        ${aba === 'lancamentos' ? `<div class="rd-seg rd-seg-sub">${[['producao', 'Produção e pedidos'], ['ajustes', 'Ajustes manuais']].map(([k, t]) => `<button type="button" class="${(window.__estHist || 'producao') === k ? 'active' : ''}" onclick="window.__estHist='${k}'; window.renderEstoque()">${t}</button>`).join('')}</div>` : ''}
-        ${aba !== 'lancamentos' ? `<div class="panel-card rd-filtros-card"><button type="button" class="rd-filtros-toggle" onclick="this.parentElement.classList.toggle('aberto')"><i class="fas fa-filter"></i> Filtros</button>
+        ${rdSeg([['materiais', 'Materiais'], ['pedidos', 'Pedidos'], ['lancamentos', 'Histórico']], aba, 'window.trocarAbaEstoque')}
+        ${true ? `<div class="panel-card rd-filtros-card"><button type="button" class="rd-filtros-toggle" onclick="this.parentElement.classList.toggle('aberto')"><i class="fas fa-filter"></i> Filtros</button>
             <div class="rd-filtros est-f-estoque">
-                <div class="rd-fi"><label class="rd-rot">Período dos pedidos</label><input type="text" readonly id="est-periodo-display" class="rd-data" value="${textoPeriodoEst()}" onclick="window.abrirPeriodoEstoque()"></div>
+                ${aba === 'lancamentos' ? '' : `<div class="rd-fi"><label class="rd-rot">Período dos pedidos</label><input type="text" readonly id="est-periodo-display" class="rd-data" value="${textoPeriodoEst()}" onclick="window.abrirPeriodoEstoque()"></div>`}
                 <div class="rd-fi"><label class="rd-rot">Buscar</label><input type="search" class="search-bar" placeholder="${aba === 'pedidos' ? 'Cliente, item ou material...' : 'Material ou item...'}" value="${escEst(window.__estBusca)}" oninput="window.__estBusca=this.value; window.renderEstoqueLista();"></div>
                 <div class="rd-fi rd-fi-btn"><button type="button" class="btn btn-outline btn-clear-filter" onclick="window.limparFiltrosEstoque()"><i class="fas fa-eraser"></i> Limpar filtros</button></div>
             </div></div>
@@ -18818,7 +18857,12 @@ window.rdSelCardsCat = function(pre) {
         const ids = (window.__rdEdGrupo || []).slice(), cats = [...window.__rdItemCats.e];
         await orig.call(this, e);
         if (document.getElementById('modal-editar-prod')?.classList.contains('show')) return;
-        try { await Promise.all(ids.map(id => { const p = allProducts.find(x => x.id === id); return p ? rdGravarCatsProduto(p, cats) : null; }).filter(Boolean)); } catch (err) { console.error(err); window.showToast('Erro ao salvar as categorias do item.', true); }
+        try {
+            const uniq = [...new Set(cats.filter(Boolean))];
+            await Promise.all(ids.map(id => updateDoc(doc(db, 'produtos', id), { categorias: uniq, categoria: uniq[0] || '' })));
+            ids.forEach(id => { const p = allProducts.find(x => x.id === id); if (p) { p.categorias = uniq; p.categoria = uniq[0] || ''; } });
+        } catch (err) { console.error(err); window.showToast('Erro ao salvar as categorias do item.', true); }
+        await loadProds();
         window.renderProdsTable?.(); window.renderCatsTable?.();
     }; }
     const nc = window.rdNovaCategoria;
@@ -19020,10 +19064,10 @@ window.rdRenderFechamento = async function() {
                 <div class="rd-fk-d">${ln('Total de vendas', rdBRL(c.bruto))}${c.cupons ? ln('Cupons', `− ${rdBRL(c.cupons)}`, 'neg') : ''}${(c.descontos + c.outrosDesc) > 0.004 ? ln('Descontos', `− ${rdBRL(c.descontos + c.outrosDesc)}`, 'neg') : ''}${c.taxas ? ln('Taxas', `− ${rdBRL(c.taxas)}`, 'neg') : ''}</div></div>
             <div class="rd-fk-c"><span class="rd-fk-t">Valor dos gastos lançados</span><b class="rd-fk-v">${rdBRL(c.gastos)}</b><small class="rd-fk-s">${c.gastosAjustados ? 'ajustado à mão' : 'da aba Gastos'}</small>
                 <div class="rd-fk-d">${ln('Caixa', rdBRL(c.gPor.caixa))}${ln('Arabela', rdBRL(c.gPor.arabela))}${ln('Flávio', rdBRL(c.gPor.flavio))}</div></div>
-            <div class="rd-fk-c ${lucro ? 'lucro' : 'prej'}"><span class="rd-fk-t">${lucro ? 'Lucro' : 'Prejuízo'}</span><b class="rd-fk-v">${lucro ? '' : '− '}${rdBRL(Math.abs(c.resultado))}</b>
-                ${lucro ? '' : '<div class="rd-fk-d"><div class="rd-fk-l"><span>Sem divisão de lucro neste mês</span></div></div>'}</div>
             <div class="rd-fk-c"><span class="rd-fk-t">Valor caixa</span><b class="rd-fk-v">${rdBRL(caixaDepois)}</b><small class="rd-fk-s">depois deste mês</small>
                 <div class="rd-fk-d">${ln('Saldo anterior', rdBRL(cx.livre))}${ln('Entra neste mês', `+ ${rdBRL(c.entra)}`, 'pos')}${c.sai ? ln('Sai (ajustes)', `− ${rdBRL(c.sai)}`, 'neg') : ''}</div></div>
+            <div class="rd-fk-c ${lucro ? 'lucro' : 'prej'}"><span class="rd-fk-t">${lucro ? 'Lucro' : 'Prejuízo'}</span><b class="rd-fk-v">${lucro ? '' : '− '}${rdBRL(Math.abs(c.resultado))}</b>
+                ${lucro ? '' : '<div class="rd-fk-d"><div class="rd-fk-l"><span>Sem divisão de lucro neste mês</span></div></div>'}</div>
         </div>
         <div class="panel-card rd-fbox rd-fd"><div class="rd-fbox-tit">Divisão${lucro ? '' : ' <span class="rd-pill r">prejuízo: lucro zerado</span>'}</div>
             <div class="rd-fp-g">${pessoa('arabela')}${pessoa('flavio')}${pessoa('caixa')}</div><div class="rd-fd-aviso"></div></div>
@@ -19302,6 +19346,8 @@ window.renderClientes = function() {
     const comLetra = new Set(todos.map(letraDe));
     const abas = document.getElementById('rd-cli-letras');
     if (abas) abas.innerHTML = ['Tudo', ...'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('')].map(L => `<button type="button" class="${L === letra ? 'ativo' : ''}" ${L !== 'Tudo' && !comLetra.has(L) ? 'disabled' : ''} onclick="window.__rdCliLetra='${L}'; window.renderClientes()">${L}</button>`).join('');
+    const selL = document.getElementById('cli-letra');
+    if (selL) { selL.innerHTML = ['Tudo', ...'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('')].filter(L => L === 'Tudo' || comLetra.has(L)).map(L => `<option value="${L}" ${L === letra ? 'selected' : ''}>${L === 'Tudo' ? 'Tudo (A–Z)' : L}</option>`).join(''); }
     let lista = todos.filter(c => (letra === 'Tudo' || q || letraDe(c) === letra)).filter(c => !q || rdNormCli(c.listaNomes.join(' ')).includes(q) || (qd.length >= 3 && c.listaTels.some(t => t.replace(/\D/g, '').includes(qd) || rdChaveTel(t).includes(qd.slice(-8)))));
     const ordem = document.getElementById('cli-ordem')?.value || 'nome';
     const cmpNome = (a, b) => a.nome.localeCompare(b.nome, 'pt-BR', { sensitivity: 'base' });
@@ -19375,7 +19421,7 @@ window.abrirCliente = function(k, manterFiltro) {
                 <div class="rd-cli-campo"><span class="rd-rot">Telefone${c.listaTels.length > 1 ? 's usados' : ''}</span>${c.listaTels.length > 1 ? `<div class="rd-cli-chips">${c.listaTels.map((t, i) => chip('tel', t, i === 0)).join('')}</div>` : `<b>${esc(c.tel)}</b>`}</div>
                 ${c.listaNomes.length > 1 ? `<div class="rd-cli-campo"><span class="rd-rot">Nomes usados</span><div class="rd-cli-chips">${c.listaNomes.map((n, i) => chip('nome', n, i === 0)).join('')}</div></div>` : ''}
                 <div class="rd-cli-campo"><span class="rd-rot">Cliente desde</span><b>${rdDataCurta(isFinite(c.primeiro) ? c.primeiro : 0)}</b></div>
-                ${wa ? `<a class="btn rd-cli-wa" href="https://wa.me/${wa}" target="_blank" rel="noopener"><i class="fab fa-whatsapp"></i> WhatsApp</a>` : ''}
+                <div class="rd-cli-btns"><button type="button" class="btn btn-outline rd-cli-editar" onclick="window.rdEditarCliente('${c.k}')"><i class="fas fa-pen"></i> Editar dados</button>${wa ? `<a class="btn rd-cli-wa" href="https://wa.me/${wa}" target="_blank" rel="noopener"><i class="fab fa-whatsapp"></i> WhatsApp</a>` : ''}</div>
             </div>
             ${temVar && !f ? '<p class="rd-cli-dica"><i class="fas fa-circle-info"></i> Clique num número ou nome para ver os pedidos com ele e, se quiser, usar esse dado em todos os pedidos do cliente.</p>' : ''}
             <div class="rd-kpis rd-cli-kpis">
@@ -19526,47 +19572,33 @@ window.rdSalvarNovoCliente = async function() {
 
 // ---------- Estoque › Pedidos: visão geral do período (o que repor) e cada pedido ----------
 function rdPedidosEstAba(lista) {
+    // Mesmo formato da aba Materiais, olhando só o que os pedidos do período precisam.
     const calc = window.__estCalc || atualizarCalculoEstoque();
     const itens = window.__estItens || [];
     const busca = normEst(window.__estBusca);
-    const porPed = new Map(), mats = [], porItem = new Map();
-    itens.forEach(it => {
+    const linhas = itens.map(it => {
         const r = calc.porItem[it.id] || {};
-        const peds = rdPedidosPeriodoEst(r);
-        const fisico = r.fisico || 0;
-        const uso = peds.reduce((a, x) => a + x.uso, 0);
-        if (peds.length) mats.push({ it, fisico, uso, falta: Math.max(0, uso - fisico) });
-        peds.forEach(x => {
-            const id = x.p.ID_do_Pedido;
-            let o = porPed.get(id); if (!o) { o = { p: x.p, itens: new Map(), mats: [] }; porPed.set(id, o); }
-            o.itens.set(x.nome, Math.max(o.itens.get(x.nome) || 0, Number(x.qtd) || 0));
-            o.mats.push({ it, uso: x.uso });
-        });
-    });
-    porPed.forEach(o => o.itens.forEach((q, n) => { const k = normEst(n); const a = porItem.get(k) || { nome: n, un: 0, peds: 0 }; a.un += q; a.peds++; porItem.set(k, a); }));
-    const pedidos = [...porPed.values()].filter(o => !busca || normEst([o.p.Nome_Cliente, ...o.itens.keys(), ...o.mats.map(m => m.it.nome)].join(' ')).includes(busca))
-        .sort((a, b) => ((parseDataBR(a.p.Data_Entrega)?.getTime() || 0) - (parseDataBR(b.p.Data_Entrega)?.getTime() || 0)) || (parseHorario(a.p.Horario_Entrega) - parseHorario(b.p.Horario_Entrega)));
-    if (!porPed.size) { lista.innerHTML = `<div class="panel-card rd-nada">Nenhum pedido usando o estoque até ${textoPeriodoEst().split(' - ')[1] || ''}.</div>`; return; }
-    mats.sort((a, b) => b.falta - a.falta || a.it.nome.localeCompare(b.it.nome, 'pt-BR'));
-    const clsSt = st => st === 'Cancelado' ? 'can' : st === 'Entregue' ? 'ok' : st === 'Pedidos Orçados' ? 'orc' : 'and';
-    const tabMat = mats.map(m => `<div class="rd-ep-lin ${m.falta > 1e-9 ? 'falta' : ''}"><b>${escEst(m.it.nome)}</b><span><small>Pedidos</small>${qtdEst(m.it, m.uso)}</span><span><small>Em estoque</small>${qtdEst(m.it, m.fisico)}</span><span class="rd-ep-f"><small>${m.falta > 1e-9 ? 'Repor' : 'Situação'}</small>${m.falta > 1e-9 ? qtdEst(m.it, m.falta) : 'OK'}</span></div>`).join('');
-    const tabItem = [...porItem.values()].sort((a, b) => b.un - a.un || a.nome.localeCompare(b.nome, 'pt-BR')).map(a => `<div class="rd-ep-item"><b>${fmtEst(a.un)} un</b><span>${escEst(a.nome)}</span><small>${a.peds} pedido${a.peds > 1 ? 's' : ''}</small></div>`).join('');
-    const cards = pedidos.map(o => {
-        const p = o.p, st = normalizarStatusPedidoFluxo(p.Status_do_Pedido || '');
-        const its = [...o.itens.entries()].map(([n, q]) => `<li><b>${fmtEst(q)} un</b> ${escEst(n)}</li>`).join('');
-        const mm = new Map(); o.mats.forEach(m => { const a = mm.get(m.it.id) || { it: m.it, uso: 0 }; a.uso += m.uso; mm.set(m.it.id, a); });
-        const ms = [...mm.values()].map(m => `<span class="rd-ep-mat">${escEst(m.it.nome)}: <b>${qtdEst(m.it, m.uso)}</b></span>`).join('');
-        return `<div class="rd-ep-ped" role="button" tabindex="0" onclick="window.rdVerPedidoCupom('${escEst(p.ID_do_Pedido)}')">
-            <div class="rd-ep-ped-c"><div><b>${escEst(p.Nome_Cliente || 'Cliente')}</b><small>${rdDataHoraPedido(p)} · nº ${escEst(String(extrairNumeroIdPedido(p.ID_do_Pedido)).slice(-6))}</small></div><span class="rd-cli-pill ${clsSt(st)}">${escEst(st === 'Pedidos Orçados' ? 'Orçamento' : st)}</span></div>
-            <ul class="rd-ep-its">${its}</ul>
-            <div class="rd-ep-mats">${ms}</div>
+        const uso = rdUsoPeriodoEst(it, r);
+        return { it, r, uso, fisico: r.fisico || 0 };
+    }).filter(x => x.uso.total > 1e-9)
+      .filter(x => !busca || normEst(x.it.nome).includes(busca) || x.uso.porItem.some(p => normEst(p.nome).includes(busca)) || x.uso.peds.some(p => normEst(p.p.Nome_Cliente).includes(busca)))
+      .map(x => ({ ...x, falta: Math.max(0, x.uso.total - x.fisico) }))
+      .sort((a, b) => (b.falta > 1e-9) - (a.falta > 1e-9) || b.falta - a.falta || String(a.it.nome).localeCompare(String(b.it.nome), 'pt-BR'));
+    if (!linhas.length) { lista.innerHTML = `<div class="panel-card rd-nada">Nenhum pedido usando o estoque${busca ? ' nesta busca' : ` até ${escEst(textoPeriodoEst().split(' - ')[1] || '')}`}.</div>`; return; }
+    const repor = linhas.filter(x => x.falta > 1e-9).length;
+    const linha = ({ it, uso, fisico, falta }) => {
+        const pend = falta > 1e-9;
+        const its = uso.porItem.map(p => `<span><b>${escEst(p.nome)}</b> – ${fmtEst(p.un)} un${it.tipo === 'peso' ? ` · ${qtdEst(it, p.uso)}` : ''}</span>`).join('');
+        return `<div class="rd-eb ${pend ? 'pend' : 'ok'}">
+            <div class="rd-eb-nome"><div class="rd-eb-tit" role="button" tabindex="0" title="Ver os pedidos" onclick="window.rdPedidosItemEst('${it.id}')">${escEst(it.nome)}</div><div class="rd-eb-prods">${its}</div></div>
+            <div class="rd-eb-v"><span class="rd-eb-rot">Precisa</span><b class="rd-eb-ped" role="button" tabindex="0" onclick="window.rdPedidosItemEst('${it.id}')">${qtdEst(it, uso.total)}</b><small class="rd-eb-un">${uso.peds.length} pedido${uso.peds.length === 1 ? '' : 's'}</small></div>
+            <div class="rd-eb-v"><span class="rd-eb-rot">Em estoque</span><b>${qtdEst(it, fisico)}</b></div>
+            <div class="rd-eb-v"><span class="rd-eb-rot">${pend ? 'Repor' : 'Situação'}</span><b class="rd-eb-st">${pend ? qtdEst(it, falta) : 'OK'}</b><span class="rd-eb-stl">${pend ? 'Repor' : 'Tem estoque'}</span></div>
+            <div class="rd-eb-acts"><button type="button" class="rd-ib cp" title="Lançar produção" aria-label="Lançar produção" onclick="window.abrirLancarProducao('${it.id}')"><i class="fas fa-plus"></i></button><button type="button" class="rd-ib vis" title="Ver os pedidos" aria-label="Ver os pedidos" onclick="window.rdPedidosItemEst('${it.id}')"><i class="fas fa-list"></i></button></div>
         </div>`;
-    }).join('');
-    lista.innerHTML = `
-        <div class="panel-card rd-ep-bloco"><div class="rd-sub-tit">Materiais para os pedidos até ${escEst(textoPeriodoEst().split(' - ')[1] || '')}</div><div class="rd-ep-mats-tab">${tabMat}</div></div>
-        <div class="panel-card rd-ep-bloco"><div class="rd-sub-tit">Total por item</div><div class="rd-ep-itens">${tabItem}</div></div>
-        <div class="rd-sub-tit rd-ep-tit">Pedidos (${pedidos.length})</div>
-        <div class="rd-ep-peds">${cards || '<div class="panel-card rd-nada">Nenhum pedido nesta busca.</div>'}</div>`;
+    };
+    lista.innerHTML = `<div class="rd-ep-res ${repor ? 'pend' : 'ok'}"><i class="fas fa-${repor ? 'triangle-exclamation' : 'circle-check'}"></i> ${repor ? `<b>${repor}</b> material${repor > 1 ? 'is' : ''} para repor até ${escEst(textoPeriodoEst().split(' - ')[1] || '')}.` : 'O estoque cobre todos os pedidos do período.'}</div>
+        <div class="rd-boxes rd-ebx rd-ebx-ped"><div class="rd-bxh rd-eb-h"><span>Material</span><span>Precisa</span><span>Em estoque</span><span>Situação</span><span>Ações</span></div>${linhas.map(linha).join('')}</div>`;
 }
 
 // ---------- Itens repetidos: comparação campo a campo e compilado ----------
@@ -19797,7 +19829,7 @@ window.ajustarMolduraPrevia = function() {
         let melhor = null, nota = 0;
         (allGastosItens || []).forEach(it => {
             const ti = tokens(it.nome); if (!ti.length) return;
-            const hit = ti.filter(t => td.has(t) || [...td].some(x => x.length > 3 && (x.startsWith(t) || t.startsWith(x)))).length;
+            const hit = ti.filter(t => td.has(t) || [...td].some(x => (x.length > 3 && x.startsWith(t)) || (x.length >= 2 && t.startsWith(x)))).length;
             const sc = hit / ti.length - (ti.length > 3 ? 0 : 0);
             if (sc > nota || (sc === nota && melhor && ti.length > tokens(melhor.nome).length)) { nota = sc; melhor = it; }
         });
@@ -19839,26 +19871,79 @@ window.ajustarMolduraPrevia = function() {
         const dh = tag(ide, 'dhEmi') || tag(ide, 'dEmi');
         return { local: tag(emit, 'xFant') || tag(emit, 'xNome'), cnpj: tag(emit, 'CNPJ'), data: dh.slice(0, 10), chave: (inf?.getAttribute('Id') || '').replace(/^NFe/, ''), url: tag(x, 'qrCode') || tag(x, 'urlChave'), itens };
     }
-    // Texto copiado da página da NFC-e (modelo usado pela maioria dos estados).
+    // Texto copiado da página da NFC-e (ou extraído do PDF dela). Modelo usado pela maioria dos estados:
+    //   AZ.VDE.CAMPO BELO (Código: 36888)
+    //   Qtde.: 1 UN: UND9 Vl. Unit.: 20,49
+    //   Vl. Total
+    //   20,49
     function lerTexto(txt) {
-        const t = String(txt || '').replace(/\r/g, '');
+        const t = String(txt || '').replace(/\r/g, '').replace(/ /g, ' ');
         const itens = [];
-        const re = /([^\n]+?)\s*\(\s*C[óo]digo:\s*\d*\s*\)\s*Qtde\.?:\s*([\d.,]+)\s*UN:\s*([A-Za-z]+)\s*Vl\.?\s*Unit\.?:\s*([\d.,]+)\s*Vl\.?\s*Total\s*([\d.,]+)/gi;
-        let m;
-        while ((m = re.exec(t))) itens.push({ desc: m[1].trim(), qtd: num(m[2]), uCom: m[3], vUn: num(m[4]), vTot: num(m[5]), desconto: 0 });
+        // Cada item começa na linha que tem "(Código: …)". Os dados vêm nas linhas seguintes,
+        // em qualquer ordem/coluna (página copiada ou PDF).
+        const L = t.split('\n').map(x => x.trim());
+        const reCod = /\(\s*C[óo]d(?:igo)?\.?\s*:?\s*[^)]*\)/i;
+        const idx = L.map((l, k) => reCod.test(l) ? k : -1).filter(k => k >= 0);
+        const reFim = /^(Qtd\.? total|Valor a pagar|Forma de pagamento|Informa[çc][õo]es|N[úu]mero:|Chave de acesso|Consumidor)/i;
+        idx.forEach((k, n) => {
+            const linha = L[k];
+            let desc = linha.slice(0, linha.search(reCod)).trim();
+            if (desc.length < 3 && k > 0) desc = (L[k - 1] + ' ' + desc).trim();
+            const ate = n + 1 < idx.length ? idx[n + 1] : Math.min(L.length, k + 6);
+            const blocoL = [];
+            for (let q = k; q < ate; q++) { if (q > k && reFim.test(L[q])) break; blocoL.push(q === k ? linha.slice(linha.search(reCod)).replace(reCod, '') : L[q]); }
+            let b = blocoL.join(' ');
+            const mq = b.match(/Qtde\.?\s*:?\s*([\d.,]+)/i), mu = b.match(/UN\s*:?\s*([A-Za-z]+)\d*/), mv = b.match(/Unit\.?\s*:?\s*([\d.,]+)/i);
+            if (!mq || !mv) return;
+            const mt = b.match(/Total\s*:?\s*(\d[\d.]*,\d{1,2})/i);
+            let tot = mt ? num(mt[1]) : 0;
+            if (!tot) {
+                const resto = b.replace(mq[0], ' ').replace(mu ? mu[0] : '', ' ').replace(mv[0], ' ').replace(/Vl\.?\s*Total/ig, ' ');
+                const mm = resto.match(/\d[\d.]*,\d{1,2}/);
+                tot = mm ? num(mm[0]) : 0;
+            }
+            const qtd = num(mq[1]), vUn = num(mv[1]);
+            if (!tot) tot = Math.round(qtd * vUn * 100) / 100;
+            itens.push({ desc, qtd, uCom: (mu ? mu[1] : 'UN').toUpperCase(), vUn, vTot: tot, desconto: Math.max(0, Math.round((qtd * vUn - tot) * 100) / 100) });
+        });
         if (!itens.length) {
             // modelo em colunas: "1 7891234567890 ARROZ 5KG 2 UN 25,90 51,80"
             t.split('\n').forEach(l => {
-                const k = l.match(/^\s*(?:\d+\s+)?(?:\d{8,14}\s+)?(.+?)\s+([\d.,]+)\s+(UN|KG|G|L|ML|PCT|CX|PC|FD|BDJ|UND)\s+(?:x\s*)?([\d.,]+)\s+([\d.,]+)\s*$/i);
-                if (k) itens.push({ desc: k[1].trim(), qtd: num(k[2]), uCom: k[3], vUn: num(k[4]), vTot: num(k[5]), desconto: 0 });
+                const k = l.match(/^\s*(?:\d+\s+)?(?:\d{8,14}\s+)?(.+?)\s+([\d.,]+)\s+(UN|UND|KG|G|L|ML|PCT|CX|PC|FD|BDJ|LTA)\d*\s+(?:x\s*)?([\d.,]+)\s+([\d.,]+)\s*$/i);
+                if (k) itens.push({ desc: k[1].trim(), qtd: num(k[2]), uCom: k[3].toUpperCase(), vUn: num(k[4]), vTot: num(k[5]), desconto: 0 });
             });
         }
         if (!itens.length) throw new Error('Não encontrei itens no texto');
-        const desc = (t.match(/Descontos?\s*R?\$?:?\s*([\d.,]+)/i) || [])[1];
-        const data = (t.match(/(\d{2})\/(\d{2})\/(\d{4})/) || []);
-        const chave = (t.replace(/\s/g, '').match(/\d{44}/) || [''])[0];
-        const local = (t.split('\n').map(s => s.trim()).find(s => s && !/nota|consumidor|eletr[ôo]nica|documento auxiliar/i.test(s)) || '');
-        return { local, data: data[3] ? `${data[3]}-${data[2]}-${data[1]}` : '', chave, url: '', itens, descontoTotal: num(desc) };
+        const desc = (t.match(/Descontos?\s*R?\$?\s*:?\s*([\d.,]+)/i) || [])[1];
+        const dEm = t.match(/Emiss[ãa]o\s*:?\s*(\d{2})\/(\d{2})\/(\d{4})/i) || t.match(/(\d{2})\/(\d{2})\/(\d{4})/) || [];
+        const chave = (t.replace(/\s/g, '').match(/(?<!\d)\d{44}(?!\d)/) || t.replace(/\s/g, '').match(/\d{44}/) || [''])[0];
+        const url = (t.match(/https?:\/\/[^\s…]+consultar?NFCe\?p=[\d|A-Fa-f]+/i) || [''])[0];
+        const ls = t.split('\n').map(s => s.trim()).filter(Boolean);
+        const local = ls.find(s => !/nota|consumidor|eletr[ôo]nica|documento auxiliar|^\d{2}\/\d{2}\/\d{4}|https?:/i.test(s) && /[A-Za-z]{3}/.test(s)) || '';
+        return { local, data: dEm[3] ? `${dEm[3]}-${dEm[2]}-${dEm[1]}` : '', chave, url: chave ? '' : url, itens, descontoTotal: num(desc) };
+    }
+    // PDF da nota (DANFE NFC-e): extrai o texto com o pdf.js e usa o mesmo leitor.
+    async function textoDoPdf(arquivo) {
+        if (!window.pdfjsLib) {
+            await new Promise((ok, erro) => { const sc = document.createElement('script'); sc.src = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js'; sc.onload = ok; sc.onerror = erro; document.head.appendChild(sc); });
+            window.pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+        }
+        const pdf = await window.pdfjsLib.getDocument({ data: await arquivo.arrayBuffer() }).promise;
+        const linhas = [];
+        for (let n = 1; n <= pdf.numPages; n++) {
+            const pg = await pdf.getPage(n);
+            const ct = await pg.getTextContent();
+            const grupos = [];
+            ct.items.forEach(it => {
+                if (!it.str || !it.str.trim()) return;
+                const y = Math.round(it.transform[5]), x = it.transform[4];
+                let g = grupos.find(g => Math.abs(g.y - y) <= 2);
+                if (!g) { g = { y, partes: [] }; grupos.push(g); }
+                g.partes.push({ x, s: it.str });
+            });
+            grupos.sort((a, b) => b.y - a.y).forEach(g => linhas.push(g.partes.sort((a, b) => a.x - b.x).map(p => p.s).join(' ').replace(/\s+/g, ' ').trim()));
+        }
+        return linhas.join('\n');
     }
     // ---------- Revisão ----------
     function montarRevisao(nota) {
@@ -19870,7 +19955,7 @@ window.ajustarMolduraPrevia = function() {
             const med = pesoNaNota ? { v: n.qtd, un: n.uCom.toLowerCase() === 'l' ? 'L' : n.uCom.toLowerCase() } : medidaDe(n.desc);
             const qtd = pesoNaNota ? 1 : (n.qtd || 1);
             const vUn = pesoNaNota ? (n.vTot || n.vUn * n.qtd) : (n.vUn || (n.qtd ? n.vTot / n.qtd : 0));
-            return { desc: n.desc, itemId: c.item?.id || '', novoNome: c.item ? '' : titulo(n.desc.replace(/\b\d+(?:[.,]\d+)?\s*(kg|gr|g|ml|lt|l)\b/ig, '').replace(/\b(kg|gr|g|ml|lt|l|un|und|pct|cx)\b/ig, '').replace(/\s+/g, ' ').trim()), stItem: c.st, marca: mk.marca, stMarca: mk.st, qtd, medV: med.v, medUn: med.un, vUn: Math.round(vUn * 100) / 100, desconto: n.desconto || 0 };
+            return { desc: n.desc, itemId: c.item?.id || '', novoNome: c.item ? '' : titulo(n.desc.replace(/[.]/g, ' ').replace(/\b\d+(?:[.,]\d+)?\s*(kg|gr|g|ml|lt|l)\b/ig, '').replace(/\b(kg|gr|g|ml|lt|l|un|und|pct|cx)\b/ig, '').replace(/\s+/g, ' ').trim()), stItem: c.st, marca: mk.marca, stMarca: mk.st, qtd, medV: med.v, medUn: med.un, vUn: Math.round(vUn * 100) / 100, desconto: n.desconto || 0 };
         });
         const loc = casarLocal(nota.local || '');
         window.__rdNota = { nota, linhas, local: loc.local, stLocal: nota.local ? loc.st : 'novo', localOriginal: nota.local, data: nota.data, nf: nota.url || (nota.chave ? `Chave ${nota.chave}` : '') };
@@ -19978,28 +20063,242 @@ window.ajustarMolduraPrevia = function() {
         if (!m) { m = document.createElement('div'); m.id = 'rd-modal-nota-in'; m.className = 'modal'; m.addEventListener('click', e => { if (e.target === m) window.closeModal('rd-modal-nota-in'); }); document.body.appendChild(m); }
         m.innerHTML = `<div class="modal-content rd-mini-modal rd-nt-in"><div class="modal-header"><h3>Importar nota fiscal</h3><button class="close-modal" onclick="window.closeModal('rd-modal-nota-in')">&times;</button></div>
             <div class="modal-body">
-                <label class="rd-contato-bt"><i class="fas fa-file-code"></i><span><b>Arquivo XML da nota</b><small>NF-e ou NFC-e (.xml). É o jeito mais completo.</small></span><input type="file" accept=".xml,text/xml,application/xml" hidden onchange="window.rdNotaArquivo(this)"></label>
+                <label class="rd-contato-bt"><i class="fas fa-file-arrow-up"></i><span><b>Arquivo da nota</b><small>PDF da nota (NFC-e) ou XML (NF-e/NFC-e)</small></span><input type="file" accept=".pdf,application/pdf,.xml,text/xml,application/xml" hidden onchange="window.rdNotaArquivo(this)"></label>
                 <div class="rd-nt-colar"><label class="rd-rot">Ou cole o texto da nota</label><textarea id="rd-nt-texto" rows="6" placeholder="Abra o QR code da nota no celular, selecione tudo, copie e cole aqui."></textarea><button type="button" class="btn btn-primary" onclick="window.rdNotaTextoLer()"><i class="fas fa-wand-magic-sparkles"></i> Ler texto</button></div>
             </div></div>`;
         window.openModal('rd-modal-nota-in');
     };
-    window.rdNotaArquivo = function(inp) {
+    window.rdNotaArquivo = async function(inp) {
         const f = inp.files && inp.files[0]; if (!f) return;
-        const rd = new FileReader();
-        rd.onload = () => {
-            try { const nota = lerXml(String(rd.result || '')); window.closeModal('rd-modal-nota-in'); montarRevisao(nota); }
-            catch (e) { console.warn(e); window.showToast('Não consegui ler esse XML. Confira se é o XML da nota.', true); }
-            inp.value = '';
-        };
-        rd.readAsText(f);
+        const ehPdf = /pdf$/i.test(f.type) || /\.pdf$/i.test(f.name);
+        window.mostrarLoading?.(true);
+        try {
+            let nota;
+            if (ehPdf) nota = lerTexto(await textoDoPdf(f));
+            else nota = lerXml(await f.text());
+            window.closeModal('rd-modal-nota-in');
+            montarRevisao(nota);
+        } catch (e) {
+            console.warn(e);
+            window.showToast(ehPdf ? 'Não encontrei os itens nesse PDF. Tente colar o texto da nota.' : 'Não consegui ler esse arquivo. Envie o PDF ou o XML da nota.', true);
+        }
+        window.mostrarLoading?.(false);
+        inp.value = '';
     };
     window.rdNotaTextoLer = function() {
         const t = document.getElementById('rd-nt-texto')?.value || '';
         try { const nota = lerTexto(t); window.closeModal('rd-modal-nota-in'); montarRevisao(nota); }
         catch (e) { window.showToast('Não encontrei os itens nesse texto. Tente o XML da nota.', true); }
     };
-    window.__rdNotaTeste = { lerXml, lerTexto, montarRevisao };
+    window.__rdNotaTeste = { lerXml, lerTexto, montarRevisao, textoDoPdf };
     // Botão no "Lançar gastos"
     const campos = document.querySelector('#modal-gastos-lote .gastos-lote-campos-unicos');
     if (campos && !document.getElementById('rd-nt-btn')) campos.insertAdjacentHTML('beforebegin', `<div class="rd-nt-barra"><button type="button" id="rd-nt-btn" class="btn btn-outline" onclick="window.rdImportarNota()"><i class="fas fa-file-import"></i> Importar nota fiscal</button><small>Preenche os itens a partir do XML ou do texto da nota. Você revisa antes de salvar.</small></div>`);
 })();
+
+// ---------- Clientes: editar nome e telefone ----------
+window.rdEditarCliente = function(k) {
+    const c = rdMontarClientes().find(x => x.k === k); if (!c) return;
+    let m = document.getElementById('rd-modal-ed-cli');
+    if (!m) { m = document.createElement('div'); m.id = 'rd-modal-ed-cli'; m.className = 'modal'; m.addEventListener('click', ev => { if (ev.target === m) window.closeModal('rd-modal-ed-cli'); }); document.body.appendChild(m); }
+    const esc = escapeHtmlPedido, n = c.pedidos.length;
+    m.innerHTML = `<div class="modal-content rd-mini-modal rd-cli-novo"><div class="modal-header"><h3>Editar cliente</h3><button class="close-modal" onclick="window.closeModal('rd-modal-ed-cli')">&times;</button></div>
+        <div class="modal-body">
+            <label class="rd-rot" for="ec-cli-nome">Nome</label><input type="text" id="ec-cli-nome" value="${esc(c.nome)}">
+            <label class="rd-rot" for="ec-cli-tel">Telefone (com DDD)</label><input type="tel" id="ec-cli-tel" value="${esc(c.tel)}" oninput="window.rdCheckTelEdicao('${k}')">
+            <div id="ec-cli-aviso" class="rd-cli-aviso" style="display:none;"></div>
+            ${n ? `<label class="rd-cli-chk"><input type="checkbox" id="ec-cli-peds" checked> Atualizar também ${n > 1 ? `nos ${n} pedidos` : 'no pedido'} deste cliente</label><small class="rd-cli-chk-dica">Se o número mudar, os pedidos são sempre atualizados, para continuarem neste cliente.</small>` : ''}
+            <div class="rd-cli-novo-acoes"><button type="button" class="btn btn-outline" onclick="window.closeModal('rd-modal-ed-cli')">Cancelar</button><button type="button" class="btn btn-primary" id="ec-cli-salvar" onclick="window.rdSalvarEdicaoCliente('${k}')"><i class="fas fa-check"></i> Salvar</button></div>
+        </div></div>`;
+    window.openModal('rd-modal-ed-cli');
+};
+window.rdCheckTelEdicao = function(k) {
+    const tel = document.getElementById('ec-cli-tel')?.value || '';
+    const nk = rdChaveTel(tel);
+    const ex = nk && nk !== k ? rdMontarClientes().find(c => c.k === nk) : null;
+    const av = document.getElementById('ec-cli-aviso'), bt = document.getElementById('ec-cli-salvar');
+    if (ex) { av.style.display = ''; av.innerHTML = `<i class="fas fa-triangle-exclamation"></i> <span>Este número já é do cliente <b>${escapeHtmlPedido(ex.nome)}</b> (${escapeHtmlPedido(ex.tel)}).</span>`; if (bt) bt.disabled = true; }
+    else { av.style.display = 'none'; if (bt) bt.disabled = false; }
+    return ex;
+};
+window.rdSalvarEdicaoCliente = async function(k) {
+    const c = rdMontarClientes().find(x => x.k === k); if (!c) return;
+    const nome = rdNomeProprio(document.getElementById('ec-cli-nome')?.value);
+    const dig = rdDigitosTel(document.getElementById('ec-cli-tel')?.value || '');
+    if (!nome) return window.showToast('Preencha o nome.', true);
+    if (!/^\d{12,15}$/.test(dig)) return window.showToast('Preencha o telefone com DDD.', true);
+    if (window.rdCheckTelEdicao(k)) return window.showToast('Esse número já é de outro cliente.', true);
+    const nk = rdChaveTel(dig), mudouTel = rdDigitosTel(c.tel) !== dig;
+    const nosPedidos = !!document.getElementById('ec-cli-peds')?.checked;
+    window.mostrarLoading?.(true);
+    try {
+        const lista = { ...(window.__rdCadClientes || {}) };
+        const antigo = lista[k] || {};
+        delete lista[k];
+        lista[nk] = { ...antigo, nome, tel: dig, criadoEm: antigo.criadoEm || Date.now(), editadoEm: Date.now() };
+        window.__rdCadClientes = lista;
+        await setDoc(doc(db, 'config', 'clientes'), { lista });
+        const ps = c.pedidos.map(x => x.p);
+        const ops = [];
+        ps.forEach(p => {
+            const dados = {};
+            if (nosPedidos && p.Nome_Cliente !== nome) dados.Nome_Cliente = nome;
+            if ((mudouTel || nosPedidos) && rdDigitosTel(p.Numero || p.Telefone) !== dig) dados.Numero = dig;
+            if (Object.keys(dados).length) { Object.assign(p, dados); ops.push(updateDoc(doc(db, 'pedidos', p._docId || getPedidoDocumentoId(p.ID_do_Pedido)), dados)); }
+        });
+        await Promise.all(ops);
+        window.closeModal('rd-modal-ed-cli');
+        window.showToast(ops.length ? `Cliente atualizado (${ops.length} pedido${ops.length > 1 ? 's' : ''}).` : 'Cliente atualizado.');
+        window.renderClientes();
+        window.abrirCliente(nk);
+    } catch (e) { console.error(e); window.showToast('Erro ao salvar o cliente.', true); }
+    window.mostrarLoading?.(false);
+};
+
+// =====================================================================
+// EDITOR DE IMAGEM (zoom, girar, centralizar, arrastar) — 2026-12-09
+// Usado no Layout (todas as imagens), no carrossel e no cadastro rápido de itens.
+// Os itens já têm o seu recorte próprio (com os mesmos controles).
+// rdEditorImagem(arquivo, {titulo, w, h}) → File editado | o original ("Usar original") | null (cancelou)
+// =====================================================================
+window.rdEditorImagem = function(file, opts = {}) {
+    return new Promise(resolve => {
+        const url = URL.createObjectURL(file);
+        const img = new Image();
+        img.onerror = () => { URL.revokeObjectURL(url); resolve(file); };
+        img.onload = () => {
+            const st = { rot: 0, zoom: 1, ox: 0, oy: 0 };
+            const aspecto = opts.w && opts.h ? opts.w / opts.h : img.width / img.height;
+            let m = document.getElementById('rd-modal-img');
+            if (!m) { m = document.createElement('div'); m.id = 'rd-modal-img'; m.className = 'modal'; document.body.appendChild(m); }
+            m.innerHTML = `<div class="modal-content rd-img-modal"><div class="modal-header"><h3>${escapeHtmlPedido(opts.titulo || 'Ajustar imagem')}</h3><button class="close-modal" data-a="cancelar">&times;</button></div>
+                <div class="modal-body">
+                    <div class="rd-img-palco"><canvas></canvas></div>
+                    <small class="rd-img-dica"><i class="fas fa-hand"></i> Arraste a imagem para posicionar.${opts.w && opts.h ? ` Formato do espaço: ${opts.w} × ${opts.h} px.` : ''}</small>
+                    <div class="rd-img-ctrl">
+                        <label class="rd-img-zoom"><i class="fas fa-magnifying-glass-minus"></i><input type="range" min="0.3" max="4" step="0.01" value="1"><i class="fas fa-magnifying-glass-plus"></i></label>
+                        <div class="rd-img-bts"><button type="button" class="btn btn-outline" data-a="girar"><i class="fas fa-rotate-right"></i> Girar</button><button type="button" class="btn btn-outline" data-a="centro"><i class="fas fa-crosshairs"></i> Centralizar</button><button type="button" class="btn btn-outline" data-a="inteira"><i class="fas fa-expand"></i> Imagem inteira</button></div>
+                    </div>
+                </div>
+                <div class="rd-mdl-rod"><button type="button" class="btn btn-outline" data-a="original">Usar original</button><button type="button" class="btn btn-primary" data-a="aplicar"><i class="fas fa-check"></i> Aplicar</button></div></div>`;
+            const cv = m.querySelector('canvas'), ctx = cv.getContext('2d'), zoomEl = m.querySelector('input[type=range]');
+            const palco = m.querySelector('.rd-img-palco');
+            const dims = () => (st.rot % 2 ? [img.height, img.width] : [img.width, img.height]);
+            const tamanho = () => {
+                const maxW = Math.min(palco.clientWidth || 600, 720), maxH = Math.min(window.innerHeight * 0.5, 460);
+                let w = maxW, h = w / aspecto; if (h > maxH) { h = maxH; w = h * aspecto; }
+                cv.width = Math.round(w * devicePixelRatio); cv.height = Math.round(h * devicePixelRatio);
+                cv.style.width = `${Math.round(w)}px`; cv.style.height = `${Math.round(h)}px`;
+            };
+            // desenha no contexto c, num quadro W×H; ox/oy são frações do quadro
+            const desenhar = (c, W, H, fundo) => {
+                c.clearRect(0, 0, W, H);
+                if (fundo) { const t = 12 * devicePixelRatio; for (let y = 0; y < H; y += t) for (let x = 0; x < W; x += t) { c.fillStyle = ((x / t + y / t) % 2) ? '#efe9de' : '#f8f4ec'; c.fillRect(x, y, t, t); } }
+                const [iw, ih] = dims();
+                const cobre = Math.max(W / iw, H / ih) * st.zoom;
+                c.save();
+                c.translate(W / 2 + st.ox * W, H / 2 + st.oy * H);
+                c.rotate(st.rot * Math.PI / 2);
+                c.scale(cobre, cobre);
+                c.drawImage(img, -img.width / 2, -img.height / 2);
+                c.restore();
+            };
+            const render = () => desenhar(ctx, cv.width, cv.height, true);
+            const fechar = (v) => { window.closeModal('rd-modal-img'); URL.revokeObjectURL(url); window.removeEventListener('resize', onRs); resolve(v); };
+            const onRs = () => { tamanho(); render(); };
+            m.onclick = async e => {
+                const a = e.target.closest('[data-a]')?.dataset.a; if (!a) { if (e.target === m) fechar(null); return; }
+                if (a === 'cancelar') return fechar(null);
+                if (a === 'original') return fechar(file);
+                if (a === 'girar') { st.rot = (st.rot + 1) % 4; st.ox = st.oy = 0; render(); }
+                if (a === 'centro') { st.ox = st.oy = 0; render(); }
+                if (a === 'inteira') { const [iw, ih] = dims(); const W = 100 * aspecto, H = 100; st.zoom = Math.min(W / iw, H / ih) / Math.max(W / iw, H / ih); st.ox = st.oy = 0; zoomEl.value = st.zoom; render(); }
+                if (a === 'aplicar') {
+                    const [iw, ih] = dims();
+                    // resolução de saída: a da própria foto dentro do quadro (máx. 2400 px), nunca menor que o ideal
+                    const nativo = Math.min(iw, aspecto * ih) / Math.max(0.3, st.zoom);
+                    let W = Math.round(Math.min(2400, Math.max(opts.w || 0, nativo)));
+                    if (!W || W < 50) W = Math.min(2400, iw);
+                    let H = Math.round(W / aspecto);
+                    if (H > 2400) { H = 2400; W = Math.round(H * aspecto); }
+                    const out = document.createElement('canvas'); out.width = W; out.height = H;
+                    const oc = out.getContext('2d');
+                    const png = /png|webp|gif/i.test(file.type);
+                    if (!png) { oc.fillStyle = '#ffffff'; oc.fillRect(0, 0, W, H); }
+                    desenhar(oc, W, H, false);
+                    out.toBlob(b => {
+                        if (!b) return fechar(file);
+                        const nome = String(file.name || 'imagem').replace(/\.[^.]+$/, '') + (png ? '.png' : '.jpg');
+                        fechar(new File([b], nome, { type: png ? 'image/png' : 'image/jpeg' }));
+                    }, png ? 'image/png' : 'image/jpeg', 0.9);
+                }
+            };
+            zoomEl.oninput = () => { st.zoom = Number(zoomEl.value) || 1; render(); };
+            cv.addEventListener('wheel', e => { e.preventDefault(); st.zoom = Math.min(4, Math.max(0.3, st.zoom * (e.deltaY < 0 ? 1.06 : 0.94))); zoomEl.value = st.zoom; render(); }, { passive: false });
+            let arr = null;
+            cv.onpointerdown = e => { arr = { x: e.clientX, y: e.clientY, ox: st.ox, oy: st.oy }; cv.setPointerCapture(e.pointerId); cv.classList.add('arr'); };
+            cv.onpointermove = e => { if (!arr) return; const r = cv.getBoundingClientRect(); st.ox = arr.ox + (e.clientX - arr.x) / r.width; st.oy = arr.oy + (e.clientY - arr.y) / r.height; render(); };
+            cv.onpointerup = cv.onpointercancel = () => { arr = null; cv.classList.remove('arr'); };
+            window.addEventListener('resize', onRs);
+            window.openModal('rd-modal-img');
+            requestAnimationFrame(() => { tamanho(); render(); });
+        };
+        img.src = url;
+    });
+};
+
+// Layout: toda imagem escolhida passa pelo editor; e um botão "Ajustar" para reajustar.
+(function() {
+    const orig = window.selecionarImagemTema;
+    if (typeof orig !== 'function') return;
+    const tam = campo => { const d = CAMPOS_IMG_TEMA.find(c => c[0] === campo) || []; const livre = /^bgImg/.test(campo); return { w: livre ? 0 : d[4], h: livre ? 0 : d[5], titulo: `Ajustar: ${(ROTULO_IMG_TEMA[campo] || [d[1]])[0] || 'imagem'}` }; };
+    const usar = (campo, f) => { orig(campo, { files: [f] }); rdBotaoAjustarTema(campo); };
+    window.selecionarImagemTema = async function(campo, input) {
+        const f = input.files && input.files[0]; if (!f) return;
+        input.value = '';
+        const nf = await window.rdEditorImagem(f, tam(campo));
+        if (nf) usar(campo, nf);
+    };
+    window.rdAjustarImgTema = async function(campo) {
+        let f = arqEd(campo)[campo];
+        if (!(f instanceof Blob)) {
+            const src = document.getElementById(`tema-prev-${campo}`)?.src || imgsEd(campo)[campo];
+            if (!src || src === '__sem__') return window.showToast('Escolha uma imagem primeiro.', true);
+            try { const b = await (await fetch(src, { mode: 'cors' })).blob(); f = new File([b], `${campo}.${/png/.test(b.type) ? 'png' : 'jpg'}`, { type: b.type || 'image/jpeg' }); }
+            catch (e) { return window.showToast('Não deu para abrir essa imagem aqui. Escolha o arquivo de novo para ajustar.', true); }
+        }
+        const nf = await window.rdEditorImagem(f, tam(campo));
+        if (nf && nf !== f) usar(campo, nf);
+    };
+    function rdBotaoAjustarTema(campo) {
+        const box = document.querySelector(`#modal-editor-tema [data-campo-img="${campo}"] .tema-item-acoes`);
+        if (box && !box.querySelector('.rd-ajustar-img')) box.insertAdjacentHTML('beforeend', `<button type="button" class="tema-item-btn rd-ajustar-img" onclick="event.stopPropagation(); window.rdAjustarImgTema('${campo}')"><i class="fas fa-crop-simple"></i> Ajustar</button>`);
+    }
+    window.rdBotoesAjustarTema = () => document.querySelectorAll('#modal-editor-tema [data-campo-img]').forEach(el => { const c = el.dataset.campoImg; if (imgsEd(c)[c] && imgsEd(c)[c] !== '__sem__' || arqEd(c)[c]) rdBotaoAjustarTema(c); });
+    const abrir = window.abrirEditorTema;
+    window.abrirEditorTema = function() { const r = abrir.apply(this, arguments); setTimeout(() => window.rdBotoesAjustarTema(), 400); return r; };
+})();
+// Carrossel: cada foto nova passa pelo editor (formato quadrado, como no site).
+(function() {
+    const orig = window.adicionarArquivosCarrossel;
+    if (typeof orig !== 'function') return;
+    window.adicionarArquivosCarrossel = async function(files) {
+        const lista = Array.from(files || []).filter(f => /^image\//.test(f.type));
+        const prontos = [];
+        for (let i = 0; i < lista.length; i++) {
+            const nf = await window.rdEditorImagem(lista[i], { titulo: `Ajustar foto ${lista.length > 1 ? `${i + 1} de ${lista.length}` : ''}`.trim(), w: 1080, h: 1080 });
+            if (nf) prontos.push(nf);
+        }
+        if (prontos.length) orig(prontos);
+    };
+})();
+// Cadastro rápido de itens (várias linhas): a foto escolhida também passa pelo editor.
+document.addEventListener('change', async e => {
+    const inp = e.target; if (!inp.matches || !inp.matches('input.b-file') || inp.__rdEditando) return;
+    const f = inp.files && inp.files[0]; if (!f) return;
+    inp.__rdEditando = true;
+    const nf = await window.rdEditorImagem(f, { titulo: 'Ajustar foto do item', w: 1080, h: 1080 });
+    if (!nf) { inp.value = ''; inp.parentElement?.classList.remove('has-file'); }
+    else if (nf !== f) { const dt = new DataTransfer(); dt.items.add(nf); inp.files = dt.files; }
+    inp.__rdEditando = false;
+}, true);

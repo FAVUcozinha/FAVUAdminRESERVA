@@ -6120,6 +6120,7 @@ html body #t-horarios .excecoes-grade .excecao-card-cardapio { align-self: flex-
                 <div class="panel-card rd-filtros-card"><button type="button" class="rd-filtros-toggle" onclick="this.parentElement.classList.toggle('aberto')"><i class="fas fa-filter"></i> Filtros</button>
                     <div class="rd-filtros rd-f-busca">
                         <div class="rd-fi"><label class="rd-rot">Buscar</label><input type="text" id="cli-busca" class="search-bar" placeholder="Nome ou telefone" oninput="window.renderClientes()"></div>
+                        <div class="rd-fi rd-cli-letra-fi"><label class="rd-rot">Letra</label><select id="cli-letra" onchange="window.__rdCliLetra=this.value; window.renderClientes()"><option value="Tudo">Tudo (A–Z)</option></select></div>
                         <div class="rd-fi"><label class="rd-rot">Ordenar por</label><select id="cli-ordem" onchange="window.renderClientes()"><option value="nome">Nome (A–Z)</option><option value="recente">Pedido mais recente</option><option value="total">Maior valor em pedidos</option><option value="aberto">Maior pagamento pendente</option></select></div>
                         <div class="rd-fi rd-fi-btn"><button type="button" class="btn btn-outline btn-clear-filter" onclick="window.limparFiltroClientes()"><i class="fas fa-eraser"></i> Limpar filtros</button></div>
                     </div>
@@ -13226,7 +13227,7 @@ html body #t-orcamentos > .buttons-area { display: flex; justify-content: flex-e
 #modal-editor-tema .tema-sub-rotulo { font-family: 'Basic Choice', cursive; color: var(--favu-rust); font-size: 0.9rem; text-transform: uppercase; margin: 14px 0 6px; }
 </style>
 
-<script type="module" src="./admin.js?v=20261209-rd26"></script>
+<script type="module" src="./admin.js?v=20261209-rd27"></script>
 
 
     <div id="modal-gasto-item" class="modal">
@@ -13724,6 +13725,6 @@ html body #summary-estoque-orc:empty { display: none; }
     .est-rec-linha select { grid-area: sel; } .est-rec-linha .est-vinc-qtd { grid-area: qtd; } .est-rec-linha .est-vinc-x { grid-area: x; }
 }
 </style>
-<link rel="stylesheet" href="./painel.css?v=20261209-rd26">
+<link rel="stylesheet" href="./painel.css?v=20261209-rd27">
 </body>
 </html>
