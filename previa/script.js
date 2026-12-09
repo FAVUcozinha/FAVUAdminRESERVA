@@ -128,7 +128,10 @@ function aplicarTemaSite(t) {
             const h = hex.length === 3 ? hex.split('').map(x => x + x).join('') : hex.padEnd(6, '0');
             const rgba = `rgba(${parseInt(h.slice(0, 2), 16)}, ${parseInt(h.slice(2, 4), 16)}, ${parseInt(h.slice(4, 6), 16)}, ${veu})`;
             r.push(`body { background: transparent !important; } html { background: ${corV}; }`);
-            r.push(`body::before { content: ''; position: fixed; inset: 0; z-index: -1; pointer-events: none; background: linear-gradient(${rgba}, ${rgba}), url('${String(img).replace(/'/g, "%27")}') center / cover no-repeat; }`);
+            // Encaixe: cobrir a tela | repetir como padrão (azulejo) | ajustar à largura.
+            const enc = String(t['bgEncaixe' + pre] || 'cobrir');
+            const pos = enc === 'repetir' ? '0 0 / min(420px, 55vw) auto repeat' : enc === 'largura' ? 'top center / 100% auto no-repeat' : 'center / cover no-repeat';
+            r.push(`body::before { content: ''; position: fixed; inset: 0; z-index: -1; pointer-events: none; background: linear-gradient(${rgba}, ${rgba}), url('${String(img).replace(/'/g, "%27")}') ${pos}; background-color: ${corV}; }`);
         }
     }
     // Cores gerais com degradê: a variável usa a primeira cor do degradê.

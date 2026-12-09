@@ -6115,15 +6115,16 @@ html body #t-horarios .excecoes-grade .excecao-card-cardapio { align-self: flex-
 
             <!-- 2026-10-15: mesmo padrão da aba Categorias. O cadastro abre numa janela. -->
             <div id="t-clientes" class="tab-pane">
-                <div class="rd-topo"><h1 class="rd-tit">Clientes</h1></div>
+                <div class="rd-topo"><h1 class="rd-tit">Clientes</h1><div class="rd-topo-acoes"><button type="button" class="btn btn-primary rd-btn-topo" onclick="window.rdNovoCliente()" title="Cadastrar cliente"><i class="fas fa-plus"></i><span>Novo cliente</span></button></div></div>
                 <div class="rd-kpis" id="rd-cli-kpis"></div>
                 <div class="panel-card rd-filtros-card"><button type="button" class="rd-filtros-toggle" onclick="this.parentElement.classList.toggle('aberto')"><i class="fas fa-filter"></i> Filtros</button>
                     <div class="rd-filtros rd-f-busca">
                         <div class="rd-fi"><label class="rd-rot">Buscar</label><input type="text" id="cli-busca" class="search-bar" placeholder="Nome ou telefone" oninput="window.renderClientes()"></div>
-                        <div class="rd-fi"><label class="rd-rot">Ordenar por</label><select id="cli-ordem" onchange="window.renderClientes()"><option value="recente">Pedido mais recente</option><option value="nome">Nome (A–Z)</option><option value="total">Maior valor em pedidos</option><option value="aberto">Maior valor em aberto</option></select></div>
+                        <div class="rd-fi"><label class="rd-rot">Ordenar por</label><select id="cli-ordem" onchange="window.renderClientes()"><option value="nome">Nome (A–Z)</option><option value="recente">Pedido mais recente</option><option value="total">Maior valor em pedidos</option><option value="aberto">Maior pagamento pendente</option></select></div>
                         <div class="rd-fi rd-fi-btn"><button type="button" class="btn btn-outline btn-clear-filter" onclick="window.limparFiltroClientes()"><i class="fas fa-eraser"></i> Limpar filtros</button></div>
                     </div>
                 </div>
+                <div id="rd-cli-letras" class="rd-cli-letras" role="tablist" aria-label="Letras"></div>
                 <div id="cli-lista" class="rd-cli"></div>
             </div>
 
@@ -13225,7 +13226,7 @@ html body #t-orcamentos > .buttons-area { display: flex; justify-content: flex-e
 #modal-editor-tema .tema-sub-rotulo { font-family: 'Basic Choice', cursive; color: var(--favu-rust); font-size: 0.9rem; text-transform: uppercase; margin: 14px 0 6px; }
 </style>
 
-<script type="module" src="./admin.js?v=20261209-rd24"></script>
+<script type="module" src="./admin.js?v=20261209-rd26"></script>
 
 
     <div id="modal-gasto-item" class="modal">
@@ -13723,6 +13724,6 @@ html body #summary-estoque-orc:empty { display: none; }
     .est-rec-linha select { grid-area: sel; } .est-rec-linha .est-vinc-qtd { grid-area: qtd; } .est-rec-linha .est-vinc-x { grid-area: x; }
 }
 </style>
-<link rel="stylesheet" href="./painel.css?v=20261209-rd24">
+<link rel="stylesheet" href="./painel.css?v=20261209-rd26">
 </body>
 </html>

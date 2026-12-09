@@ -1,4 +1,4 @@
-const CACHE_NAME = 'favu-app-v217-rd24';
+const CACHE_NAME = 'favu-app-v219-rd26';
 const urlsToCache = [
   './',
   './index.html',
