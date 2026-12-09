@@ -2028,3 +2028,33 @@ html body.rd #rd-modal-prev-item .rd-pi-tab td:last-child, html body.rd #rd-moda
   html body.rd #admin-panel #t-orcamentos .rd-fc-auto .rd-fc-corpo :is(input.search-bar, .btn) { padding-left: 36px !important; width: 100% !important; }
   html body.rd #admin-panel #t-orcamentos .rd-fc-auto .rd-fc-corpo .btn { padding-left: 12px !important; }
 }
+/* Mobile: coluna da foto do mesmo tamanho da foto (não encosta no nome) */
+@media (max-width: 640px) { html body.rd #admin-panel .rd-pbox { grid-template-columns: 22px 84px minmax(0, 1fr) !important; column-gap: 12px !important; } }
+/* Horários: campo de busca dentro de Filtros */
+html body.rd #admin-panel #t-horarios .rd-busca-hor { position: relative; flex: 1 1 240px; min-width: 0; }
+html body.rd #admin-panel #t-horarios .rd-busca-hor i { position: absolute; left: 14px; top: 50%; transform: translateY(-50%); color: var(--rd-muted, #8a7f72); font-size: 14px; pointer-events: none; }
+html body.rd #admin-panel #t-horarios .rd-busca-hor input { width: 100% !important; height: 42px; padding-left: 38px !important; margin: 0 !important; }
+html body.rd #admin-panel #t-horarios .rd-busca-vazio { margin: 6px 2px 12px; color: var(--rd-muted, #8a7f72); font-size: 14px; }
+html body.rd #admin-panel #t-horarios .rd-fc-corpo { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
+html body.rd #admin-panel #t-horarios .rd-fc-corpo > .seletor-cardapio-admin { flex: 1 1 300px; min-width: 0; }
+@media (max-width: 640px) {
+  html body.rd #admin-panel #t-horarios .horarios-tabs { margin-bottom: 12px !important; }
+  html body.rd #admin-panel #t-horarios .rd-fc-auto .rd-fc-corpo { flex-direction: column; align-items: stretch; }
+  html body.rd #admin-panel #t-horarios .rd-busca-hor { flex: 0 0 auto; width: 100%; }
+}
+@media (min-width: 641px) { html body.rd #admin-panel #t-horarios .rd-fc-auto > .rd-fc-corpo { display: flex !important; margin-bottom: 14px; } }
+html body.rd #admin-panel #t-horarios .rd-exc.rd-oculto-busca { display: none !important; }
+@media (min-width: 641px) {
+  html body.rd #admin-panel #t-horarios .rd-fc-auto > .rd-fc-corpo { background: transparent !important; border: 0 !important; box-shadow: none !important; padding: 0 !important; align-items: stretch; }
+  html body.rd #admin-panel #t-horarios .rd-fc-corpo > .seletor-cardapio-admin { flex: 0 1 auto; margin: 0 !important; }
+  html body.rd #admin-panel #t-horarios .rd-busca-hor { flex: 1 1 260px; display: flex; align-items: center; }
+  html body.rd #admin-panel #t-horarios .rd-busca-hor input { height: 100% !important; min-height: 48px; background: #fff !important; border: 1px solid var(--rd-line) !important; border-radius: var(--rd-r) !important; }
+}
+@media (max-width: 640px) {
+  html body.rd #admin-panel #t-horarios .rd-fc-corpo > .seletor-cardapio-admin { flex: 0 0 auto !important; }
+}
+html body.rd #admin-panel #t-horarios .rd-sec-tit.rd-oculto-busca, html body.rd #admin-panel #t-horarios h3.rd-oculto-busca { display: none !important; }
+@media (min-width: 641px) {
+  html body.rd #admin-panel #t-horarios .rd-fc-corpo > .seletor-cardapio-admin { background: transparent !important; border: 0 !important; box-shadow: none !important; padding: 0 !important; }
+  html body.rd #admin-panel #t-horarios .rd-busca-hor input { min-height: 0; height: 100% !important; }
+}

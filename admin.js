@@ -17691,7 +17691,7 @@ window.rdRenderFechamento = async function() {
         <div class="rd-kpis">
             <div class="rd-kpi"><span>Vendas</span><b>${rdBRL(c.vendas)}</b><small>${c.n} ${c.n === 1 ? 'pedido' : 'pedidos'}${c.taxas ? ` · taxas ${rdBRL(c.taxas)}` : ''}</small></div>
             <div class="rd-kpi"><span>Gastos</span><b>${rdBRL(c.gastos)}</b><small>da aba Gastos</small></div>
-            <div class="rd-kpi ${c.resultado < 0 ? 'neg' : 'res'}"><span>Resultado</span><b>${c.resultado < 0 ? '−' : ''}${rdBRL(Math.abs(c.resultado))}</b><small>vendas − taxas − gastos</small></div>
+            <div class="rd-kpi ${c.resultado < 0 ? 'neg' : 'res'}"><span>Resultado</span><b>${c.resultado < 0 ? '−' : ''}${rdBRL(Math.abs(c.resultado))}</b></div>
             <div class="rd-kpi"><span>Em caixa</span><b>${rdBRL(cx.total)}</b><small>antes deste fechamento</small></div>
         </div>
         <div class="rd-fech-grade">
@@ -18932,13 +18932,17 @@ const __fechCalcOrig = fechCalcular;
 fechCalcular = function(k) {
     const f = window.__fech; const [a, m] = k.split('-').map(Number);
     const ini = new Date(a, m - 1, 1), fim = new Date(a, m, 0); fim.setHours(23, 59, 59, 999);
-    let vendas = 0, taxas = 0, cupons = 0, descontos = 0, n = 0;
+    let vendas = 0, taxas = 0, cupons = 0, descontos = 0, n = 0, bruto = 0;
     (window.todosPedidos || []).forEach(p => {
         if (isPedidoExcluidoPainel(p)) return;
         if (normalizarStatusPedidoFluxo(p.Status_do_Pedido) === 'Cancelado') return;
         const d = parseDataBR(p.Data_Entrega); if (!d || d < ini || d > fim) return;
         vendas += calcularValorPedido(p); taxas += calcularTaxaPagamentoPedido(p); n++;
         const x = rdDescontosPedido(p); cupons += x.cupom; descontos += x.desconto;
+        // Total sem descontos: soma dos itens do pedido (antes de cupom e desconto).
+        const cong = getItensCongeladosPedido(p);
+        const subItens = cong ? calcularSubtotalItensSnapshotPedido(cong) : converterValorParaNumero(p.Subtotal_Itens || 0);
+        bruto += Math.max(subItens || 0, calcularValorPedido(p) + x.cupom + x.desconto);
     });
     const fimG = new Date(a, m, 0); fimG.setHours(0, 0, 0, 0);
     const calc = calcularTotaisGastosPorPeriodo(ini, fimG);
@@ -18954,7 +18958,7 @@ fechCalcular = function(k) {
     ajustes.forEach(x => { const v = Number(x.valor) || 0; if (saldoAj[x.de] !== undefined) saldoAj[x.de] -= v; if (saldoAj[x.para] !== undefined) saldoAj[x.para] += v; });
     const recebe = { arabela: parte.arabela + g.arabela + saldoAj.arabela, flavio: parte.flavio + g.flavio + saldoAj.flavio };
     const entra = parte.caixa, sai = -saldoAj.caixa;
-    return { k, n, vendas, bruto: vendas + cupons + descontos, cupons, descontos, taxas, gastos: g.total, gPor: g, gastosAjustados: !!ov, resultado, div, parte, saldoAj, ajustes, recebe, entra, sai, liquidoCaixa: entra - sai };
+    return { k, n, vendas, bruto, outrosDesc: Math.max(0, bruto - vendas - cupons - descontos), cupons, descontos, taxas, gastos: g.total, gPor: g, gastosAjustados: !!ov, resultado, div, parte, saldoAj, ajustes, recebe, entra, sai, liquidoCaixa: entra - sai };
 };
 window.rdFechPct = async function(inp) {
     const box = inp.closest('.rd-fd'); const vals = {};
@@ -18992,11 +18996,11 @@ window.rdRenderFechamento = async function() {
     box.innerHTML = `
         <div class="panel-card rd-filtros-card rd-fech-mes"><div class="rd-fi"><label class="rd-rot">Mês</label><select onchange="window.__fechMes=this.value; window.rdRenderFechamento();">${meses.map(m => `<option value="${m}" ${m === k ? 'selected' : ''}>${fechNomeMes(m)}</option>`).join('')}</select></div><span class="rd-fech-st ${reg ? 'ok' : ''}">${reg ? `Fechado${reg.registradoEm ? ` em ${new Date(reg.registradoEm).toLocaleDateString('pt-BR')}` : ''}` : 'Em aberto'}</span><button type="button" class="btn btn-outline rd-mini rd-fech-ajbtn" onclick="window.rdFechAjusteManual()"><i class="fas fa-sliders"></i> Ajuste manual</button></div>
         <div class="rd-fk">
-            <div class="rd-fk-c"><span class="rd-fk-t">Valor das vendas</span><b class="rd-fk-v">${rdBRL(c.vendas)}</b><small class="rd-fk-s">${c.n} ${c.n === 1 ? 'pedido' : 'pedidos'}</small>
-                <div class="rd-fk-d">${ln('Total de vendas', rdBRL(c.bruto))}${c.cupons ? ln('Cupons', `− ${rdBRL(c.cupons)}`, 'neg') : ''}${c.descontos ? ln('Descontos', `− ${rdBRL(c.descontos)}`, 'neg') : ''}${c.taxas ? ln('Taxas', `− ${rdBRL(c.taxas)}`, 'neg') : ''}</div></div>
+            <div class="rd-fk-c"><span class="rd-fk-t">Valor das vendas</span><b class="rd-fk-v">${rdBRL(c.vendas - c.taxas)}</b><small class="rd-fk-s">${c.n} ${c.n === 1 ? 'pedido' : 'pedidos'}</small>
+                <div class="rd-fk-d">${ln('Total de vendas', rdBRL(c.bruto))}${c.cupons ? ln('Cupons', `− ${rdBRL(c.cupons)}`, 'neg') : ''}${(c.descontos + c.outrosDesc) > 0.004 ? ln('Descontos', `− ${rdBRL(c.descontos + c.outrosDesc)}`, 'neg') : ''}${c.taxas ? ln('Taxas', `− ${rdBRL(c.taxas)}`, 'neg') : ''}</div></div>
             <div class="rd-fk-c"><span class="rd-fk-t">Valor dos gastos lançados</span><b class="rd-fk-v">${rdBRL(c.gastos)}</b><small class="rd-fk-s">${c.gastosAjustados ? 'ajustado à mão' : 'da aba Gastos'}</small>
                 <div class="rd-fk-d">${ln('Caixa', rdBRL(c.gPor.caixa))}${ln('Arabela', rdBRL(c.gPor.arabela))}${ln('Flávio', rdBRL(c.gPor.flavio))}</div></div>
-            <div class="rd-fk-c ${lucro ? 'lucro' : 'prej'}"><span class="rd-fk-t">${lucro ? 'Lucro' : 'Prejuízo'}</span><b class="rd-fk-v">${lucro ? '' : '− '}${rdBRL(Math.abs(c.resultado))}</b><small class="rd-fk-s">vendas − taxas − gastos</small>
+            <div class="rd-fk-c ${lucro ? 'lucro' : 'prej'}"><span class="rd-fk-t">${lucro ? 'Lucro' : 'Prejuízo'}</span><b class="rd-fk-v">${lucro ? '' : '− '}${rdBRL(Math.abs(c.resultado))}</b>
                 ${lucro ? '' : '<div class="rd-fk-d"><div class="rd-fk-l"><span>Sem divisão de lucro neste mês</span></div></div>'}</div>
             <div class="rd-fk-c"><span class="rd-fk-t">Valor caixa</span><b class="rd-fk-v">${rdBRL(caixaDepois)}</b><small class="rd-fk-s">depois deste mês</small>
                 <div class="rd-fk-d">${ln('Saldo anterior', rdBRL(cx.livre))}${ln('Entra neste mês', `+ ${rdBRL(c.entra)}`, 'pos')}${c.sai ? ln('Sai (ajustes)', `− ${rdBRL(c.sai)}`, 'neg') : ''}</div></div>
@@ -19134,3 +19138,44 @@ document.addEventListener('click', e => {
         ${linhas ? `<table class="rd-pi-tab"><thead><tr><th>${usaTam ? 'Tamanho' : 'Mínimo'}</th><th>Preço</th></tr></thead><tbody>${linhas}</tbody></table>` : ''}</div></div>`;
     window.openModal('rd-modal-prev-item');
 }, true);
+
+// Horários: busca nas datas específicas (dentro de Filtros) e, no celular,
+// Atendimento | Datas específicas acima do botão Filtros.
+(function() {
+    const aba = document.getElementById('t-horarios'); if (!aba) return;
+    const norm = s => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+    const aplicar = () => {
+        const q = norm(document.getElementById('rd-busca-horarios')?.value).trim();
+        const cards = [...aba.querySelectorAll('.rd-exc')];
+        let vis = 0;
+        cards.forEach(c => { const ok = !q || norm(c.innerText).includes(q); c.classList.toggle('rd-oculto-busca', !ok); if (ok) vis++; });
+        aba.querySelectorAll('.rd-busca-vazio').forEach(x => x.remove());
+        const pas = document.getElementById('lista-excecoes-passadas'), tit = pas && pas.previousElementSibling;
+        if (tit && /H\d/.test(tit.tagName)) tit.classList.toggle('rd-oculto-busca', !!q && !pas.querySelector('.rd-exc:not(.rd-oculto-busca)'));
+        if (q && !vis) {
+            const alvo = document.getElementById('lista-excecoes-container');
+            if (alvo) alvo.insertAdjacentHTML('afterbegin', '<p class="rd-busca-vazio">Nenhuma data encontrada para essa busca.</p>');
+        }
+    };
+    window.rdFiltrarHorarios = aplicar;
+    const montar = () => {
+        const corpo = aba.querySelector('.rd-fc-auto .rd-fc-corpo');
+        if (!corpo || document.getElementById('rd-busca-horarios')) return !!corpo;
+        corpo.insertAdjacentHTML('beforeend', '<div class="rd-busca-hor"><i class="fas fa-search"></i><input type="search" id="rd-busca-horarios" placeholder="Buscar data, nome ou cardápio" oninput="window.rdFiltrarHorarios()" onfocus="window.trocarSubAbaHorarios && window.trocarSubAbaHorarios(\'datas\')"></div>');
+        return true;
+    };
+    if (!montar()) setTimeout(montar, 0);
+    ['lista-excecoes-container', 'lista-excecoes-passadas'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) new MutationObserver(() => { if (document.getElementById('rd-busca-horarios')?.value) setTimeout(aplicar, 0); }).observe(el, { childList: true });
+    });
+    const mq = matchMedia('(max-width: 640px)');
+    const posicionar = () => {
+        const seg = aba.querySelector('.horarios-tabs'), card = aba.querySelector('.rd-fc-auto');
+        if (!seg || !card) return;
+        if (mq.matches) { if (seg.nextElementSibling !== card) card.before(seg); }
+        else if (card.nextElementSibling !== seg) card.after(seg);
+    };
+    posicionar(); setTimeout(posicionar, 0);
+    mq.addEventListener ? mq.addEventListener('change', posicionar) : mq.addListener(posicionar);
+})();
