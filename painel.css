@@ -2327,7 +2327,7 @@ html body.rd .rd-nt-c { display: flex; flex-direction: column; gap: 4px; min-wid
 html body.rd .rd-nt-c label { font-size: 12px; font-weight: 700; color: var(--rd-ink); display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin: 0; }
 html body.rd .rd-nt-c :is(input, select) { height: 40px !important; margin: 0 !important; width: 100% !important; min-width: 0 !important; font-size: 14px !important; }
 html body.rd .rd-nt-c small { font-size: 11.5px; color: var(--rd-mute); }
-html body.rd .rd-nt-c.revisar :is(input, select) { border-color: #e9b44c !important; background: #fffaf0 !important; }
+html body.rd .rd-nt-c.revisar :is(input, select) { border-color: #e9b44c !important; background-color: #fffaf0 !important; }
 html body.rd .rd-nt-lista { display: flex; flex-direction: column; gap: 8px; }
 html body.rd .rd-nt-lin { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1.5fr) minmax(0, 1.1fr) 70px 150px 100px 90px 90px 34px; gap: 10px; align-items: end; background: #fff; border: 1px solid var(--rd-line); border-left: 4px solid #3aa363; border-radius: 12px; padding: 10px 12px; }
 html body.rd .rd-nt-lin.revisar { border-left-color: #e9a23b; background: #fffdf7; }
@@ -2470,3 +2470,175 @@ html body.rd #modal-editor-tema .tema-img-campo .tema-item-btn { height: 36px !i
 html body.rd #modal-editor-tema .tema-img-campo .tema-item-acoes { display: flex !important; flex-direction: row !important; grid-template-columns: none !important; }
 html body.rd #modal-editor-tema .tema-img-campo .tema-item-acoes > * { flex: 0 0 auto !important; width: auto !important; margin: 0 !important; }
 @media (max-width: 640px) { html body.rd #modal-editor-tema .tema-img-campo .tema-item-acoes > * { flex: 1 1 auto !important; } }
+
+/* =====================================================================
+   rd28: BOTÕES — um padrão só em todo o painel (páginas e janelas)
+   Principal: laranja com texto branco · Secundário: branco com borda · Perigo: vermelho
+   Normal 44px · pequeno (rd-mini) 36px. O prefixo com :is(#…) só dá força ao seletor.
+   ===================================================================== */
+html:is(:root, #rdA#rdB#rdC) body.rd :is(.btn, .btn-primary-large):not(.edit-action-btn):not(.rd-agenda-btn):not(.rd-cli-wa):not(.gastos-icon-btn) {
+  min-height: 44px !important; height: auto !important; padding: 0 18px !important; border-radius: 12px !important;
+  font-family: var(--rd-ui) !important; font-size: 14.5px !important; font-weight: 600 !important; line-height: 1.2 !important; letter-spacing: 0 !important; text-transform: none !important;
+  display: inline-flex !important; align-items: center !important; justify-content: center !important; gap: 8px !important;
+  box-shadow: none !important; transition: background-color .15s, border-color .15s, color .15s, filter .15s !important; cursor: pointer;
+}
+html:is(:root, #rdA#rdB#rdC) body.rd .btn:not(.edit-action-btn):not(.rd-agenda-btn):not(.rd-cli-wa):not(.gastos-icon-btn):not(.btn-primary):not(.btn-danger):not(.edit-prod-save-btn) { background: #fff !important; color: var(--rd-ink, #1d2814) !important; border: 1px solid var(--rd-line, #eee3cf) !important; }
+html:is(:root, #rdA#rdB#rdC) body.rd .btn:not(.edit-action-btn):not(.rd-agenda-btn):not(.rd-cli-wa):not(.gastos-icon-btn):not(.btn-primary):not(.btn-danger):not(.edit-prod-save-btn) * { color: inherit !important; }
+html:is(:root, #rdA#rdB#rdC) body.rd .btn:not(.edit-action-btn):not(.rd-agenda-btn):not(.rd-cli-wa):not(.gastos-icon-btn):not(.btn-primary):not(.btn-danger):not(.edit-prod-save-btn):not(:disabled):hover { border-color: var(--rd-accent, #e09f41) !important; background: #fffaf2 !important; }
+html:is(:root, #rdA#rdB#rdC) body.rd :is(.btn.btn-primary, .btn-primary-large, .btn.edit-prod-save-btn):not(.edit-action-btn):not(.rd-agenda-btn):not(.rd-cli-wa):not(.gastos-icon-btn) { background: var(--rd-accent, #e09f41) !important; color: #fff !important; border: 1px solid var(--rd-accent, #e09f41) !important; }
+html:is(:root, #rdA#rdB#rdC) body.rd :is(.btn.btn-primary, .btn-primary-large, .btn.edit-prod-save-btn):not(.edit-action-btn):not(.rd-agenda-btn):not(.rd-cli-wa):not(.gastos-icon-btn) * { color: #fff !important; }
+html:is(:root, #rdA#rdB#rdC) body.rd :is(.btn.btn-primary, .btn-primary-large, .btn.edit-prod-save-btn):not(.edit-action-btn):not(.rd-agenda-btn):not(.rd-cli-wa):not(.gastos-icon-btn):not(:disabled):hover { filter: brightness(.94); background: var(--rd-accent, #e09f41) !important; }
+html:is(:root, #rdA#rdB#rdC) body.rd .btn.btn-danger { background: #fff !important; color: #c0392b !important; border: 1px solid #f0c4be !important; }
+html:is(:root, #rdA#rdB#rdC) body.rd .btn.btn-danger * { color: inherit !important; }
+html:is(:root, #rdA#rdB#rdC) body.rd .btn.btn-danger:not(:disabled):hover { background: #fdecea !important; border-color: #c0392b !important; }
+html:is(:root, #rdA#rdB#rdC) body.rd :is(.btn, .btn-primary-large):disabled { opacity: .5 !important; cursor: not-allowed !important; filter: none !important; }
+html:is(:root, #rdA#rdB#rdC) body.rd :is(.btn.rd-mini, .btn.btn-sm, .btn-modo-itens):not(.edit-action-btn):not(.rd-agenda-btn):not(.rd-cli-wa):not(.gastos-icon-btn) { min-height: 36px !important; padding: 0 14px !important; font-size: 13px !important; border-radius: 10px !important; }
+html:is(:root, #rdA#rdB#rdC) body.rd .btn-modo-itens { display: inline-flex !important; align-items: center; gap: 6px; background: #fff !important; color: var(--rd-ink) !important; border: 1px solid var(--rd-line) !important; font-family: var(--rd-ui) !important; font-weight: 600 !important; }
+html:is(:root, #rdA#rdB#rdC) body.rd .aviso-pos-btn { min-height: 38px !important; padding: 0 14px !important; border-radius: 10px !important; font: 600 13.5px var(--rd-ui) !important; background: #fff !important; color: var(--rd-ink) !important; border: 1px solid var(--rd-line) !important; }
+html:is(:root, #rdA#rdB#rdC) body.rd .aviso-pos-btn.active { background: var(--rd-ink, #1d2814) !important; color: #fff !important; border-color: var(--rd-ink, #1d2814) !important; }
+html:is(:root, #rdA#rdB#rdC) body.rd .modal :is(.modal-footer, .rd-mdl-rod, .modal-actions, .confirm-buttons, .custom-modal-buttons, .rd-cli-novo-acoes) .btn { flex: 1 1 0; min-width: 0; }
+html:is(:root, #rdA#rdB#rdC) body.rd .aviso-rich-toolbar button { min-width: 34px; height: 34px !important; border-radius: 8px !important; background: #fff !important; color: var(--rd-ink) !important; border: 1px solid var(--rd-line) !important; font: 700 13.5px var(--rd-ui) !important; }
+html:is(:root, #rdA#rdB#rdC) body.rd .aviso-rich-toolbar button:hover { border-color: var(--rd-accent, #e09f41) !important; }
+html:is(:root, #rdA#rdB#rdC) body.rd #orc-cupom-check { background: var(--rd-accent, #e09f41) !important; color: #fff !important; border: 0 !important; border-radius: 12px !important; min-width: 44px; height: 44px !important; }
+/* rd28: botões só de ícone — todos no padrão dos botões de ação das listas (36px, cantos 10px, cor por função) */
+html:is(:root, #rdA#rdB#rdC) body.rd :is(.btn-card-mini, #t-tema .btn-action, .tema-card-acoes .btn-action) { width: 36px !important; height: 36px !important; min-width: 36px !important; padding: 0 !important; border-radius: 10px !important; border: 0 !important; font-size: 13.5px !important; display: inline-flex !important; align-items: center; justify-content: center; background: rgb(239, 235, 225) !important; color: var(--rd-ink, #1d2814) !important; box-shadow: none !important; }
+html:is(:root, #rdA#rdB#rdC) body.rd :is(.btn-card-copy, .btn-action.copy, #rdQ#rdQ) { background: rgb(253, 241, 222) !important; color: rgb(201, 134, 42) !important; }
+html:is(:root, #rdA#rdB#rdC) body.rd :is(.btn-card-whatsapp, .btn-action.previa, .btn-action.aplicar, #rdQ#rdQ) { background: rgb(229, 243, 234) !important; color: rgb(46, 139, 87) !important; }
+html:is(:root, #rdA#rdB#rdC) body.rd :is(.btn-card-delete, .btn-action.del, .btn-action.delete, .btn-action.excluir, #rdQ#rdQ) { background: rgb(252, 232, 229) !important; color: rgb(210, 55, 43) !important; }
+html:is(:root, #rdA#rdB#rdC) body.rd :is(.btn-card-brinde, #rdQ#rdQ) { background: rgb(251, 234, 242) !important; color: rgb(176, 64, 122) !important; }
+html:is(:root, #rdA#rdB#rdC) body.rd :is(.btn-card-mini, .btn-action):not(:disabled):hover { filter: brightness(.96); }
+/* rd28: lista dos campos de seleção, no visual do painel */
+html body.rd .rd-dd { position: fixed; z-index: 10090; background: #fff; border: 1px solid var(--rd-line, #eee3cf); border-radius: 14px; box-shadow: 0 14px 34px rgba(29, 40, 20, .16), 0 2px 6px rgba(29, 40, 20, .06); padding: 6px; font-family: var(--rd-ui); color: var(--rd-ink, #1d2814); display: flex; flex-direction: column; animation: rdDdIn .12s ease-out; }
+@keyframes rdDdIn { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
+html body.rd .rd-dd-lista { overflow-y: auto; overscroll-behavior: contain; display: flex; flex-direction: column; gap: 2px; max-height: 320px; }
+html body.rd .rd-dd-op { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 12px; border-radius: 10px; font-size: 14.5px; line-height: 1.3; cursor: pointer; user-select: none; }
+html body.rd .rd-dd-op:hover, html body.rd .rd-dd-op.foco { background: #faf3e6; }
+html body.rd .rd-dd-op.sel { background: #fdf1de; font-weight: 700; color: var(--rd-ink); }
+html body.rd .rd-dd-op.sel i { color: var(--rd-accent, #e09f41); font-size: 13px; }
+html body.rd .rd-dd-op.off { opacity: .4; cursor: default; }
+html body.rd .rd-dd-grp { padding: 10px 12px 4px; font-size: 11px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: var(--rd-mute, #8a7f72); }
+html body.rd .rd-dd-busca { position: relative; padding: 4px 4px 8px; }
+html body.rd .rd-dd-busca i { position: absolute; left: 16px; top: 50%; transform: translateY(-60%); color: var(--rd-mute); font-size: 13px; pointer-events: none; }
+html body.rd .rd-dd-busca input { width: 100% !important; height: 40px !important; margin: 0 !important; padding: 0 12px 0 34px !important; border: 1px solid var(--rd-line) !important; border-radius: 10px !important; font: 14px var(--rd-ui) !important; background: #fffdf9 !important; }
+html body.rd .rd-dd.folha { left: 0 !important; right: 0; bottom: 0; top: auto !important; width: auto !important; border-radius: 20px 20px 0 0; max-height: 78vh; padding: 6px 10px calc(14px + env(safe-area-inset-bottom)); animation: rdDdSobe .18s ease-out; }
+@keyframes rdDdSobe { from { transform: translateY(30px); opacity: .6; } to { transform: none; opacity: 1; } }
+html body.rd .rd-dd.folha .rd-dd-lista { max-height: none; flex: 1; }
+html body.rd .rd-dd.folha .rd-dd-op { padding: 14px 12px; font-size: 15.5px; }
+html body.rd .rd-dd-cab { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 4px 10px 6px; border-bottom: 1px solid var(--rd-line2, #f1e9da); margin-bottom: 6px; }
+html body.rd .rd-dd-cab b { font-size: 16px; }
+html body.rd .rd-dd-x { width: 36px; height: 36px; border-radius: 10px; border: 1px solid var(--rd-line); background: #fff; font-size: 20px; line-height: 1; color: var(--rd-ink); cursor: pointer; }
+html body.rd .rd-dd-fundo { position: fixed; inset: 0; z-index: 10089; background: rgba(29, 40, 20, .35); animation: rdDdIn .15s ease-out; }
+html body.rd select:focus { outline: none; border-color: var(--rd-accent, #e09f41) !important; box-shadow: 0 0 0 3px rgba(224, 159, 65, .18) !important; }
+/* rd29: revisão da nota — campos só da base */
+html body.rd .rd-nt-st.nv { background: #e6eefb; color: #2d5ea8; }
+html body.rd .rd-nt-c.revisar.vazio :is(select, input) { border-color: #e7a19a !important; background-color: #fff7f6 !important; }
+html body.rd .rd-nt-c.revisar.conferir :is(select, input) { border-color: #e9b44c !important; background-color: #fffaf0 !important; }
+html body.rd .rd-nt-c.revisar.novo :is(select, input) { border-color: #9db8e6 !important; background-color: #f6f9ff !important; }
+html body.rd .rd-nt-c .rd-nt-novo { margin-top: 6px !important; }
+html body.rd .rd-nt-res.ok { background: #e9f5ec; border-color: #cfe7d6; }
+html body.rd .rd-nt-ajuda .rd-nt-st { margin: 0 2px; }
+/* rd29: Estoque › Pedidos — visão geral + cada pedido */
+html body.rd #admin-panel .rd-ep-kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin-bottom: 14px; }
+html body.rd #admin-panel .rd-ep-kpis .rd-kpi.neg b { color: #c0392b; } html body.rd #admin-panel .rd-ep-kpis .rd-kpi.pos b { color: #1e7a45; }
+html body.rd #admin-panel .rd-ep-tit { margin: 18px 0 10px; display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+html body.rd #admin-panel .rd-ep-tit small { font-size: 12px; font-weight: 500; text-transform: none; letter-spacing: 0; color: var(--rd-mute); }
+html body.rd #admin-panel .rd-op-g { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; align-items: start; font-family: var(--rd-ui); }
+html body.rd #admin-panel .rd-op { background: #fff; border: 1px solid var(--rd-line); border-top: 4px solid #3aa363; border-radius: var(--rd-r); padding: 12px 14px; display: flex; flex-direction: column; gap: 8px; }
+html body.rd #admin-panel .rd-op.falta { border-top-color: #d9534f; }
+html body.rd #admin-panel .rd-op-c { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+html body.rd #admin-panel .rd-op-q { display: flex; flex-direction: column; }
+html body.rd #admin-panel .rd-op-q b { font-size: 14.5px; }
+html body.rd #admin-panel .rd-op-atr { font-size: 11px; color: #a0611a; font-weight: 700; }
+html body.rd #admin-panel .rd-op-cli { display: flex; align-items: baseline; gap: 8px; cursor: pointer; }
+html body.rd #admin-panel .rd-op-cli b { font-size: 15px; } html body.rd #admin-panel .rd-op-cli small { color: var(--rd-mute); font-size: 12px; }
+html body.rd #admin-panel .rd-op-cli:hover b { text-decoration: underline; }
+html body.rd #admin-panel .rd-op-its { list-style: none; margin: 0; padding: 8px 0; border-top: 1px dashed var(--rd-line); border-bottom: 1px dashed var(--rd-line); display: flex; flex-direction: column; gap: 5px; font-size: 13.5px; }
+html body.rd #admin-panel .rd-op-its li { display: grid; grid-template-columns: 58px minmax(0, 1fr) 16px; gap: 8px; align-items: baseline; }
+html body.rd #admin-panel .rd-op-its li i { color: #3aa363; font-size: 12px; }
+html body.rd #admin-panel .rd-op-its li.f { color: #b4412c; } html body.rd #admin-panel .rd-op-its li.f i { color: #d9534f; }
+html body.rd #admin-panel .rd-op-rod { display: flex; flex-direction: column; gap: 3px; font-size: 12.5px; }
+html body.rd #admin-panel .rd-op-f { color: #b4412c; } html body.rd #admin-panel .rd-op-okt { color: #1e7a45; }
+@media (max-width: 1100px) { html body.rd #admin-panel .rd-op-g { grid-template-columns: repeat(2, minmax(0, 1fr)); } html body.rd #admin-panel .rd-ep-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 640px) { html body.rd #admin-panel .rd-op-g { grid-template-columns: 1fr; } }
+/* rd29: cor da tag por cardápio */
+html body.rd .rd-onde.c1 { background: #e3f3e8 !important; color: #1e7a45 !important; }
+html body.rd .rd-onde.c2 { background: #fbeaf2 !important; color: #a8366f !important; }
+html body.rd .rd-onde.c3 { background: #efe8fb !important; color: #6a45b0 !important; }
+html body.rd .rd-onde.c4 { background: #fdf0de !important; color: #a8620f !important; }
+html body.rd .rd-onde.c5 { background: #e2f4f4 !important; color: #1c7d80 !important; }
+html body.rd .rd-onde.c6 { background: #fbe7e3 !important; color: #b4412c !important; }
+/* rd29: Histórico — as 3 colunas com a mesma altura, ocupando a tela */
+@media (min-width: 1101px) {
+  html body.rd #admin-panel .rd-hx { align-items: stretch; }
+  html body.rd #admin-panel .rd-hx-box { height: max(460px, calc(100vh - 330px)); }
+  html body.rd #admin-panel .rd-hx-lista { flex: 1; min-height: 0; max-height: none; }
+}
+html body.rd #admin-panel #t-estoque-prod .rd-filtros:not(:has(#est-periodo-display)) { grid-template-columns: minmax(0, 1fr) auto !important; }
+@media (max-width: 640px) { html body.rd #admin-panel #t-estoque-prod .rd-filtros:not(:has(#est-periodo-display)) { grid-template-columns: 1fr !important; } }
+/* rd29: Layout — cada botão/link num cartão branco: cabeçalho (arrastar, ícone, nome, situação, ações) + campos */
+html:is(:root, #rdA#rdB#rdC) body.rd #modal-editor-tema .site-item.rd-si { display: block !important; background: #fff !important; border: 1px solid var(--rd-line) !important; border-radius: 14px !important; padding: 0 !important; margin: 0 0 10px !important; box-shadow: none !important; overflow: visible; }
+html:is(:root, #rdA#rdB#rdC) body.rd #modal-editor-tema .site-item.rd-si.site-item-oculto { opacity: 1 !important; }
+html:is(:root, #rdA#rdB#rdC) body.rd #modal-editor-tema .site-item.rd-si.site-item-oculto .site-item-corpo { opacity: .55; }
+html body.rd #modal-editor-tema .rd-si-cab { display: flex; align-items: center; gap: 10px; padding: 10px 12px 10px 6px; border-bottom: 1px solid var(--rd-line2, #f1e9da); }
+html body.rd #modal-editor-tema .rd-si-cab .site-item-arrastar { width: 26px; height: 36px; flex: 0 0 26px; }
+html body.rd #modal-editor-tema .rd-si-ic { width: 34px; height: 34px; border-radius: 10px; background: #f6efe2; display: inline-flex; align-items: center; justify-content: center; color: var(--rd-ink); flex: 0 0 34px; font-size: 15px; }
+html body.rd #modal-editor-tema .rd-si-tit { display: flex; flex-direction: column; min-width: 0; flex: 1; }
+html body.rd #modal-editor-tema .rd-si-tit b { font: 700 14.5px var(--rd-ui); color: var(--rd-ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+html body.rd #modal-editor-tema .rd-si-tit small { font-size: 12px; color: var(--rd-mute); }
+html body.rd #modal-editor-tema .rd-si-st { font: 700 11.5px var(--rd-ui); padding: 3px 10px; border-radius: 999px; white-space: nowrap; }
+html body.rd #modal-editor-tema .rd-si-st.on { background: #e3f3e8; color: #1e7a45; } html body.rd #modal-editor-tema .rd-si-st.off { background: #f1ece3; color: #77735f; }
+html:is(:root, #rdA#rdB#rdC) body.rd #modal-editor-tema .rd-si .site-item-botoes { display: flex !important; flex-direction: row !important; gap: 6px !important; }
+html:is(:root, #rdA#rdB#rdC) body.rd #modal-editor-tema .rd-si .site-item-corpo { padding: 12px 14px 14px; display: flex; flex-direction: column; gap: 12px !important; }
+html:is(:root, #rdA#rdB#rdC) body.rd #modal-editor-tema .rd-si-campos { display: grid !important; grid-template-columns: repeat(2, minmax(0, 1fr)) !important; gap: 12px !important; align-items: end; }
+html:is(:root, #rdA#rdB#rdC) body.rd #modal-editor-tema .rd-si-campos.com-icone { grid-template-columns: 64px repeat(2, minmax(0, 1fr)) !important; }
+html:is(:root, #rdA#rdB#rdC) body.rd #modal-editor-tema .rd-si-campos.com-icone > .site-campo-icone { grid-row: span 1 !important; }
+html:is(:root, #rdA#rdB#rdC) body.rd #modal-editor-tema .rd-si-campos.com-icone > .site-campo:nth-child(4) { grid-column: 1 / span 2 !important; }
+html:is(:root, #rdA#rdB#rdC) body.rd #modal-editor-tema .rd-si-campos.com-icone > .site-campo:nth-child(n+5) { grid-column: auto !important; }
+html:is(:root, #rdA#rdB#rdC) body.rd #modal-editor-tema .rd-si-campos .site-campo label { font: 700 12px var(--rd-ui) !important; color: var(--rd-ink) !important; margin: 0 0 5px !important; display: block; }
+html:is(:root, #rdA#rdB#rdC) body.rd #modal-editor-tema .rd-si-campos :is(input, select) { height: 44px !important; border-radius: 10px !important; border: 1px solid var(--rd-line) !important; background-color: #fff !important; font: 14px var(--rd-ui) !important; padding: 0 12px !important; width: 100% !important; }
+html:is(:root, #rdA#rdB#rdC) body.rd #modal-editor-tema .rd-si-campos input:disabled { background-color: #f7f3ec !important; color: var(--rd-mute) !important; }
+html:is(:root, #rdA#rdB#rdC) body.rd #modal-editor-tema .rd-si-campos .site-icone-btn { width: 64px !important; height: 44px !important; border-radius: 10px !important; border: 1px solid var(--rd-line) !important; background: #fff !important; }
+html body.rd #modal-editor-tema .rd-si .site-item-cores { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding-top: 10px; border-top: 1px dashed var(--rd-line); }
+html body.rd #modal-editor-tema .rd-si-crot { font: 700 12px var(--rd-ui); color: var(--rd-ink); margin-right: 4px; }
+html body.rd #modal-editor-tema .rd-si .site-cor-item button { height: 32px; border-radius: 999px; font: 600 12.5px var(--rd-ui); padding: 0 12px; }
+@media (max-width: 640px) {
+  html:is(:root, #rdA#rdB#rdC) body.rd #modal-editor-tema .rd-si-campos, html:is(:root, #rdA#rdB#rdC) body.rd #modal-editor-tema .rd-si-campos.com-icone { grid-template-columns: 1fr !important; }
+  html:is(:root, #rdA#rdB#rdC) body.rd #modal-editor-tema .rd-si-campos > .site-campo, html:is(:root, #rdA#rdB#rdC) body.rd #modal-editor-tema .rd-si-campos.com-icone > .site-campo:nth-child(n) { grid-column: 1 / -1 !important; grid-row: auto !important; }
+  html body.rd #modal-editor-tema .rd-si-st { display: none; }
+}
+@media (min-width: 641px) { html:is(:root, #rdA#rdB#rdC) body.rd #modal-editor-tema .rd-si-campos.com-icone > .site-campo:nth-child(6) { grid-column: 1 / -1 !important; } }
+/* rd29: tag "padrão" à direita da caixa (não embaixo do nome) */
+html:is(:root, #rdA#rdB#rdC) body.rd #modal-editor-tema .tema-cor-campo { grid-template-columns: 44px minmax(0, 1fr) auto auto !important; grid-template-areas: "vis lab bdg acoes" "vis ajuda bdg acoes" !important; }
+html:is(:root, #rdA#rdB#rdC) body.rd #modal-editor-tema :is(.tema-cor-campo, .tema-img-campo) .tema-campo-topo { display: contents !important; }
+html:is(:root, #rdA#rdB#rdC) body.rd #modal-editor-tema :is(.tema-cor-campo, .tema-img-campo) .tema-campo-topo > label { grid-area: lab; align-self: end; }
+html:is(:root, #rdA#rdB#rdC) body.rd #modal-editor-tema :is(.tema-cor-campo, .tema-img-campo) .tema-badge-padrao { grid-area: bdg; align-self: center; justify-self: end; }
+html:is(:root, #rdA#rdB#rdC) body.rd #modal-editor-tema .tema-cor-campo .tema-campo-ajuda { grid-area: ajuda; align-self: start; }
+html:is(:root, #rdA#rdB#rdC) body.rd #modal-editor-tema .tema-cor-campo .tema-cor-visual { grid-area: vis; }
+html:is(:root, #rdA#rdB#rdC) body.rd #modal-editor-tema .tema-cor-campo .tema-item-acoes { grid-area: acoes; }
+html:is(:root, #rdA#rdB#rdC) body.rd #modal-editor-tema .tema-img-campo { grid-template-columns: 200px minmax(0, 1fr) auto !important; grid-template-areas: "vis lab bdg" "vis ajuda ajuda" "vis alerta alerta" "vis acoes acoes" !important; }
+@media (max-width: 640px) {
+  html:is(:root, #rdA#rdB#rdC) body.rd #modal-editor-tema .tema-img-campo { grid-template-columns: minmax(0, 1fr) auto !important; grid-template-areas: "lab bdg" "ajuda ajuda" "vis vis" "alerta alerta" "acoes acoes" !important; }
+  html:is(:root, #rdA#rdB#rdC) body.rd #modal-editor-tema .tema-cor-campo { grid-template-columns: 44px minmax(0, 1fr) auto !important; grid-template-areas: "vis lab bdg" "vis ajuda ajuda" "acoes acoes acoes" !important; }
+  html:is(:root, #rdA#rdB#rdC) body.rd #modal-editor-tema .tema-cor-campo .tema-item-acoes { justify-content: flex-end; margin-top: 6px; }
+}
+@media (max-width: 640px) {
+  html:is(:root, #rdA#rdB#rdC) body.rd #modal-editor-tema .tema-cor-campo { grid-template-columns: 44px minmax(0, 1fr) auto !important; grid-template-areas: "vis lab bdg" "vis ajuda acoes" !important; row-gap: 6px !important; }
+  html:is(:root, #rdA#rdB#rdC) body.rd #modal-editor-tema .tema-cor-campo .tema-item-acoes { margin-top: 0; }
+  html:is(:root, #rdA#rdB#rdC) body.rd #modal-editor-tema .tema-cor-campo .tema-badge-padrao:empty, html:is(:root, #rdA#rdB#rdC) body.rd #modal-editor-tema .tema-cor-campo:not(:has(.tema-badge-padrao)) { grid-template-areas: "vis lab acoes" "vis ajuda acoes" !important; }
+}
+/* rd29: carrossel no Layout — miniaturas pequenas e iguais (no celular, 3 por linha) */
+html:is(:root, #rdA#rdB#rdC) body.rd #galeria-preview { display: grid !important; grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)) !important; gap: 8px !important; }
+html:is(:root, #rdA#rdB#rdC) body.rd #galeria-preview .carrossel-item { width: auto !important; height: auto !important; aspect-ratio: 1 / 1; border-radius: 10px !important; overflow: hidden; position: relative; margin: 0 !important; }
+html:is(:root, #rdA#rdB#rdC) body.rd #galeria-preview .carrossel-item img { width: 100% !important; height: 100% !important; object-fit: cover; display: block; }
+html:is(:root, #rdA#rdB#rdC) body.rd #galeria-preview .carrossel-item-barra { position: absolute; left: 0; right: 0; bottom: 0; display: flex; align-items: center; justify-content: space-between; gap: 4px; padding: 4px; background: linear-gradient(transparent, rgba(0,0,0,.55)); }
+html:is(:root, #rdA#rdB#rdC) body.rd #galeria-preview .carrossel-item-barra :is(button, span) { width: 26px; height: 26px; min-height: 0 !important; border-radius: 8px; background: rgba(255,255,255,.9); border: 0; display: inline-flex; align-items: center; justify-content: center; font-size: 11.5px; color: var(--rd-ink); padding: 0; }
+html:is(:root, #rdA#rdB#rdC) body.rd #galeria-preview .carrossel-item-barra button { color: #c0392b; }
+html:is(:root, #rdA#rdB#rdC) body.rd :is(#car-previas, .carrossel-upload-previas) { display: grid; grid-template-columns: repeat(auto-fill, minmax(90px, 1fr)); gap: 8px; }
+html:is(:root, #rdA#rdB#rdC) body.rd :is(#car-previas, .carrossel-upload-previas) img { width: 100%; aspect-ratio: 1 / 1; object-fit: cover; border-radius: 10px; height: auto !important; }
+@media (max-width: 640px) { html:is(:root, #rdA#rdB#rdC) body.rd #galeria-preview { grid-template-columns: repeat(3, minmax(0, 1fr)) !important; } }
+html body.rd .rd-nt-foto { margin: 0 0 12px; padding: 10px 12px; border-radius: 10px; background: #f3f0fa; border: 1px solid #ddd4f1; font-size: 13.5px; }
+html body.rd .rd-nt-foto > i { color: #6a45b0; margin-right: 4px; }
+html body.rd .rd-nt-arqs { display: flex; flex-direction: column; gap: 10px; }
+html body.rd .rd-nt-arq-l { display: flex; flex-wrap: wrap; gap: 6px; }
+html body.rd .rd-nt-arq { display: inline-flex; align-items: center; gap: 6px; padding: 6px 6px 6px 10px; background: #faf6ee; border: 1px solid var(--rd-line); border-radius: 999px; font-size: 13px; max-width: 100%; }
+html body.rd .rd-nt-arq button { border: 0; background: #fff; border-radius: 50%; width: 22px; height: 22px; cursor: pointer; line-height: 1; }

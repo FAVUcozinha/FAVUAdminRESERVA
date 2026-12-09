@@ -14829,24 +14829,30 @@ function linhaItemSite(site, lista, item, idx, total, opc) {
            <div class="site-campo site-campo-link"><label>Link</label><input type="text" value="${escapeHtmlPedido(item.link || linkCardapioAcao)}" oninput="${base},'link',this.value)"></div>`
         : `<div class="site-campo site-campo-link"><label>${acao[2] || 'Link'}</label><input type="text" value="${escapeHtmlPedido(item.link || LINK_PADRAO_ACAO[acaoId] || '')}" placeholder="${LINK_PADRAO_ACAO[acaoId] || ''}" oninput="${base},'link',this.value)"></div>`;
     const icone = item.icone || 'fas fa-link';
-    return `<div class="site-item ${item.visivel === false ? 'site-item-oculto' : ''}" data-idx="${idx}">
-        <span class="site-item-arrastar" title="Segure e arraste para mudar a ordem" aria-label="Arrastar"><i class="fas fa-grip-vertical"></i></span>
+    const visivel = item.visivel !== false;
+    return `<div class="site-item rd-si ${visivel ? '' : 'site-item-oculto'}" data-idx="${idx}">
+        <div class="rd-si-cab">
+            <span class="site-item-arrastar" title="Segure e arraste para mudar a ordem" aria-label="Arrastar"><i class="fas fa-grip-vertical"></i></span>
+            ${opc.icone ? `<span class="rd-si-ic"><i class="${escapeHtmlPedido(icone)}"></i></span>` : ''}
+            <div class="rd-si-tit"><b>${escapeHtmlPedido(item.titulo || 'Sem texto')}</b><small>${escapeHtmlPedido(acao[0] || '')}</small></div>
+            <span class="rd-si-st ${visivel ? 'on' : 'off'}">${visivel ? 'Visível' : 'Oculto'}</span>
+            <div class="site-item-botoes">
+                <button type="button" class="rd-ib ${visivel ? 'vis' : 'ed'}" title="${visivel ? 'Visível — clique para ocultar' : 'Oculto — clique para mostrar'}" onclick="window.alternarItemSite('${site}','${lista}',${idx})"><i class="fas fa-${visivel ? 'eye' : 'eye-slash'}"></i></button>
+                <button type="button" class="rd-ib del" title="Apagar" onclick="window.apagarItemSite('${site}','${lista}',${idx})"><i class="fas fa-trash"></i></button>
+            </div>
+        </div>
         <div class="site-item-corpo">
-        <div class="site-item-campos">
+        <div class="site-item-campos rd-si-campos ${opc.icone ? 'com-icone' : ''}">
             ${opc.icone ? `<div class="site-campo site-campo-icone"><label>Ícone</label>
                 <button type="button" class="site-icone-btn" title="Trocar ícone" onclick="this.nextElementSibling.classList.toggle('aberta')"><i class="${escapeHtmlPedido(icone)}"></i></button>
                 <div class="site-icone-grade">${ICONES_SITE.map(([v, n]) => `<button type="button" class="${v === icone ? 'sel' : ''}" title="${n}" onclick="${base},'icone','${v}'); window.renderEditorSite('${site}')"><i class="${v}"></i></button>`).join('')}</div>
             </div>` : ''}
-            <div class="site-campo"><label>Texto</label><input type="text" value="${escapeHtmlPedido(item.titulo || '')}" oninput="${base},'titulo',this.value)"></div>
+            <div class="site-campo"><label>Texto</label><input type="text" value="${escapeHtmlPedido(item.titulo || '')}" oninput="${base},'titulo',this.value); this.closest('.rd-si').querySelector('.rd-si-tit b').textContent = this.value || 'Sem texto'"></div>
             ${opc.legenda ? `<div class="site-campo"><label>Legenda</label><input type="text" value="${escapeHtmlPedido(item.legenda || '')}" oninput="${base},'legenda',this.value)"></div>` : ''}
             <div class="site-campo"><label>Ação</label><select onchange="${base},'acao',this.value); window.editarItemSite('${site}','${lista}',${idx},'link',''); window.renderEditorSite('${site}')">${Object.entries(ACOES_SITE).map(([v, [n]]) => `<option value="${v}" ${v === acaoId ? 'selected' : ''}>${n}</option>`).join('')}</select></div>
             ${campoLink}
         </div>
         ${coresItemSite(site, lista, idx, item)}
-        </div>
-        <div class="site-item-botoes">
-            <button type="button" class="btn-action toggle" title="${item.visivel === false ? 'Oculto — mostrar' : 'Visível — ocultar'}" onclick="window.alternarItemSite('${site}','${lista}',${idx})"><i class="fas fa-${item.visivel === false ? 'eye-slash' : 'eye'}"></i></button>
-            <button type="button" class="btn-action del" title="Apagar" onclick="window.apagarItemSite('${site}','${lista}',${idx})"><i class="fas fa-trash"></i></button>
         </div>
     </div>`;
 }
@@ -15651,7 +15657,7 @@ const CORES_ITEM_SITE = {
 };
 function coresItemSite(site, lista, idx, item) {
     const props = CORES_ITEM_SITE[lista]; if (!props) return '';
-    return `<div class="site-item-cores"><span>Cores deste botão:</span>${props.map(([p, n]) => {
+    return `<div class="site-item-cores"><span class="rd-si-crot">Cores</span>${props.map(([p, n]) => {
         const v = item[p] || '';
         const chave = `item|${site}|${lista}|${idx}|${p}`;
         return `<span class="site-cor-item ${v ? 'definida' : ''}"><button type="button" title="${n}: ${v ? 'cor própria' : 'segue a cor de todos'}" onclick="event.stopPropagation(); window.abrirSeletorCor('${chave}', this)"><i style="background:${v || 'transparent'}"></i>${n}</button>${v ? `<button type="button" class="limpar" title="Voltar a seguir a cor de todos" onclick="event.stopPropagation(); window.retomarPadraoCor('${chave}')">×</button>` : ''}</span>`;
@@ -17153,7 +17159,7 @@ window.renderProdsTable = function() {
             if (!linhas.has(k)) linhas.set(k, []);
             linhas.get(k).push(p);
         });
-        const onde = [...new Set(grupo.map(rdOndeProd))].map(o => `<span class="rd-onde">${escapeHtmlPedido(o)}</span>`).join('');
+        const onde = [...new Set(grupo.map(rdOndeProd))].map(o => rdTagOnde(o)).join('');
         const foto = window.fotoProdutoAdmin(grupo, 'prod-table-carousel rd-prod-foto', `<div class="rd-prod-foto rd-prod-semfoto"><i class="fas fa-image"></i></div>`);
         const vars = [...linhas.values()].map(ps => {
             const p = ps[0];
@@ -18175,7 +18181,7 @@ function rdOndeItem(g) {
         if (!cards.length) lugares.add(`Sem cardápio › ${baseNomeCategoria(n)}`);
         cards.forEach(id => lugares.add(`${curtoCardapioEst(id)} › ${baseNomeCategoria(n)}`));
     }));
-    return lugares.size ? [...lugares].sort().map(l => `<span class="rd-onde">${escapeHtmlPedido(l)}</span>`).join('') : '<span class="rd-onde fora">Fora das categorias</span>';
+    return lugares.size ? [...lugares].sort().map(l => rdTagOnde(l)).join('') : '<span class="rd-onde fora">Fora das categorias</span>';
 }
 function rdLinhasProd(g) {
     const usaTam = g.docs.some(p => String(p.tamanho || '').trim());
@@ -19597,8 +19603,49 @@ function rdPedidosEstAba(lista) {
             <div class="rd-eb-acts"><button type="button" class="rd-ib cp" title="Lançar produção" aria-label="Lançar produção" onclick="window.abrirLancarProducao('${it.id}')"><i class="fas fa-plus"></i></button><button type="button" class="rd-ib vis" title="Ver os pedidos" aria-label="Ver os pedidos" onclick="window.rdPedidosItemEst('${it.id}')"><i class="fas fa-list"></i></button></div>
         </div>`;
     };
-    lista.innerHTML = `<div class="rd-ep-res ${repor ? 'pend' : 'ok'}"><i class="fas fa-${repor ? 'triangle-exclamation' : 'circle-check'}"></i> ${repor ? `<b>${repor}</b> material${repor > 1 ? 'is' : ''} para repor até ${escEst(textoPeriodoEst().split(' - ')[1] || '')}.` : 'O estoque cobre todos os pedidos do período.'}</div>
-        <div class="rd-boxes rd-ebx rd-ebx-ped"><div class="rd-bxh rd-eb-h"><span>Material</span><span>Precisa</span><span>Em estoque</span><span>Situação</span><span>Ações</span></div>${linhas.map(linha).join('')}</div>`;
+    // ---- Pedidos, um a um, por data e horário; o estoque é usado na ordem das entregas ----
+    const peds = new Map();
+    linhas.forEach(({ it, uso }) => uso.peds.forEach(x => {
+        const id = x.p.ID_do_Pedido;
+        let o = peds.get(id); if (!o) { o = { p: x.p, itens: new Map(), usos: [] }; peds.set(id, o); }
+        o.itens.set(x.nome, Math.max(o.itens.get(x.nome) || 0, Number(x.qtd) || 0));
+        o.usos.push({ it, uso: x.uso, nome: x.nome });
+    }));
+    const quando = p => (parseDataBR(p.Data_Entrega)?.getTime() || 0) + (parseHorario(p.Horario_Entrega) || 0) * 60000;
+    const ordem = [...peds.values()].sort((a, b) => quando(a.p) - quando(b.p));
+    const resta = {}; linhas.forEach(({ it, fisico }) => { resta[it.id] = Math.max(0, fisico); });
+    ordem.forEach(o => {
+        o.faltas = new Map(); // material -> quanto falta
+        const porMat = new Map(); o.usos.forEach(u => porMat.set(u.it.id, { it: u.it, uso: (porMat.get(u.it.id)?.uso || 0) + u.uso, nomes: new Set([...(porMat.get(u.it.id)?.nomes || []), u.nome]) }));
+        o.porMat = porMat;
+        porMat.forEach(({ it, uso, nomes }) => {
+            const tem = resta[it.id] || 0;
+            if (tem + 1e-9 < uso) o.faltas.set(it.id, { it, falta: uso - tem, nomes });
+            resta[it.id] = Math.max(0, tem - uso);
+        });
+    });
+    const ini = (window.__estPeriodo || semanaAtualEst()).ini;
+    const totUn = ordem.reduce((a, o) => a + [...o.itens.values()].reduce((x, y) => x + y, 0), 0);
+    const comFalta = ordem.filter(o => o.faltas.size).length;
+    const clsSt = st => st === 'Cancelado' ? 'can' : st === 'Entregue' ? 'ok' : st === 'Pedidos Orçados' ? 'orc' : 'and';
+    const cartao = o => {
+        const p = o.p, st = normalizarStatusPedidoFluxo(p.Status_do_Pedido || '');
+        const itemFalta = nome => [...o.faltas.values()].some(f => f.nomes.has(nome));
+        const atrasado = (parseDataBR(p.Data_Entrega)?.getTime() || 0) < new Date(ini).setHours(0, 0, 0, 0);
+        return `<div class="rd-op ${o.faltas.size ? 'falta' : 'ok'}">
+            <div class="rd-op-c"><div class="rd-op-q"><b>${rdDataHoraPedido(p)}</b>${atrasado ? '<span class="rd-op-atr">antes do período</span>' : ''}</div><span class="rd-cli-pill ${clsSt(st)}">${escEst(st === 'Pedidos Orçados' ? 'Orçamento' : st)}</span></div>
+            <div class="rd-op-cli" role="button" tabindex="0" onclick="window.rdVerPedidoCupom('${escEst(p.ID_do_Pedido)}')"><b>${escEst(p.Nome_Cliente || 'Cliente')}</b><small>nº ${escEst(String(extrairNumeroIdPedido(p.ID_do_Pedido)).slice(-6))}</small></div>
+            <ul class="rd-op-its">${[...o.itens.entries()].map(([n, q]) => `<li class="${itemFalta(n) ? 'f' : ''}"><b>${fmtEst(q)} un</b><span>${escEst(n)}</span><i class="fas fa-${itemFalta(n) ? 'triangle-exclamation' : 'check'}"></i></li>`).join('')}</ul>
+            <div class="rd-op-rod">${o.faltas.size ? [...o.faltas.values()].map(f => `<span class="rd-op-f">Falta ${escEst(f.it.nome)}: <b>${qtdEst(f.it, f.falta)}</b></span>`).join('') : '<span class="rd-op-okt"><i class="fas fa-circle-check"></i> O estoque cobre este pedido</span>'}</div>
+        </div>`;
+    };
+    const kpi = (t, v, cls = '') => `<div class="rd-kpi ${cls}"><span>${t}</span><b>${v}</b></div>`;
+    lista.innerHTML = `
+        <div class="rd-kpis rd-ep-kpis">${kpi('Pedidos', ordem.length)}${kpi('Itens nos pedidos', `${fmtEst(totUn)} un`)}${kpi('Materiais para repor', repor, repor ? 'neg' : 'pos')}${kpi('Pedidos com falta', comFalta, comFalta ? 'neg' : 'pos')}</div>
+        <div class="rd-sub-tit rd-ep-tit">Visão geral · o que o estoque precisa ter até ${escEst(textoPeriodoEst().split(' - ')[1] || '')}</div>
+        <div class="rd-boxes rd-ebx rd-ebx-ped"><div class="rd-bxh rd-eb-h"><span>Material</span><span>Precisa</span><span>Em estoque</span><span>Situação</span><span>Ações</span></div>${linhas.map(linha).join('')}</div>
+        <div class="rd-sub-tit rd-ep-tit">Pedidos · por data e horário <small>o estoque é usado na ordem das entregas</small></div>
+        <div class="rd-op-g">${ordem.map(cartao).join('')}</div>`;
 }
 
 // ---------- Itens repetidos: comparação campo a campo e compilado ----------
@@ -19837,23 +19884,29 @@ window.ajustarMolduraPrevia = function() {
         if (melhor && nota >= 0.5) return { item: melhor, st: 'conferir' };
         return { item: null, st: 'novo' };
     }
+    const compacto = t => norm(t).replace(/\s+/g, '');
+    function marcasBase() { const l = window.marcasGastosDisponiveis ? window.marcasGastosDisponiveis() : (window.allGastosMarcas || []).map(m => m.nome || m.marca); return [...new Set((l || []).map(m => String(m || '').trim()).filter(Boolean))]; }
     function casarMarca(desc, lembrada) {
-        if (lembrada) return { marca: lembrada, st: 'ok' };
-        const d = ' ' + norm(desc) + ' ';
-        const ms = (window.allGastosMarcas || []).map(m => String(m.nome || m.marca || '').trim()).filter(Boolean)
-            .sort((a, b) => b.length - a.length);
-        const achou = ms.find(m => { const n = norm(m); return n.length > 1 && d.includes(' ' + n + ' '); });
-        return achou ? { marca: achou, st: 'ok' } : { marca: '', st: 'novo' };
+        const ms = marcasBase();
+        if (lembrada) { const m = ms.find(x => norm(x) === norm(lembrada)); if (m) return { marca: m, st: 'ok' }; }
+        const d = ' ' + norm(desc) + ' ', dc = compacto(desc);
+        const ord = ms.slice().sort((a, b) => b.length - a.length);
+        const exato = ord.find(m => { const n = norm(m); return n.length > 1 && d.includes(' ' + n + ' '); });
+        if (exato) return { marca: exato, st: 'ok' };
+        const prov = ord.find(m => { const c = compacto(m); return c.length >= 4 && dc.includes(c); }) || ord.find(m => tokens(m).some(t => t.length >= 4 && [...tokens(desc)].some(x => x.length >= 4 && (x.startsWith(t) || t.startsWith(x)))));
+        if (prov) return { marca: prov, st: 'conferir' };
+        return { marca: '', st: 'vazio' };
     }
     function casarLocal(nome) {
         const ls = window.locaisGastosDisponiveis?.() || [];
+        if (!nome) return { local: '', st: 'vazio' };
         const n = norm(nome);
         const exato = ls.find(l => norm(l) === n);
         if (exato) return { local: exato, st: 'ok' };
         const tn = new Set(tokens(nome));
-        const parecido = ls.find(l => { const t = tokens(l); return t.length && t.every(x => tn.has(x)); });
-        if (parecido) return { local: parecido, st: 'conferir', original: nome };
-        return { local: titulo(nome), st: 'novo', original: nome };
+        const parecido = ls.find(l => { const t = tokens(l); return t.length && t.every(x => tn.has(x)); }) || ls.find(l => tokens(l).some(x => x.length >= 4 && tn.has(x)));
+        if (parecido) return { local: parecido, st: 'conferir' };
+        return { local: '', st: 'vazio' };
     }
     // ---------- Leitura ----------
     function lerXml(txt) {
@@ -19865,7 +19918,7 @@ window.ajustarMolduraPrevia = function() {
         const inf = x.getElementsByTagName('infNFe')[0];
         const itens = [...x.getElementsByTagName('det')].map(d => {
             const p = d.getElementsByTagName('prod')[0];
-            return { desc: tag(p, 'xProd'), qtd: num(tag(p, 'qCom')), uCom: tag(p, 'uCom'), vUn: num(tag(p, 'vUnCom')), vTot: num(tag(p, 'vProd')), desconto: num(tag(p, 'vDesc')), ean: tag(p, 'cEAN') };
+            return { desc: tag(p, 'xProd'), cod: tag(p, 'cProd').replace(/^0+/, ''), qtd: num(tag(p, 'qCom')), uCom: tag(p, 'uCom'), vUn: num(tag(p, 'vUnCom')), vTot: num(tag(p, 'vProd')), desconto: num(tag(p, 'vDesc')), ean: tag(p, 'cEAN') };
         });
         if (!itens.length) throw new Error('Nenhum item no XML');
         const dh = tag(ide, 'dhEmi') || tag(ide, 'dEmi');
@@ -19904,7 +19957,8 @@ window.ajustarMolduraPrevia = function() {
             }
             const qtd = num(mq[1]), vUn = num(mv[1]);
             if (!tot) tot = Math.round(qtd * vUn * 100) / 100;
-            itens.push({ desc, qtd, uCom: (mu ? mu[1] : 'UN').toUpperCase(), vUn, vTot: tot, desconto: Math.max(0, Math.round((qtd * vUn - tot) * 100) / 100) });
+            const cod = ((linha.match(reCod) || [''])[0].match(/\d{3,}/) || [''])[0].replace(/^0+/, '');
+            itens.push({ desc, cod, qtd, uCom: (mu ? mu[1] : 'UN').toUpperCase(), vUn, vTot: tot, desconto: Math.max(0, Math.round((qtd * vUn - tot) * 100) / 100) });
         });
         if (!itens.length) {
             // modelo em colunas: "1 7891234567890 ARROZ 5KG 2 UN 25,90 51,80"
@@ -19950,63 +20004,91 @@ window.ajustarMolduraPrevia = function() {
         const mapa = lerMapa();
         const linhas = nota.itens.map(n => {
             const c = casarItem(n.desc);
+            if (n.daFoto && c.st === 'ok') c.st = 'conferir';
             const mk = casarMarca(n.desc, c.marca || mapa[norm(n.desc)]?.marca);
             const pesoNaNota = /^(kg|g|l|ml)$/i.test(n.uCom || '');
-            const med = pesoNaNota ? { v: n.qtd, un: n.uCom.toLowerCase() === 'l' ? 'L' : n.uCom.toLowerCase() } : medidaDe(n.desc);
+            const med = pesoNaNota ? { v: n.qtd, un: n.uCom.toLowerCase() === 'l' ? 'L' : n.uCom.toLowerCase() } : (n.medFoto ? { v: n.medFoto.v, un: n.medFoto.u } : medidaDe(n.desc));
             const qtd = pesoNaNota ? 1 : (n.qtd || 1);
             const vUn = pesoNaNota ? (n.vTot || n.vUn * n.qtd) : (n.vUn || (n.qtd ? n.vTot / n.qtd : 0));
-            return { desc: n.desc, itemId: c.item?.id || '', novoNome: c.item ? '' : titulo(n.desc.replace(/[.]/g, ' ').replace(/\b\d+(?:[.,]\d+)?\s*(kg|gr|g|ml|lt|l)\b/ig, '').replace(/\b(kg|gr|g|ml|lt|l|un|und|pct|cx)\b/ig, '').replace(/\s+/g, ' ').trim()), stItem: c.st, marca: mk.marca, stMarca: mk.st, qtd, medV: med.v, medUn: med.un, vUn: Math.round(vUn * 100) / 100, desconto: n.desconto || 0 };
+            const sugestao = titulo(n.desc.replace(/[.]/g, ' ').replace(/\b\d+(?:[.,]\d+)?\s*(kg|gr|g|ml|lt|l)\b/ig, '').replace(/\b(kg|gr|g|ml|lt|l|un|und|pct|cx)\b/ig, '').replace(/\s+/g, ' ').trim());
+            return { desc: n.desc, itemId: c.item?.id || '', itemNovo: false, novoNome: sugestao, stItem: c.item ? c.st : 'vazio',
+                marca: mk.marca, marcaNova: false, marcaNovaNome: '', stMarca: mk.st,
+                qtd, medV: med.v, medUn: med.un, vUn: Math.round(vUn * 100) / 100, desconto: Math.round(((n.desconto || 0) + (n.descFoto || 0)) * 100) / 100, medFoto: !!n.medFoto, descFoto: !!n.descFoto, descPend: !!n.descPend, daFoto: !!n.daFoto };
         });
         const loc = casarLocal(nota.local || '');
-        window.__rdNota = { nota, linhas, local: loc.local, stLocal: nota.local ? loc.st : 'novo', localOriginal: nota.local, data: nota.data, nf: nota.url || (nota.chave ? `Chave ${nota.chave}` : '') };
+        window.__rdNota = { nota, linhas, local: loc.local, localNovo: false, localNovoNome: titulo(nota.local || ''), stLocal: loc.st, localOriginal: nota.local, data: nota.data, nf: nota.url || (nota.chave ? `Chave ${nota.chave}` : '') };
         rdRenderRevisao();
         window.openModal('rd-modal-nota');
     }
-    const chip = st => st === 'ok' ? '<span class="rd-nt-st ok"><i class="fas fa-check"></i> Confere</span>' : st === 'conferir' ? '<span class="rd-nt-st conf"><i class="fas fa-circle-question"></i> Confira</span>' : '<span class="rd-nt-st novo"><i class="fas fa-plus"></i> Novo</span>';
+    const chip = st => ({
+        ok: '<span class="rd-nt-st ok"><i class="fas fa-check"></i> Confere</span>',
+        conferir: '<span class="rd-nt-st conf"><i class="fas fa-circle-question"></i> Confira</span>',
+        novo: '<span class="rd-nt-st nv"><i class="fas fa-plus"></i> Cadastrar</span>',
+        vazio: '<span class="rd-nt-st novo"><i class="fas fa-triangle-exclamation"></i> Escolha</span>'
+    })[st] || '';
+    const NOVO = '__novo__';
+    // Campo no mesmo modelo do "Lançar gastos": lista do que já existe + "Cadastrar novo".
+    function campoBase(rot, st, opcoes, valor, ehNovo, nomeNovo, onSel, onNome, extra = '') {
+        const esc = escapeHtmlPedido;
+        return `<div class="rd-nt-c ${st !== 'ok' ? 'revisar ' + st : ''}"><label>${rot} ${chip(st)}</label>
+            <select onchange="${onSel}"><option value="">Selecione…</option>${opcoes.map(o => `<option value="${esc(o.v)}" ${!ehNovo && o.v === valor ? 'selected' : ''}>${esc(o.n)}</option>`).join('')}<option value="${NOVO}" ${ehNovo ? 'selected' : ''}>+ Cadastrar novo</option></select>
+            ${ehNovo ? `<input type="text" class="rd-nt-novo" placeholder="Nome para cadastrar" value="${esc(nomeNovo)}" oninput="${onNome}">` : ''}${extra}</div>`;
+    }
     function rdRenderRevisao() {
         const st = window.__rdNota; if (!st) return;
         let m = document.getElementById('rd-modal-nota');
         if (!m) { m = document.createElement('div'); m.id = 'rd-modal-nota'; m.className = 'modal'; document.body.appendChild(m); }
         const esc = escapeHtmlPedido;
-        const itensOpt = sel => `<option value="">— Criar item novo —</option>` + (allGastosItens || []).slice().sort((a, b) => String(a.nome).localeCompare(String(b.nome), 'pt-BR')).map(i => `<option value="${esc(i.id)}" ${i.id === sel ? 'selected' : ''}>${esc(i.nome)}</option>`).join('');
-        const marcas = [...new Set((window.allGastosMarcas || []).map(x => String(x.nome || x.marca || '').trim()).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'pt-BR'));
-        const locais = window.locaisGastosDisponiveis?.() || [];
+        const itens = (allGastosItens || []).slice().sort((a, b) => String(a.nome).localeCompare(String(b.nome), 'pt-BR')).map(x => ({ v: x.id, n: x.nome }));
+        const marcas = marcasBase().sort((a, b) => a.localeCompare(b, 'pt-BR')).map(x => ({ v: x, n: x }));
+        const locais = (window.locaisGastosDisponiveis?.() || []).slice().sort((a, b) => a.localeCompare(b, 'pt-BR')).map(x => ({ v: x, n: x }));
         const tot = st.linhas.reduce((a, l) => a + Math.max(0, l.qtd * l.vUn - l.desconto), 0);
-        const pend = st.linhas.filter(l => l.stItem !== 'ok' || l.stMarca !== 'ok').length + (st.stLocal !== 'ok' ? 1 : 0);
-        const lin = st.linhas.map((l, i) => `<div class="rd-nt-lin ${l.stItem !== 'ok' || l.stMarca !== 'ok' ? 'revisar' : ''}">
+        const revisar = l => l.stItem !== 'ok' || l.stMarca !== 'ok';
+        const pend = st.linhas.filter(revisar).length + (st.stLocal !== 'ok' ? 1 : 0);
+        const lin = st.linhas.map((l, i) => `<div class="rd-nt-lin ${revisar(l) ? 'revisar' : ''}">
             <div class="rd-nt-orig"><small>Na nota</small><b>${esc(l.desc)}</b></div>
-            <div class="rd-nt-c rd-nt-item"><label>Item ${chip(l.stItem)}</label><select onchange="window.rdNotaCampo(${i}, 'itemId', this.value)">${itensOpt(l.itemId)}</select>${l.itemId ? '' : `<input type="text" placeholder="Nome do item novo" value="${esc(l.novoNome)}" oninput="window.rdNotaCampo(${i}, 'novoNome', this.value, true)">`}</div>
-            <div class="rd-nt-c"><label>Marca ${l.marca ? chip(l.stMarca) : '<span class="rd-nt-st novo">Preencher</span>'}</label><input type="text" list="rd-nt-marcas" placeholder="Marca" value="${esc(l.marca)}" onchange="window.rdNotaCampo(${i}, 'marca', this.value)"></div>
+            ${campoBase('Item', l.stItem, itens, l.itemId, l.itemNovo, l.novoNome, `window.rdNotaSel(${i}, 'item', this.value)`, `window.rdNotaCampo(${i}, 'novoNome', this.value, true)`).replace('class="rd-nt-c', 'class="rd-nt-c rd-nt-item')}
+            ${campoBase('Marca', l.stMarca, marcas, l.marca, l.marcaNova, l.marcaNovaNome, `window.rdNotaSel(${i}, 'marca', this.value)`, `window.rdNotaCampo(${i}, 'marcaNovaNome', this.value, true)`)}
             <div class="rd-nt-c rd-nt-num"><label>Qtd.</label><input type="number" min="0" step="any" value="${l.qtd}" oninput="window.rdNotaCampo(${i}, 'qtd', this.value, true)"></div>
-            <div class="rd-nt-c rd-nt-med"><label>Medida de cada</label><div><input type="number" min="0" step="any" value="${l.medV}" placeholder="—" oninput="window.rdNotaCampo(${i}, 'medV', this.value, true)"><select onchange="window.rdNotaCampo(${i}, 'medUn', this.value, true)">${['un', 'g', 'kg', 'ml', 'L', 'cx', 'pct'].map(u => `<option ${u === l.medUn ? 'selected' : ''}>${u}</option>`).join('')}</select></div></div>
+            <div class="rd-nt-c rd-nt-med ${l.medFoto ? 'foto' : ''}"><label>Medida de cada${l.medFoto ? ' <span class="rd-nt-st conf">da foto</span>' : ''}</label><div><input type="number" min="0" step="any" value="${l.medV}" placeholder="—" oninput="window.rdNotaCampo(${i}, 'medV', this.value, true)"><select onchange="window.rdNotaCampo(${i}, 'medUn', this.value, true)">${['un', 'g', 'kg', 'ml', 'L', 'cx', 'pct'].map(u => `<option ${u === l.medUn ? 'selected' : ''}>${u}</option>`).join('')}</select></div></div>
             <div class="rd-nt-c rd-nt-num"><label>Valor unit.</label><input type="number" min="0" step="0.01" value="${l.vUn}" oninput="window.rdNotaCampo(${i}, 'vUn', this.value, true)"></div>
-            <div class="rd-nt-c rd-nt-num"><label>Desconto</label><input type="number" min="0" step="0.01" value="${l.desconto || ''}" placeholder="0,00" oninput="window.rdNotaCampo(${i}, 'desconto', this.value, true)"></div>
+            <div class="rd-nt-c rd-nt-num ${l.descFoto ? 'foto' : ''} ${l.descPend ? 'revisar vazio' : ''}"><label>Desconto${l.descFoto ? ' <span class="rd-nt-st conf">da foto</span>' : l.descPend ? ' <span class="rd-nt-st novo">tem no cupom</span>' : ''}</label><input type="number" min="0" step="0.01" value="${l.desconto || ''}" placeholder="0,00" oninput="window.rdNotaCampo(${i}, 'desconto', this.value, true)"></div>
             <div class="rd-nt-tot"><small>Total</small><b>R$ ${(Math.max(0, l.qtd * l.vUn - l.desconto)).toFixed(2).replace('.', ',')}</b></div>
             <button type="button" class="rd-ib del" title="Não lançar este item" onclick="window.rdNotaTirar(${i})"><i class="fas fa-xmark"></i></button>
         </div>`).join('');
         m.innerHTML = `<div class="modal-content rd-nt-modal"><div class="modal-header"><h3>Revisar nota fiscal</h3><button class="close-modal" onclick="window.closeModal('rd-modal-nota')">&times;</button></div>
             <div class="modal-body">
-                <p class="rd-nt-res">${pend ? `<i class="fas fa-triangle-exclamation"></i> <b>${pend}</b> ponto${pend > 1 ? 's' : ''} para revisar (destacados). O resto foi preenchido pela nota.` : '<i class="fas fa-circle-check"></i> Tudo confere com os seus cadastros.'}</p>
+                <p class="rd-nt-res ${pend ? '' : 'ok'}">${pend ? `<i class="fas fa-triangle-exclamation"></i> <b>${pend}</b> ponto${pend > 1 ? 's' : ''} para revisar (destacados). Itens, marcas e locais vêm só do que já está cadastrado: confira os marcados com <b>Confira</b> e escolha os marcados com <b>Escolha</b>.` : '<i class="fas fa-circle-check"></i> Tudo confere com os seus cadastros.'}</p>
+                ${st.nota.foto ? `<p class="rd-nt-foto"><i class="fas fa-camera"></i> ${st.nota.foto.sozinha ? `Itens lidos só pela foto (${st.linhas.length}). Confira nome, quantidade e valores com o cupom.` : `Da foto: medida em <b>${st.nota.foto.med}</b> ite${st.nota.foto.med === 1 ? 'm' : 'ns'}${st.nota.foto.desc ? ` e <b>R$ ${st.nota.foto.desc.toFixed(2).replace('.', ',')}</b> em descontos` : ''}.${st.nota.foto.pend ? ` <b>${st.nota.foto.pend}</b> ite${st.nota.foto.pend === 1 ? 'm tem' : 'ns têm'} "desconto sobre item" no cupom, mas o valor não deu para ler: preencha o desconto.` : ''}`} O que veio da foto está marcado com <span class="rd-nt-st conf">da foto</span>.</p>` : ''}
                 <div class="rd-nt-topo">
-                    <div class="rd-nt-c ${st.stLocal !== 'ok' ? 'revisar' : ''}"><label>Local da compra ${chip(st.stLocal)}</label><input type="text" list="rd-nt-locais" value="${esc(st.local)}" onchange="window.__rdNota.local=this.value; window.__rdNota.stLocal=(window.locaisGastosDisponiveis?.()||[]).some(x=>x.toLowerCase()===this.value.trim().toLowerCase())?'ok':'novo'; window.rdNotaRender()">${st.localOriginal && st.localOriginal !== st.local ? `<small>Na nota: ${esc(st.localOriginal)}</small>` : ''}</div>
+                    ${campoBase('Local da compra', st.stLocal, locais, st.local, st.localNovo, st.localNovoNome, `window.rdNotaSel(-1, 'local', this.value)`, `window.__rdNota.localNovoNome=this.value`, st.localOriginal ? `<small>Na nota: ${esc(st.localOriginal)}</small>` : '')}
                     <div class="rd-nt-c"><label>Data da compra</label><input type="date" value="${esc(st.data)}" onchange="window.__rdNota.data=this.value"></div>
                     <div class="rd-nt-c"><label>Nota fiscal</label><input type="text" value="${esc(st.nf)}" onchange="window.__rdNota.nf=this.value"></div>
                 </div>
-                <datalist id="rd-nt-marcas">${marcas.map(x => `<option value="${esc(x)}">`).join('')}</datalist>
-                <datalist id="rd-nt-locais">${locais.map(x => `<option value="${esc(x)}">`).join('')}</datalist>
                 <div class="rd-nt-lista">${lin || '<p class="rd-nada">Nenhum item.</p>'}</div>
                 <div class="rd-nt-total"><span>${st.linhas.length} ite${st.linhas.length === 1 ? 'm' : 'ns'}</span><b>R$ ${tot.toFixed(2).replace('.', ',')}</b></div>
-                <p class="rd-nt-ajuda">Itens, marcas e locais marcados como <b>Novo</b> serão cadastrados ao preencher. Escolha um existente na lista se for o mesmo. O sistema lembra as suas escolhas para as próximas notas.</p>
+                <p class="rd-nt-ajuda"><span class="rd-nt-st ok">Confere</span> já está no cadastro · <span class="rd-nt-st conf">Confira</span> o app acha que é este, confirme · <span class="rd-nt-st novo">Escolha</span> não achou, escolha na lista ou cadastre · <span class="rd-nt-st nv">Cadastrar</span> será cadastrado ao preencher. O sistema lembra as suas escolhas nas próximas notas.</p>
             </div>
             <div class="rd-mdl-rod"><button type="button" class="btn btn-outline" onclick="window.closeModal('rd-modal-nota')">Cancelar</button><button type="button" class="btn btn-primary" onclick="window.rdNotaAplicar()"><i class="fas fa-check"></i> Preencher o lançamento</button></div></div>`;
     }
     window.rdNotaRender = rdRenderRevisao;
+    window.rdNotaSel = function(i, campo, v) {
+        const st = window.__rdNota; if (!st) return;
+        if (campo === 'local') {
+            st.localNovo = v === NOVO; st.local = v === NOVO ? '' : v;
+            st.stLocal = v === NOVO ? 'novo' : v ? 'ok' : 'vazio';
+        } else {
+            const l = st.linhas[i]; if (!l) return;
+            if (campo === 'item') { l.itemNovo = v === NOVO; l.itemId = v === NOVO ? '' : v; l.stItem = v === NOVO ? 'novo' : v ? 'ok' : 'vazio'; }
+            if (campo === 'marca') { l.marcaNova = v === NOVO; l.marca = v === NOVO ? '' : v; l.stMarca = v === NOVO ? 'novo' : v ? 'ok' : 'vazio'; if (v === NOVO && !l.marcaNovaNome) l.marcaNovaNome = ''; }
+        }
+        rdRenderRevisao();
+        if (v === NOVO) setTimeout(() => { const inp = document.querySelectorAll('#rd-modal-nota .rd-nt-novo'); const alvo = [...inp].find(x => !x.value) || inp[0]; alvo?.focus(); }, 30);
+    };
     window.rdNotaCampo = function(i, k, v, semRedesenho) {
         const l = window.__rdNota?.linhas[i]; if (!l) return;
         if (['qtd', 'medV', 'vUn', 'desconto'].includes(k)) v = Number(v) || 0;
         l[k] = v;
-        if (k === 'itemId') l.stItem = v ? 'ok' : 'novo';
-        if (k === 'marca') l.stMarca = (window.allGastosMarcas || []).some(x => norm(x.nome || x.marca) === norm(v)) ? 'ok' : (v ? 'novo' : 'novo');
         if (semRedesenho) {
             const tot = document.querySelectorAll('#rd-modal-nota .rd-nt-tot b')[i];
             if (tot) tot.textContent = `R$ ${Math.max(0, l.qtd * l.vUn - l.desconto).toFixed(2).replace('.', ',')}`;
@@ -20019,18 +20101,23 @@ window.ajustarMolduraPrevia = function() {
     window.rdNotaTirar = function(i) { window.__rdNota?.linhas.splice(i, 1); rdRenderRevisao(); };
     window.rdNotaAplicar = async function() {
         const st = window.__rdNota; if (!st || !st.linhas.length) return;
-        const semNome = st.linhas.find(l => !l.itemId && !String(l.novoNome || '').trim());
-        if (semNome) return window.showToast('Dê um nome ao item novo ou escolha um da lista.', true);
+        if (st.linhas.some(l => !l.itemId && !(l.itemNovo && String(l.novoNome || '').trim()))) return window.showToast('Escolha o item de todas as linhas (ou cadastre um novo).', true);
+        if (st.linhas.some(l => !l.marca && !(l.marcaNova && String(l.marcaNovaNome || '').trim()))) return window.showToast('Escolha a marca de todas as linhas (ou cadastre uma nova).', true);
+        if (!st.local && !(st.localNovo && String(st.localNovoNome || '').trim())) return window.showToast('Escolha o local da compra (ou cadastre um novo).', true);
+        if (st.linhas.some(l => l.stItem === 'conferir' || l.stMarca === 'conferir') || st.stLocal === 'conferir') {
+            if (!window.__rdNotaConfirmouProvaveis) { window.__rdNotaConfirmouProvaveis = true; return window.customConfirm('Há campos marcados como "Confira" (o app acha que são esses). Usar assim mesmo?', () => window.rdNotaAplicar()); }
+        }
+        window.__rdNotaConfirmouProvaveis = false;
         window.mostrarLoading?.(true);
         try {
             const mapa = lerMapa();
             for (const l of st.linhas) {
-                if (!l.itemId) { const it = await window.garantirItemGasto(l.novoNome); if (it) l.itemId = it.id; }
-                if (l.marca) await window.garantirMarcaGasto(l.marca);
+                if (!l.itemId && l.itemNovo) { const it = await window.garantirItemGasto(rdNomeProprio(l.novoNome)); if (it) l.itemId = it.id; }
+                if (!l.marca && l.marcaNova) { l.marca = rdNomeProprio(l.marcaNovaNome); await window.garantirMarcaGasto(l.marca); }
                 mapa[norm(l.desc)] = { itemId: l.itemId, marca: l.marca || '' };
             }
             gravarMapa(mapa);
-            if (st.local) await window.garantirLocalGasto?.(st.local);
+            if (!st.local && st.localNovo) { st.local = rdNomeProprio(st.localNovoNome); await window.garantirLocalGasto?.(st.local); }
             const tbody = document.getElementById('gastos-lote-rows');
             // começa de uma lista limpa só com as linhas da nota
             const vazias = [...tbody.querySelectorAll('.gasto-lote-row')].filter(r => !r.querySelector('.gasto-lote-item')?.value && !Number(r.querySelector('.gasto-lote-unit')?.value));
@@ -20063,37 +20150,156 @@ window.ajustarMolduraPrevia = function() {
         if (!m) { m = document.createElement('div'); m.id = 'rd-modal-nota-in'; m.className = 'modal'; m.addEventListener('click', e => { if (e.target === m) window.closeModal('rd-modal-nota-in'); }); document.body.appendChild(m); }
         m.innerHTML = `<div class="modal-content rd-mini-modal rd-nt-in"><div class="modal-header"><h3>Importar nota fiscal</h3><button class="close-modal" onclick="window.closeModal('rd-modal-nota-in')">&times;</button></div>
             <div class="modal-body">
-                <label class="rd-contato-bt"><i class="fas fa-file-arrow-up"></i><span><b>Arquivo da nota</b><small>PDF da nota (NFC-e) ou XML (NF-e/NFC-e)</small></span><input type="file" accept=".pdf,application/pdf,.xml,text/xml,application/xml" hidden onchange="window.rdNotaArquivo(this)"></label>
+                <label class="rd-contato-bt"><i class="fas fa-file-arrow-up"></i><span><b>PDF ou XML da nota</b><small>NFC-e / NF-e. Pode escolher junto a foto do cupom.</small></span><input type="file" accept=".pdf,application/pdf,.xml,text/xml,application/xml,image/*" multiple hidden onchange="window.rdNotaArquivo(this)"></label>
+                <label class="rd-contato-bt"><i class="fas fa-camera"></i><span><b>Foto do cupom</b><small>Lê as medidas (ex.: 1X500G) e os descontos que só aparecem no papel. Sozinha, também lê os itens.</small></span><input type="file" accept="image/*" multiple hidden onchange="window.rdNotaArquivo(this)"></label>
+                <div id="rd-nt-arqs" class="rd-nt-arqs"></div>
                 <div class="rd-nt-colar"><label class="rd-rot">Ou cole o texto da nota</label><textarea id="rd-nt-texto" rows="6" placeholder="Abra o QR code da nota no celular, selecione tudo, copie e cole aqui."></textarea><button type="button" class="btn btn-primary" onclick="window.rdNotaTextoLer()"><i class="fas fa-wand-magic-sparkles"></i> Ler texto</button></div>
             </div></div>`;
         window.openModal('rd-modal-nota-in');
     };
-    window.rdNotaArquivo = async function(inp) {
-        const f = inp.files && inp.files[0]; if (!f) return;
-        const ehPdf = /pdf$/i.test(f.type) || /\.pdf$/i.test(f.name);
+    // Arquivos escolhidos (PDF/XML + fotos). Ao escolher, mostra a lista e o botão "Ler".
+    window.__rdNotaArqs = [];
+    const ehImg = f => /^image\//.test(f.type) || /\.(jpe?g|png|webp|heic)$/i.test(f.name);
+    function listarArqs() {
+        const box = document.getElementById('rd-nt-arqs'); if (!box) return;
+        const a = window.__rdNotaArqs;
+        box.innerHTML = a.length ? `<div class="rd-nt-arq-l">${a.map((f, i) => `<span class="rd-nt-arq"><i class="fas fa-${ehImg(f) ? 'image' : 'file-lines'}"></i>${escapeHtmlPedido(f.name)}<button type="button" onclick="window.__rdNotaArqs.splice(${i},1); window.rdNotaListar()">&times;</button></span>`).join('')}</div>
+            <button type="button" class="btn btn-primary" onclick="window.rdNotaLerArquivos()"><i class="fas fa-wand-magic-sparkles"></i> Ler ${a.length > 1 ? 'arquivos' : 'arquivo'}</button>` : '';
+    }
+    window.rdNotaListar = listarArqs;
+    window.rdNotaArquivo = function(inp) {
+        [...(inp.files || [])].forEach(f => window.__rdNotaArqs.push(f));
+        inp.value = '';
+        listarArqs();
+    };
+    async function carregarTesseract() {
+        if (window.Tesseract) return window.Tesseract;
+        await new Promise((ok, erro) => { const sc = document.createElement('script'); sc.src = 'https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js'; sc.onload = ok; sc.onerror = erro; document.head.appendChild(sc); });
+        return window.Tesseract;
+    }
+    // Melhora a foto para a leitura: tons de cinza, mais contraste, tamanho bom.
+    async function prepararFoto(f) {
+        const url = URL.createObjectURL(f);
+        const img = await new Promise((ok, erro) => { const im = new Image(); im.onload = () => ok(im); im.onerror = erro; im.src = url; });
+        const W = Math.min(2000, Math.max(1400, img.width)), H = Math.round(img.height * W / img.width);
+        const c = document.createElement('canvas'); c.width = W; c.height = H;
+        const x = c.getContext('2d'); x.drawImage(img, 0, 0, W, H);
+        const d = x.getImageData(0, 0, W, H), p = d.data;
+        for (let k = 0; k < p.length; k += 4) { let g = 0.299 * p[k] + 0.587 * p[k + 1] + 0.114 * p[k + 2]; g = Math.max(0, Math.min(255, (g - 128) * 1.8 + 128)); p[k] = p[k + 1] = p[k + 2] = g; }
+        x.putImageData(d, 0, 0); URL.revokeObjectURL(url);
+        return c;
+    }
+    async function textoDaFoto(f, aviso) {
+        const T = await carregarTesseract();
+        const w = await T.createWorker('por', 1, { logger: m => { if (m.status === 'recognizing text' && aviso) aviso(Math.round((m.progress || 0) * 100)); } });
+        try { await w.setParameters({ tessedit_pageseg_mode: '6', preserve_interword_spaces: '1' }); const r = await w.recognize(await prepararFoto(f)); window.__rdNotaOcr = r.data.text || ''; return window.__rdNotaOcr; } finally { await w.terminate(); }
+    }
+    // Leitura do cupom em papel: código, descrição, medida (1X500G), qtd, valores e "desconto sobre item".
+    function lerFoto(txt) {
+        const L = String(txt || '').split('\n').map(x => x.trim()).filter(Boolean);
+        const recs = [];
+        const dinheiro = l => (l.match(/\d{1,3}(?:\.\d{3})*,\d{2}/g) || []).map(num);
+        const UNM = { G: 'g', '6': 'g', KG: 'kg', K9: 'kg', KQ: 'kg', ML: 'ml', NL: 'ml', L: 'L', UND: 'un', UNO: 'un', UN: 'un', BDJ: 'un' };
+        // "1X500G" no cupom. A foto costuma trocar letras: X→4/K/A, G→6, O→0, I→1, Z→2, S→5.
+        const medida = l => {
+            const t = ' ' + l.toUpperCase().replace(/[—–]/g, ' ') + ' ';
+            const m = t.match(/[\s.,|;:]((?:[1IJT][X×4KAN1]?)|X)([0-9OIZS]{1,4}(?:[.,][0-9]{1,3})?)\s?(K[G9QAOSE]|ML|NL|UND|UNO|BDJ|G|6|8|L)(?=[\s.,|;:])/);
+            if (!m) return null;
+            const v = num(m[2].replace(/O/g, '0').replace(/I/g, '1').replace(/Z/g, '2').replace(/S/g, '5'));
+            let u = /^K/.test(m[3]) ? 'kg' : (UNM[m[3]] || (m[3] === '8' ? 'g' : 'un'));
+            if (m[3] === '8' && (v < 10 || v % 10)) return null;
+            if (!v || (u === 'g' && v > 5000) || (u === 'ml' && v > 5000) || ((u === 'kg' || u === 'L') && v > 50)) return null;
+            return { v, u };
+        };
+        L.forEach((l, k) => {
+            if (/descont/i.test(l)) {
+                let v = dinheiro(l).pop();
+                if (v === undefined && L[k + 1] && /^[\s\d.,]+$/.test(L[k + 1])) v = dinheiro(L[k + 1]).pop();
+                // só liga o desconto ao item se ele estiver logo acima (senão não dá para ter certeza de qual é)
+                const ult = recs[recs.length - 1];
+                if (ult && !/total/i.test(l) && k - ult.linha <= 1) { if (v !== undefined) ult.desconto += v; else ult.temDesc = true; }
+                return;
+            }
+            const cod = (l.match(/^\D{0,4}(\d{5,8})\b/) || [])[1];
+            const vals = dinheiro(l);
+            const med = medida(l);
+            if (!cod && !(vals.length >= 1 && med)) return;
+            let desc = l.replace(/^\D{0,4}\d{5,8}\s*/, '');
+            const corte = desc.search(/\s[1I][X×K4]\s?\d/); if (corte > 0) desc = desc.slice(0, corte);
+            desc = desc.replace(/\s+\d.*$/, '').trim();
+            const q = (l.match(/\s(\d{1,3})\s+(?:UND|UNO|UNDS|PCT|PC|BDJ|LTA|UN)\w?\b/i) || [])[1];
+            recs.push({ linha: k, cod: cod ? cod.replace(/^0+/, '') : '', desc, med, qtd: q ? Number(q) : 0, vUn: vals.length >= 2 ? vals[vals.length - 2] : 0, vTot: vals.length ? vals[vals.length - 1] : 0, desconto: 0 });
+        });
+        return recs;
+    }
+    // Junta a foto com a nota (PDF/XML): casa pelo código, pelo valor total ou pelo nome.
+    function mesclarFoto(nota, recs) {
+        const usados = new Set();
+        const dist = (a, b) => { if (a.length !== b.length) return 9; let d = 0; for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) d++; return d; };
+        const achar = r => {
+            let i = nota.itens.findIndex((it, k) => !usados.has(k) && it.cod && r.cod && it.cod === r.cod);
+            if (i < 0 && r.vTot) { const c = nota.itens.map((it, k) => k).filter(k => !usados.has(k) && Math.abs(nota.itens[k].vTot - r.vTot) < 0.005); if (c.length === 1) i = c[0]; }
+            if (i < 0 && r.cod) i = nota.itens.findIndex((it, k) => !usados.has(k) && it.cod && dist(it.cod, r.cod) === 1);
+            if (i < 0 && r.desc) { const tr = new Set(tokens(r.desc)); let best = -1, sc = 0; nota.itens.forEach((it, k) => { if (usados.has(k)) return; const ti = tokens(it.desc); const h = ti.filter(t => tr.has(t)).length / Math.max(1, ti.length); if (h > sc) { sc = h; best = k; } }); if (sc >= 0.5) i = best; }
+            return i;
+        };
+        let med = 0, desc = 0;
+        recs.forEach(r => {
+            const i = achar(r); if (i < 0) return;
+            usados.add(i);
+            const it = nota.itens[i];
+            if (r.med && !/^(KG|G|L|ML)$/i.test(it.uCom || '') && !medidaDe(it.desc).v) { it.medFoto = r.med; med++; }
+            if (r.desconto > 0) { it.descFoto = Math.round(r.desconto * 100) / 100; desc += it.descFoto; }
+            else if (r.temDesc) it.descPend = true;
+        });
+        nota.foto = { lidos: recs.length, med, desc: Math.round(desc * 100) / 100, pend: nota.itens.filter(i => i.descPend).length };
+        return nota;
+    }
+    function notaSoDaFoto(recs, txt) {
+        const itens = recs.filter(r => r.vTot > 0).map(r => ({ desc: r.desc || 'Item da foto', cod: r.cod, qtd: r.qtd || (r.vUn ? Math.round(r.vTot / r.vUn) : 1) || 1, uCom: 'UN', vUn: r.vUn || r.vTot, vTot: r.vTot, desconto: 0, medFoto: r.med, descFoto: r.desconto || 0, daFoto: true }));
+        if (!itens.length) throw new Error('Nenhum item na foto');
+        const d = String(txt).match(/(\d{2})\/(\d{2})\/(\d{4})/);
+        const local = (String(txt).match(/ATACAD\w+|ASSA[IÍ]\w*|CARREFOUR|EXTRA|BOMPRE[CÇ]O|[A-Z][A-Z .]{4,}S\.?\s?A\.?/) || [''])[0];
+        return { local, data: d ? `${d[3]}-${d[2]}-${d[1]}` : '', chave: '', url: '', itens, foto: { lidos: recs.length, med: itens.filter(i => i.medFoto).length, desc: itens.reduce((a, i) => a + (i.descFoto || 0), 0), sozinha: true } };
+    }
+    window.rdNotaLerArquivos = async function() {
+        const arqs = window.__rdNotaArqs || []; if (!arqs.length) return;
+        const docs = arqs.filter(f => !ehImg(f)), fotos = arqs.filter(ehImg);
         window.mostrarLoading?.(true);
         try {
-            let nota;
-            if (ehPdf) nota = lerTexto(await textoDoPdf(f));
-            else nota = lerXml(await f.text());
+            let nota = null;
+            const d = docs[0];
+            if (d) nota = /pdf$/i.test(d.type) || /\.pdf$/i.test(d.name) ? lerTexto(await textoDoPdf(d)) : lerXml(await d.text());
+            if (fotos.length) {
+                window.showToast('Lendo a foto do cupom… pode levar alguns segundos.');
+                let txt = '';
+                for (const f0 of fotos) {
+                    window.mostrarLoading?.(false);
+                    const f = await window.rdEditorImagem(f0, { titulo: 'Deixe o cupom reto e recorte só ele' });
+                    window.mostrarLoading?.(true);
+                    if (f) txt += '\n' + await textoDaFoto(f);
+                }
+                const recs = lerFoto(txt);
+                nota = nota ? mesclarFoto(nota, recs) : notaSoDaFoto(recs, txt);
+            }
+            window.__rdNotaArqs = [];
             window.closeModal('rd-modal-nota-in');
             montarRevisao(nota);
         } catch (e) {
             console.warn(e);
-            window.showToast(ehPdf ? 'Não encontrei os itens nesse PDF. Tente colar o texto da nota.' : 'Não consegui ler esse arquivo. Envie o PDF ou o XML da nota.', true);
+            window.showToast(fotos.length && !docs.length ? 'Não consegui ler os itens nessa foto. Tente uma foto mais reta e nítida, ou envie o PDF junto.' : 'Não consegui ler esse arquivo. Envie o PDF ou o XML da nota.', true);
         }
         window.mostrarLoading?.(false);
-        inp.value = '';
     };
     window.rdNotaTextoLer = function() {
         const t = document.getElementById('rd-nt-texto')?.value || '';
         try { const nota = lerTexto(t); window.closeModal('rd-modal-nota-in'); montarRevisao(nota); }
         catch (e) { window.showToast('Não encontrei os itens nesse texto. Tente o XML da nota.', true); }
     };
-    window.__rdNotaTeste = { lerXml, lerTexto, montarRevisao, textoDoPdf };
+    window.__rdNotaTeste = { lerXml, lerTexto, montarRevisao, textoDoPdf, lerFoto, mesclarFoto, notaSoDaFoto };
     // Botão no "Lançar gastos"
     const campos = document.querySelector('#modal-gastos-lote .gastos-lote-campos-unicos');
-    if (campos && !document.getElementById('rd-nt-btn')) campos.insertAdjacentHTML('beforebegin', `<div class="rd-nt-barra"><button type="button" id="rd-nt-btn" class="btn btn-outline" onclick="window.rdImportarNota()"><i class="fas fa-file-import"></i> Importar nota fiscal</button><small>Preenche os itens a partir do XML ou do texto da nota. Você revisa antes de salvar.</small></div>`);
+    if (campos && !document.getElementById('rd-nt-btn')) campos.insertAdjacentHTML('beforebegin', `<div class="rd-nt-barra"><button type="button" id="rd-nt-btn" class="btn btn-outline" onclick="window.rdImportarNota()"><i class="fas fa-file-import"></i> Importar nota fiscal</button><small>Preenche os itens a partir do PDF, do XML ou do texto da nota. Você revisa antes de salvar.</small></div>`);
 })();
 
 // ---------- Clientes: editar nome e telefone ----------
@@ -20302,3 +20508,148 @@ document.addEventListener('change', async e => {
     else if (nf !== f) { const dt = new DataTransfer(); dt.items.add(nf); inp.files = dt.files; }
     inp.__rdEditando = false;
 }, true);
+
+// =====================================================================
+// CAMPOS DE SELEÇÃO NO PADRÃO DO PAINEL (2026-12-09)
+// A lista que abre ao tocar num <select> passa a ser desenhada pelo painel
+// (no computador, logo abaixo do campo; no celular, uma janela que sobe de baixo),
+// em vez da lista do sistema do aparelho. O <select> continua sendo o mesmo:
+// valor, eventos "change" e tudo o que já funcionava seguem iguais.
+// =====================================================================
+(function() {
+    const pular = s => !s || s.multiple || s.size > 1 || s.disabled || s.dataset.nativo !== undefined || !document.body.classList.contains('rd');
+    const norm = t => String(t || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+    let dd = null, fundo = null, atual = null, foco = -1;
+    function rotulo(s) {
+        const id = s.id && document.querySelector(`label[for="${CSS.escape(s.id)}"]`);
+        if (id) return id.textContent.trim();
+        const box = s.closest('.rd-fi, .form-group, .rd-nt-c, .site-campo, div');
+        const l = box && box.querySelector('label');
+        return (l && l.textContent.trim().replace(/\s+/g, ' ')) || s.getAttribute('aria-label') || 'Escolha uma opção';
+    }
+    function fechar(devolverFoco) {
+        if (!dd) return;
+        dd.remove(); fundo?.remove(); dd = fundo = null;
+        document.body.classList.remove('rd-dd-aberto');
+        const s = atual; atual = null; foco = -1;
+        if (devolverFoco && s) try { s.focus({ preventScroll: true }); } catch (e) {}
+        window.removeEventListener('resize', aoMudar); document.removeEventListener('scroll', aoRolar, true);
+    }
+    const aoMudar = () => fechar(false);
+    const aoRolar = e => { if (dd && !dd.contains(e.target)) fechar(false); };
+    function escolher(i) {
+        const s = atual; if (!s) return;
+        const o = s.options[i]; if (!o || o.disabled) return;
+        const mudou = s.selectedIndex !== i;
+        s.selectedIndex = i;
+        fechar(true);
+        if (mudou) { s.dispatchEvent(new Event('input', { bubbles: true })); s.dispatchEvent(new Event('change', { bubbles: true })); }
+    }
+    function itensVisiveis() { return dd ? [...dd.querySelectorAll('.rd-dd-op:not(.off):not([hidden])')] : []; }
+    function marcar(n) {
+        const its = itensVisiveis(); if (!its.length) return;
+        foco = Math.max(0, Math.min(its.length - 1, n));
+        its.forEach((el, k) => el.classList.toggle('foco', k === foco));
+        its[foco].scrollIntoView({ block: 'nearest' });
+    }
+    function abrir(s) {
+        if (atual === s) return fechar(true);
+        fechar(false);
+        atual = s;
+        const celular = window.innerWidth <= 640;
+        const esc = v => String(v ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+        let html = '', grupo = null;
+        [...s.options].forEach((o, i) => {
+            const g = o.parentElement.tagName === 'OPTGROUP' ? o.parentElement : null;
+            if (g !== grupo) { grupo = g; if (g) html += `<div class="rd-dd-grp">${esc(g.label)}</div>`; }
+            if (o.hidden) return;
+            const sel = i === s.selectedIndex;
+            html += `<div class="rd-dd-op ${sel ? 'sel' : ''} ${o.disabled ? 'off' : ''}" role="option" aria-selected="${sel}" data-i="${i}"><span>${esc(o.textContent.trim() || '—')}</span>${sel ? '<i class="fas fa-check"></i>' : ''}</div>`;
+        });
+        const muitos = s.options.length > 8;
+        dd = document.createElement('div');
+        dd.className = `rd-dd ${celular ? 'folha' : ''}`;
+        dd.setAttribute('role', 'listbox');
+        dd.innerHTML = `${celular ? `<div class="rd-dd-cab"><b>${esc(rotulo(s))}</b><button type="button" class="rd-dd-x" aria-label="Fechar">&times;</button></div>` : ''}
+            ${muitos ? '<div class="rd-dd-busca"><i class="fas fa-search"></i><input type="search" placeholder="Buscar..." autocomplete="off"></div>' : ''}
+            <div class="rd-dd-lista">${html}</div>`;
+        if (celular) { fundo = document.createElement('div'); fundo.className = 'rd-dd-fundo'; fundo.onclick = () => fechar(true); document.body.appendChild(fundo); }
+        document.body.appendChild(dd);
+        document.body.classList.add('rd-dd-aberto');
+        if (!celular) {
+            const r = s.getBoundingClientRect();
+            const larg = Math.min(Math.max(r.width, 200), Math.max(260, r.width), window.innerWidth - 16);
+            const baixo = window.innerHeight - r.bottom - 12, cima = r.top - 12;
+            const maxH = Math.min(340, Math.max(baixo, cima));
+            dd.style.width = `${larg}px`;
+            dd.style.left = `${Math.min(Math.max(8, r.left), window.innerWidth - larg - 8)}px`;
+            dd.querySelector('.rd-dd-lista').style.maxHeight = `${maxH - (muitos ? 52 : 0)}px`;
+            if (baixo >= Math.min(220, dd.offsetHeight) || baixo >= cima) dd.style.top = `${r.bottom + 6}px`;
+            else dd.style.top = `${Math.max(8, r.top - 6 - dd.offsetHeight)}px`;
+        }
+        dd.addEventListener('mousedown', e => { if (!e.target.closest('input')) e.preventDefault(); });
+        dd.addEventListener('click', e => {
+            if (e.target.closest('.rd-dd-x')) return fechar(true);
+            const op = e.target.closest('.rd-dd-op'); if (op && !op.classList.contains('off')) escolher(Number(op.dataset.i));
+        });
+        const busca = dd.querySelector('.rd-dd-busca input');
+        if (busca) {
+            busca.addEventListener('input', () => { const q = norm(busca.value); dd.querySelectorAll('.rd-dd-op').forEach(el => { el.hidden = !!q && !norm(el.textContent).includes(q); }); marcar(0); });
+            if (!celular) setTimeout(() => busca.focus({ preventScroll: true }), 0);
+        }
+        const selEl = dd.querySelector('.rd-dd-op.sel');
+        if (selEl) { const lista = dd.querySelector('.rd-dd-lista'); lista.scrollTop = Math.max(0, selEl.offsetTop - lista.clientHeight / 2 + selEl.offsetHeight / 2); foco = itensVisiveis().indexOf(selEl); }
+        window.addEventListener('resize', aoMudar); document.addEventListener('scroll', aoRolar, true);
+    }
+    // mouse (computador)
+    document.addEventListener('mousedown', e => {
+        const s = e.target.closest && e.target.closest('select');
+        if (s && !pular(s) && e.button === 0) { e.preventDefault(); try { s.focus({ preventScroll: true }); } catch (er) {} abrir(s); return; }
+        if (dd && !dd.contains(e.target)) fechar(false);
+    }, true);
+    // toque (celular/tablet): abre no "toque", não quando a pessoa está rolando a tela
+    let toque = null;
+    document.addEventListener('touchstart', e => {
+        const s = e.target.closest && e.target.closest('select');
+        toque = s && !pular(s) ? { s, x: e.touches[0].clientX, y: e.touches[0].clientY } : null;
+        if (dd && !dd.contains(e.target) && !s) fechar(false);
+    }, { capture: true, passive: true });
+    document.addEventListener('touchend', e => {
+        if (!toque) return;
+        const s = toque.s; toque = null;
+        e.preventDefault();
+        abrir(s);
+    }, { capture: true, passive: false });
+    document.addEventListener('touchmove', e => { if (toque) { const t = e.touches[0]; if (Math.hypot(t.clientX - toque.x, t.clientY - toque.y) > 10) toque = null; } }, { capture: true, passive: true });
+    // teclado
+    document.addEventListener('keydown', e => {
+        if (dd) {
+            if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); return fechar(true); }
+            if (e.key === 'ArrowDown') { e.preventDefault(); return marcar(foco + 1); }
+            if (e.key === 'ArrowUp') { e.preventDefault(); return marcar(foco - 1); }
+            if (e.key === 'Enter') { e.preventDefault(); const el = itensVisiveis()[foco]; if (el) escolher(Number(el.dataset.i)); return; }
+            if (e.key === 'Tab') return fechar(false);
+            if (e.key.length === 1 && !e.ctrlKey && !e.metaKey && !(e.target instanceof HTMLInputElement)) {
+                // digitar as primeiras letras pula para a opção
+                const agora = Date.now(); window.__rdDdTxt = (agora - (window.__rdDdT || 0) < 800 ? (window.__rdDdTxt || '') : '') + norm(e.key); window.__rdDdT = agora;
+                const its = itensVisiveis(); const k = its.findIndex(el => norm(el.textContent).trim().startsWith(window.__rdDdTxt));
+                if (k >= 0) { e.preventDefault(); marcar(k); }
+            }
+            return;
+        }
+        const s = e.target; if (!(s instanceof HTMLSelectElement) || pular(s)) return;
+        if (e.key === ' ' || e.key === 'Enter' || (e.altKey && e.key === 'ArrowDown') || e.key === 'F4') { e.preventDefault(); abrir(s); }
+    }, true);
+    window.rdFecharListaSelect = () => fechar(false);
+})();
+
+
+// Tag "Cardápio › Categoria": cada cardápio com a sua cor (padrão em azul).
+function rdTagOnde(txt) {
+    const t = String(txt || ''), card = t.split(' › ')[0].trim();
+    const lista = (window.__cardapios || []).map(c => String(c.nome || c.id || '').replace(/^Card[aá]pio\s*(-\s*)?/i, '').trim().toLowerCase());
+    let i = /^padr[aã]o/i.test(card) ? 0 : lista.indexOf(card.toLowerCase());
+    if (i < 0) { i = 0; for (const ch of card) i = (i * 31 + ch.charCodeAt(0)) % 997; i = 1 + (i % 6); }
+    else if (!/^padr[aã]o/i.test(card)) i = 1 + ((i - (lista.findIndex(x => /^padr/i.test(x)) < i ? 1 : 0)) % 6 + 6) % 6;
+    return `<span class="rd-onde c${i}">${escapeHtmlPedido(t)}</span>`;
+}
