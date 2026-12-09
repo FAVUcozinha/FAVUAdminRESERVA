@@ -15839,7 +15839,7 @@ function nomeProdutoEst(p) { const base = String(p?.nome || '').replace(/​/g, 
 function cardapioDoProdutoEst(p) { const c = globalCategories.find(x => catsDoProduto(p).includes(x.nome)); return c ? (cardapioDaCategoriaAdmin(c) || 'padrao') : 'padrao'; }
 function cardapiosDoProdutoEst(p) { const s = new Set(); catsDoProduto(p).forEach(n => { const c = globalCategories.find(x => x.nome === n); if (c) cardapiosDaCategoria(c).forEach(id => s.add(id)); }); return [...s]; }
 function nomeCardapioEst(id) { return ((window.__cardapios || []).find(c => c.id === id) || {}).nome || 'Cardápio padrão'; }
-function curtoCardapioEst(id) { return id === 'padrao' ? 'Padrão' : nomeCardapioEst(id).replace(/^Cardápio\s*/i, ''); }
+function curtoCardapioEst(id) { return id === 'padrao' ? 'Padrão' : (nomeCardapioEst(id).replace(/^Cardápio\s*[-–—:·]?\s*/i, '') || nomeCardapioEst(id)); }
 const unEst = it => it.tipo === 'peso' ? 'g' : 'un';
 function qtdEst(it, v) { return `${v < 0 ? '−' : ''}${fmtEst(Math.abs(v))} ${unEst(it)}`; }
 
@@ -16784,6 +16784,8 @@ function rdAtualizarContadores(pedidos) {
     const calc = window.__estCalc;
     const nEst = calc && calc.porItem ? Object.values(calc.porItem).filter(r => r.disponivel < -1e-9).length : 0;
     document.querySelectorAll('[data-rd-n="estoque"]').forEach(b => { b.textContent = nEst || ''; });
+    const nPed = Number(document.querySelector('[data-rd-n="pedidos"]')?.textContent) || 0;
+    document.querySelectorAll('[data-rd-n="total"]').forEach(b => { b.textContent = (nPed + nEst) || ''; });
 }
 (function() {
     const original = window.renderizar;
@@ -19078,3 +19080,57 @@ rdFechHistorico = function(box) {
         ${linhas ? `<div class="rd-boxes rd-fhx"><div class="rd-bxh rd-fh2"><span>Mês</span><span>Vendas</span><span>Gastos</span><span>Lucro</span><span>Arabela</span><span>Flávio</span><span>Caixa</span><span>Ações</span></div>${linhas}</div>` : ''}
         ${ajs ? `<div class="panel-card rd-fbox"><div class="rd-fbox-tit">Ajustes manuais e pagamentos extras</div>${ajs}</div>` : ''}`;
 };
+
+// Celular: um botão só, "Painel", que abre a lista de todas as abas (mostra a aba atual).
+(function() {
+    const nomes = { 't-pedidos': 'Pedidos', 't-orcamentos': 'Orçamentos', 't-estoque-prod': 'Estoque', 't-prods': 'Produtos', 't-cats': 'Produtos', 't-cardapios': 'Produtos', 't-cupons': 'Cupons', 't-avisos': 'Comunicados', 't-horarios': 'Horários', 't-tema': 'Layout', 't-gastos': 'Gastos', 't-fechamento': 'Fechamento' };
+    const marcar = () => {
+        const at = document.querySelector('#admin-panel .tab-pane.active')?.id || 't-pedidos';
+        const el = document.getElementById('rd-painel-atual'); if (el) el.textContent = nomes[at] || '';
+        const alvo = ['t-cats', 't-cardapios'].includes(at) ? 't-prods' : at;
+        document.querySelectorAll('#rd-mais .rd-mais-grade a[data-tab]').forEach(a => a.classList.toggle('active', a.dataset.tab === alvo));
+    };
+    const ir = window.rdIr;
+    window.rdIr = function() { const r = ir.apply(this, arguments); try { marcar(); } catch (e) {} return r; };
+    const mais = window.rdMais;
+    window.rdMais = function(abrir) { try { marcar(); } catch (e) {} return mais.apply(this, arguments); };
+    marcar();
+})();
+
+// Celular: tudo o que é filtro (cardápio, busca…) fica dentro do botão "Filtros",
+// como em Pedidos. No computador e no tablet nada muda.
+(function() {
+    const juntar = (abaId, extras) => {
+        const aba = document.getElementById(abaId); if (!aba || aba.querySelector('.rd-fc-auto')) return;
+        const sel = aba.querySelector(':scope > .seletor-cardapio-admin');
+        const partes = [sel, ...extras.map(s => aba.querySelector(s))].filter(Boolean);
+        if (!partes.length) return;
+        const card = document.createElement('div'); card.className = 'panel-card rd-filtros-card rd-fc-auto';
+        card.innerHTML = '<button type="button" class="rd-filtros-toggle" onclick="this.parentElement.classList.toggle(\'aberto\')"><i class="fas fa-filter"></i> Filtros</button><div class="rd-filtros rd-fc-corpo"></div>';
+        partes[0].before(card);
+        partes.forEach(p => card.querySelector('.rd-fc-corpo').appendChild(p));
+    };
+    juntar('t-orcamentos', [':scope > .orcamento-header-panel']);
+    juntar('t-horarios', []);
+})();
+
+// Clique na foto do item: prévia como no site (fotos, nome, descrição e preços).
+document.addEventListener('click', e => {
+    const f = e.target.closest?.('#tbl-produtos .rd-pbox-foto'); if (!f) return;
+    e.preventDefault(); e.stopPropagation();
+    const box = f.closest('.rd-pbox');
+    const nome = box.querySelector('.rd-nmb')?.textContent.trim() || '';
+    const g = rdGruposCatalogo().find(x => textoPuroProduto(x.nome) === nome || x.nome === nome) || null;
+    const fotos = [...new Set([...f.querySelectorAll('img')].map(i => i.currentSrc || i.src).filter(s => s && !/^data:,?$/.test(s)))];
+    const base = g ? g.docs[0] : {};
+    const desc = base.descricaoPopup || base.descricaoItem || '';
+    const usaTam = g && g.docs.some(p => String(p.tamanho || '').trim());
+    const linhas = g ? rdLinhasProd(g).map(ps => ps[0]).map(p => `<tr><td>${usaTam ? escapeHtmlPedido(p.tamanho || '') : `Mín. ${p.min || 1}`}</td><td>R$ ${rdMoeda(p.preco)}</td></tr>`).join('') : '';
+    let m = document.getElementById('rd-modal-prev-item');
+    if (!m) { m = document.createElement('div'); m.id = 'rd-modal-prev-item'; m.className = 'modal'; m.addEventListener('click', ev => { if (ev.target === m) window.closeModal('rd-modal-prev-item'); }); document.body.appendChild(m); }
+    m.innerHTML = `<div class="modal-content rd-prev-item"><div class="modal-header"><h3>${escapeHtmlPedido(nome)}</h3><button class="close-modal" onclick="window.closeModal('rd-modal-prev-item')">&times;</button></div>
+        <div class="modal-body">${fotos.length ? `<div class="rd-pi-fotos">${fotos.map(s => `<img src="${escapeHtmlPedido(s)}" alt="">`).join('')}</div>${fotos.length > 1 ? '<div class="rd-pi-dica">Arraste para ver as outras fotos</div>' : ''}` : '<div class="rd-pi-sem"><i class="fas fa-image"></i> Sem foto</div>'}
+        ${desc ? `<div class="rd-pi-desc">${window.formatText ? window.formatText(desc) : escapeHtmlPedido(desc)}</div>` : ''}
+        ${linhas ? `<table class="rd-pi-tab"><thead><tr><th>${usaTam ? 'Tamanho' : 'Mínimo'}</th><th>Preço</th></tr></thead><tbody>${linhas}</tbody></table>` : ''}</div></div>`;
+    window.openModal('rd-modal-prev-item');
+}, true);

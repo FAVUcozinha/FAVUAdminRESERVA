@@ -1959,3 +1959,72 @@ html body.rd #admin-panel .rd-fk-l.rd-vazio { visibility: hidden; }
   html body.rd #admin-panel, html body.rd #rd-bnav, html body.rd #rd-mais, html body.rd .modal { -webkit-user-select: none; user-select: none; }
   html body.rd :is(input, textarea, select, [contenteditable="true"], [contenteditable="true"] *) { -webkit-user-select: text !important; user-select: text !important; -webkit-touch-callout: default; }
 }
+/* Celular: sem o botão de menu no topo; embaixo, um botão só "Painel" que abre todas as abas */
+@media (max-width: 640px) {
+  html body.rd #admin-panel > header .menu-btn { display: none !important; }
+  html body.rd #admin-panel > header { justify-content: center !important; }
+  html body.rd #admin-panel > header .header-spacer { display: none !important; }
+  html body.rd #rd-bnav { grid-template-columns: 1fr !important; padding: 8px 12px calc(8px + env(safe-area-inset-bottom)) !important; }
+  html body.rd #rd-bnav .rd-blink:not(.rd-blink-painel) { display: none !important; }
+  html body.rd #rd-bnav .rd-blink-painel { flex-direction: row !important; justify-content: center; gap: 10px !important; height: 46px; padding: 0 16px !important; border-radius: 14px; background: var(--rd-ink); color: #fff !important; font-size: 15px !important; }
+  html body.rd #rd-bnav .rd-blink-painel i { color: var(--rd-rust) !important; font-size: 17px; }
+  html body.rd #rd-bnav .rd-blink-painel .rd-painel-txt { font-weight: 700; }
+  html body.rd #rd-bnav .rd-blink-painel .rd-painel-atual { font-weight: 500; color: #C9C3B0; }
+  html body.rd #rd-bnav .rd-blink-painel .rd-painel-atual::before { content: '·'; margin-right: 8px; color: #8F8C78; }
+  html body.rd #rd-mais .rd-mais-grade .rd-mg-ic { position: relative; display: inline-flex; }
+  html body.rd #rd-mais .rd-mais-grade .rd-mg-ic .rd-n { position: absolute; top: -7px; left: 12px; background: var(--rd-rust); color: var(--rd-ink); font-size: 10px; font-weight: 700; border-radius: 999px; padding: 0 5px; line-height: 15px; }
+  html body.rd #rd-mais .rd-mais-grade .rd-n:empty { display: none; }
+}
+/* Selects: texto nunca cortado (Windows/Chrome cortava a parte de baixo) */
+html body.rd :is(#admin-panel, .modal, .modal-direct) select:not([multiple]) { height: 42px !important; min-height: 42px !important; padding-top: 0 !important; padding-bottom: 0 !important; line-height: 40px !important; box-sizing: border-box !important; font-size: 14px !important; }
+html body.rd #admin-panel .rd-fech-mes select { height: 42px !important; line-height: 40px !important; }
+/* Filtros juntos no botão (celular); no computador/tablet o invólucro some */
+html body.rd #admin-panel .rd-fc-auto { background: transparent !important; border: 0 !important; box-shadow: none !important; padding: 0 !important; margin: 0 !important; }
+html body.rd #admin-panel .rd-fc-auto > .rd-fc-corpo { display: block !important; }
+@media (max-width: 640px) {
+  html body.rd #admin-panel .rd-fc-auto { background: #fff !important; border: 1px solid var(--rd-line) !important; border-radius: var(--rd-r) !important; padding: 12px !important; margin: 0 0 14px !important; }
+  html body.rd #admin-panel .rd-fc-auto:not(.aberto) > .rd-fc-corpo { display: none !important; }
+  html body.rd #admin-panel .rd-fc-auto.aberto > .rd-fc-corpo { margin-top: 12px; display: flex !important; flex-direction: column; gap: 12px; }
+  html body.rd #admin-panel .rd-fc-auto .rd-fc-corpo > * { border: 0 !important; box-shadow: none !important; padding: 0 !important; margin: 0 !important; background: transparent !important; }
+}
+/* Itens repetidos no celular */
+html body.rd #rd-modal-dup .rd-dup-op input, html body.rd #rd-modal-dup .rd-dup-manter input { width: 18px !important; height: 18px !important; min-width: 18px !important; flex: 0 0 18px !important; margin: 0 !important; }
+html body.rd #rd-modal-dup .rd-dup-op { justify-content: flex-start !important; text-align: left !important; }
+html body.rd #rd-modal-dup .rd-dup-manter { justify-content: flex-start !important; }
+html body.rd #rd-modal-dup .rd-dup-info { flex: 1; text-align: left; }
+@media (max-width: 640px) { html body.rd #rd-modal-dup .rd-dup-t { flex-direction: column; gap: 2px; } }
+/* Medida (Mínimo / Tamanho): texto centralizado nos botões */
+html body.rd .rd-seg.rd-seg-form { display: grid !important; grid-template-columns: 1fr 1fr; }
+html body.rd .rd-seg.rd-seg-form > button { justify-content: center !important; text-align: center !important; display: flex !important; align-items: center; }
+@media (max-width: 640px) {
+  html body.rd #admin-panel .rd-fc-auto .rd-fc-corpo :is(.seletor-cardapio-linha, .search-filter-actions, .orcamento-header-panel) { border: 0 !important; box-shadow: none !important; padding: 0 !important; margin: 0 !important; background: transparent !important; width: 100% !important; max-width: none !important; }
+  html body.rd #admin-panel .rd-fc-auto .rd-fc-corpo .seletor-cardapio-linha { display: flex !important; align-items: center; gap: 10px; justify-content: flex-start !important; }
+  html body.rd #admin-panel .rd-fc-auto .rd-fc-corpo .seletor-cardapio-linha select { flex: 1; width: auto !important; }
+  html body.rd #admin-panel .rd-fc-auto .rd-fc-corpo .search-filter-actions { display: flex !important; flex-direction: column; gap: 10px; align-items: stretch !important; }
+  html body.rd #admin-panel .rd-fc-auto .rd-fc-corpo .search-filter-actions > * { width: 100% !important; max-width: none !important; margin: 0 !important; }
+}
+/* Foto do item: sempre centralizada e cobrindo o quadrado */
+html body.rd #admin-panel .rd-pbox-foto { align-self: start; }
+html body.rd #admin-panel .rd-pbox-foto :is(img, .carousel-slide, .prod-table-carousel img) { object-fit: cover !important; object-position: center !important; left: 0 !important; right: 0 !important; transform: none !important; }
+@media (max-width: 640px) { html body.rd #admin-panel .rd-pbox-foto { width: 84px !important; height: 84px !important; } }
+html body.rd #admin-panel .rd-pbox-foto { cursor: zoom-in; }
+html body.rd #rd-modal-prev-item .rd-prev-item { max-width: 440px !important; }
+html body.rd #rd-modal-prev-item .rd-pi-fotos { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; gap: 8px; border-radius: 14px; scrollbar-width: none; }
+html body.rd #rd-modal-prev-item .rd-pi-fotos img { flex: 0 0 100%; width: 100%; aspect-ratio: 1 / 1; object-fit: cover; border-radius: 14px; scroll-snap-align: center; }
+html body.rd #rd-modal-prev-item .rd-pi-dica { text-align: center; font-size: 12px; color: var(--rd-mute); margin-top: 6px; }
+html body.rd #rd-modal-prev-item .rd-pi-sem { aspect-ratio: 1 / 1; display: flex; align-items: center; justify-content: center; gap: 8px; background: #F3EEE3; border-radius: 14px; color: var(--rd-mute); }
+html body.rd #rd-modal-prev-item .rd-pi-desc { margin: 14px 0 6px; font-size: 14.5px; line-height: 1.5; color: var(--rd-ink2); }
+html body.rd #rd-modal-prev-item .rd-pi-tab { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 14px; }
+html body.rd #rd-modal-prev-item .rd-pi-tab th { text-align: left; font-size: 11.5px; text-transform: uppercase; letter-spacing: .05em; color: var(--rd-ink2); padding: 6px 4px; border-bottom: 1px solid var(--rd-line); }
+html body.rd #rd-modal-prev-item .rd-pi-tab td { padding: 8px 4px; border-bottom: 1px dashed #E8DCC6; }
+html body.rd #rd-modal-prev-item .rd-pi-tab td:last-child, html body.rd #rd-modal-prev-item .rd-pi-tab th:last-child { text-align: right; font-weight: 600; }
+@media (max-width: 640px) {
+  html body.rd #admin-panel :is(#t-orcamentos, #t-horarios) .rd-fc-auto .rd-fc-corpo .seletor-cardapio-admin, html body.rd #admin-panel :is(#t-orcamentos, #t-horarios) .rd-fc-auto .rd-fc-corpo .seletor-cardapio-linha { padding: 0 !important; margin: 0 !important; border: 0 !important; box-shadow: none !important; background: transparent !important; justify-content: flex-start !important; text-align: left !important; width: 100% !important; }
+  html body.rd #admin-panel :is(#t-orcamentos, #t-horarios) .rd-fc-auto .rd-fc-corpo .seletor-cardapio-linha { display: grid !important; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 10px; }
+  html body.rd #admin-panel :is(#t-orcamentos, #t-horarios) .rd-fc-auto .rd-fc-corpo .seletor-cardapio-linha select { width: 100% !important; }
+  html body.rd #admin-panel #t-orcamentos .rd-fc-auto .rd-fc-corpo .orcamento-header-panel, html body.rd #admin-panel #t-orcamentos .rd-fc-auto .rd-fc-corpo .orcamento-header-panel * { text-align: left; }
+  html body.rd #admin-panel #t-orcamentos .rd-fc-auto .rd-fc-corpo .orcamento-header-panel { padding: 0 !important; display: block !important; }
+  html body.rd #admin-panel #t-orcamentos .rd-fc-auto .rd-fc-corpo .orcamento-header-panel > *, html body.rd #admin-panel #t-orcamentos .rd-fc-auto .rd-fc-corpo .search-filter-actions, html body.rd #admin-panel #t-orcamentos .rd-fc-auto .rd-fc-corpo .search-filter-actions * { margin-left: 0 !important; margin-right: 0 !important; padding-left: 0; }
+  html body.rd #admin-panel #t-orcamentos .rd-fc-auto .rd-fc-corpo :is(input.search-bar, .btn) { padding-left: 36px !important; width: 100% !important; }
+  html body.rd #admin-panel #t-orcamentos .rd-fc-auto .rd-fc-corpo .btn { padding-left: 12px !important; }
+}

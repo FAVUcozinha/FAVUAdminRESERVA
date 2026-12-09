@@ -5823,12 +5823,16 @@ html body #t-horarios .excecoes-grade .excecao-card-cardapio { align-self: flex-
             <a class="rd-blink" data-tab="t-orcamentos" onclick="window.rdIr('t-orcamentos')"><span class="rd-bic"><i class="fas fa-calculator"></i></span>Orçamentos</a>
             <a class="rd-blink" data-tab="t-estoque-prod" onclick="window.rdIr('t-estoque-prod')"><span class="rd-bic"><i class="fas fa-boxes-stacked"></i><b class="rd-n" data-rd-n="estoque"></b></span>Estoque</a>
             <a class="rd-blink" data-tab="t-prods" onclick="window.rdIr('t-prods')"><span class="rd-bic"><i class="fas fa-cookie-bite"></i></span>Produtos</a>
-            <a class="rd-blink" data-mais="1" onclick="window.rdMais(true)"><span class="rd-bic"><i class="fas fa-ellipsis"></i></span>Mais</a>
+            <a class="rd-blink rd-blink-painel" data-mais="1" onclick="window.rdMais(true)"><span class="rd-bic"><i class="fas fa-table-cells-large"></i><b class="rd-n" data-rd-n="total"></b></span><span class="rd-painel-txt">Painel</span><span class="rd-painel-atual" id="rd-painel-atual">Pedidos</span></a>
         </nav>
         <div id="rd-mais" class="rd-sheet-fundo" onclick="if(event.target===this) window.rdMais(false)">
             <div class="rd-sheet">
-                <div class="rd-sheet-cab"><b>Menu</b><button type="button" class="rd-x" onclick="window.rdMais(false)" aria-label="Fechar"><i class="fas fa-xmark"></i></button></div>
+                <div class="rd-sheet-cab"><b>Painel</b><button type="button" class="rd-x" onclick="window.rdMais(false)" aria-label="Fechar"><i class="fas fa-xmark"></i></button></div>
                 <div class="rd-mais-grade">
+                    <a data-tab="t-pedidos" onclick="window.rdIr('t-pedidos')"><span class="rd-mg-ic"><i class="fas fa-clipboard-list"></i><b class="rd-n" data-rd-n="pedidos"></b></span>Pedidos</a>
+                    <a data-tab="t-orcamentos" onclick="window.rdIr('t-orcamentos')"><i class="fas fa-calculator"></i>Orçamentos</a>
+                    <a data-tab="t-estoque-prod" onclick="window.rdIr('t-estoque-prod')"><span class="rd-mg-ic"><i class="fas fa-boxes-stacked"></i><b class="rd-n" data-rd-n="estoque"></b></span>Estoque</a>
+                    <a data-tab="t-prods" onclick="window.rdIr('t-prods')"><i class="fas fa-cookie-bite"></i>Produtos</a>
                     <a data-tab="t-cupons" onclick="window.rdIr('t-cupons')"><i class="fas fa-ticket-alt"></i>Cupons</a>
                     <a data-tab="t-avisos" onclick="window.rdIr('t-avisos')"><i class="fas fa-bullhorn"></i>Comunicados</a>
                     <a data-tab="t-horarios" onclick="window.rdIr('t-horarios')"><i class="fas fa-clock"></i>Horários</a>
@@ -13205,7 +13209,7 @@ html body #t-orcamentos > .buttons-area { display: flex; justify-content: flex-e
 #modal-editor-tema .tema-sub-rotulo { font-family: 'Basic Choice', cursive; color: var(--favu-rust); font-size: 0.9rem; text-transform: uppercase; margin: 14px 0 6px; }
 </style>
 
-<script type="module" src="./admin.js?v=20261208-rd15"></script>
+<script type="module" src="./admin.js?v=20261208-rd18"></script>
 
 
     <div id="modal-gasto-item" class="modal">
@@ -13703,6 +13707,6 @@ html body #summary-estoque-orc:empty { display: none; }
     .est-rec-linha select { grid-area: sel; } .est-rec-linha .est-vinc-qtd { grid-area: qtd; } .est-rec-linha .est-vinc-x { grid-area: x; }
 }
 </style>
-<link rel="stylesheet" href="./painel.css?v=20261208-rd15">
+<link rel="stylesheet" href="./painel.css?v=20261208-rd18">
 </body>
 </html>
