@@ -2061,3 +2061,7 @@ html body.rd #admin-panel #t-horarios .rd-sec-tit.rd-oculto-busca, html body.rd 
 /* Lançar gastos: Quantidade (nº de itens) e Medida de cada (ex.: 500 g) */
 @media (min-width: 1101px) { html body.rd #modal-gastos-lote .gasto-lote-qtd { width: 76px !important; min-width: 0 !important; } html body.rd #modal-gastos-lote .rd-qtd-un { min-width: 150px; grid-template-columns: minmax(70px, 1fr) 64px; } }
 @media (min-width: 641px) and (max-width: 1100px) { html body.rd #modal-gastos-lote .gasto-lote-qtd { width: 100% !important; } html body.rd #modal-gastos-lote .rd-qtd-un { width: 100%; grid-template-columns: minmax(0, 1fr) 90px; } }
+@media (min-width: 1101px) {
+  html body.rd #modal-gastos-lote tr.gasto-lote-row td[data-label="Quantidade:"] { width: 104px !important; min-width: 104px !important; max-width: 104px !important; }
+  html body.rd #modal-gastos-lote tr.gasto-lote-row td[data-label="Quantidade:"] input.gasto-lote-qtd { width: 100% !important; min-width: 0 !important; text-align: center; }
+}
