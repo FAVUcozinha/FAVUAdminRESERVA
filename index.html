@@ -5778,6 +5778,7 @@ html body #t-horarios .excecoes-grade .excecao-card-cardapio { align-self: flex-
             
             <ul class="nav-links">
                 <li><a class="menu-link" onclick="switchTab('t-cats', this)"><i class="fas fa-tags"></i> Categorias</a></li>
+                <li><a class="menu-link" onclick="switchTab('t-clientes', this)"><i class="fas fa-users"></i> Clientes</a></li>
                 <li><a class="menu-link" onclick="switchTab('t-avisos', this)"><i class="fas fa-bullhorn"></i> Comunicados</a></li>
                 <li><a class="menu-link" onclick="switchTab('t-cupons', this)"><i class="fas fa-ticket-alt"></i> Cupons</a></li>
                 <li><a class="menu-link" onclick="switchTab('t-estoque-prod', this); window.renderEstoque?.();"><i class="fas fa-boxes-stacked"></i> Estoque</a></li>
@@ -5804,6 +5805,7 @@ html body #t-horarios .excecoes-grade .excecao-card-cardapio { align-self: flex-
                 <div class="rd-grp">Dia a dia</div>
                 <a class="rd-link active" data-tab="t-pedidos" onclick="window.rdIr('t-pedidos')"><i class="fas fa-clipboard-list"></i><span class="rd-lbl">Pedidos</span><b class="rd-n" data-rd-n="pedidos"></b></a>
                 <a class="rd-link" data-tab="t-orcamentos" onclick="window.rdIr('t-orcamentos')"><i class="fas fa-calculator"></i><span class="rd-lbl">Orçamentos</span></a>
+                <a class="rd-link" data-tab="t-clientes" onclick="window.rdIr('t-clientes')"><i class="fas fa-users"></i><span class="rd-lbl">Clientes</span></a>
                 <a class="rd-link" data-tab="t-estoque-prod" onclick="window.rdIr('t-estoque-prod')"><i class="fas fa-boxes-stacked"></i><span class="rd-lbl">Estoque</span><b class="rd-n" data-rd-n="estoque"></b></a>
                 <div class="rd-grp">Catálogo</div>
                 <a class="rd-link" data-tab="t-prods" onclick="window.rdIr('t-prods')"><i class="fas fa-cookie-bite"></i><span class="rd-lbl">Produtos</span></a>
@@ -5831,6 +5833,7 @@ html body #t-horarios .excecoes-grade .excecao-card-cardapio { align-self: flex-
                 <div class="rd-mais-grade">
                     <a data-tab="t-pedidos" onclick="window.rdIr('t-pedidos')"><span class="rd-mg-ic"><i class="fas fa-clipboard-list"></i><b class="rd-n" data-rd-n="pedidos"></b></span>Pedidos</a>
                     <a data-tab="t-orcamentos" onclick="window.rdIr('t-orcamentos')"><i class="fas fa-calculator"></i>Orçamentos</a>
+                    <a data-tab="t-clientes" onclick="window.rdIr('t-clientes')"><i class="fas fa-users"></i>Clientes</a>
                     <a data-tab="t-estoque-prod" onclick="window.rdIr('t-estoque-prod')"><span class="rd-mg-ic"><i class="fas fa-boxes-stacked"></i><b class="rd-n" data-rd-n="estoque"></b></span>Estoque</a>
                     <a data-tab="t-prods" onclick="window.rdIr('t-prods')"><i class="fas fa-cookie-bite"></i>Produtos</a>
                     <a data-tab="t-cupons" onclick="window.rdIr('t-cupons')"><i class="fas fa-ticket-alt"></i>Cupons</a>
@@ -6111,6 +6114,19 @@ html body #t-horarios .excecoes-grade .excecao-card-cardapio { align-self: flex-
         <!-- NOVA ABA DE HORÁRIOS RESTRITOS -->
 
             <!-- 2026-10-15: mesmo padrão da aba Categorias. O cadastro abre numa janela. -->
+            <div id="t-clientes" class="tab-pane">
+                <div class="rd-topo"><h1 class="rd-tit">Clientes</h1></div>
+                <div class="rd-kpis" id="rd-cli-kpis"></div>
+                <div class="panel-card rd-filtros-card"><button type="button" class="rd-filtros-toggle" onclick="this.parentElement.classList.toggle('aberto')"><i class="fas fa-filter"></i> Filtros</button>
+                    <div class="rd-filtros rd-f-busca">
+                        <div class="rd-fi"><label class="rd-rot">Buscar</label><input type="text" id="cli-busca" class="search-bar" placeholder="Nome ou telefone" oninput="window.renderClientes()"></div>
+                        <div class="rd-fi"><label class="rd-rot">Ordenar por</label><select id="cli-ordem" onchange="window.renderClientes()"><option value="recente">Pedido mais recente</option><option value="nome">Nome (A–Z)</option><option value="total">Maior valor em pedidos</option><option value="aberto">Maior valor em aberto</option></select></div>
+                        <div class="rd-fi rd-fi-btn"><button type="button" class="btn btn-outline btn-clear-filter" onclick="window.limparFiltroClientes()"><i class="fas fa-eraser"></i> Limpar filtros</button></div>
+                    </div>
+                </div>
+                <div id="cli-lista" class="rd-cli"></div>
+            </div>
+
             <div id="t-cupons" class="tab-pane">
                 <div class="rd-topo"><h1 class="rd-tit">Cupons</h1><div class="rd-topo-acoes"><button type="button" class="btn btn-primary rd-btn-topo" onclick="window.abrirCadastroCupom()" title="Cadastrar cupom"><i class="fas fa-plus"></i><span>Novo cupom</span></button></div></div>
                 <div class="rd-seg"><button type="button" id="tab-cupons-ativos" class="active" onclick="window.setFiltroCupons('ativos')"><span class="rd-so-pc">Cupons ativos</span><span class="rd-so-m">Ativos</span></button><button type="button" id="tab-cupons-inativos" onclick="window.setFiltroCupons('inativos')"><span class="rd-so-pc">Cupons inativos</span><span class="rd-so-m">Inativos</span></button></div>
@@ -13209,7 +13225,7 @@ html body #t-orcamentos > .buttons-area { display: flex; justify-content: flex-e
 #modal-editor-tema .tema-sub-rotulo { font-family: 'Basic Choice', cursive; color: var(--favu-rust); font-size: 0.9rem; text-transform: uppercase; margin: 14px 0 6px; }
 </style>
 
-<script type="module" src="./admin.js?v=20261209-rd23"></script>
+<script type="module" src="./admin.js?v=20261209-rd24"></script>
 
 
     <div id="modal-gasto-item" class="modal">
@@ -13707,6 +13723,6 @@ html body #summary-estoque-orc:empty { display: none; }
     .est-rec-linha select { grid-area: sel; } .est-rec-linha .est-vinc-qtd { grid-area: qtd; } .est-rec-linha .est-vinc-x { grid-area: x; }
 }
 </style>
-<link rel="stylesheet" href="./painel.css?v=20261209-rd23">
+<link rel="stylesheet" href="./painel.css?v=20261209-rd24">
 </body>
 </html>

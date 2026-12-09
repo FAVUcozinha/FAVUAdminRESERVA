@@ -3855,7 +3855,7 @@ window.gerarOrcamentoWA = async function() {
     });
     if (!temItens) return customAlert("Adicione itens ao orçamento.");
 
-    const nm = document.getElementById('orc-nome').value.trim().toUpperCase(),
+    const nm = rdNomeProprio(document.getElementById('orc-nome').value),
         tel = document.getElementById('orc-tel').value.trim(),
         dt = document.getElementById('orc-data').value,
         hrInput = document.getElementById('orc-hora'),
@@ -4970,9 +4970,10 @@ window.toggleCreditoPedidoAdmin = function() {
 
 function listenPedidos() {
     onSnapshot(collection(db, "pedidos"), (snap) => {
-        window.todosPedidos = []; snap.forEach(docSnap => { let d = docSnap.data(); if (!d.ID_do_Pedido) d.ID_do_Pedido = docSnap.id; d._docId = docSnap.id; window.todosPedidos.push(d); });
+        window.todosPedidos = []; snap.forEach(docSnap => { let d = docSnap.data(); if (!d.ID_do_Pedido) d.ID_do_Pedido = docSnap.id; d._docId = docSnap.id; if (d.Nome_Cliente) d.Nome_Cliente = rdNomeProprio(d.Nome_Cliente); window.todosPedidos.push(d); });
         window.filtrarPedidos();
         window.renderCupons?.();
+        if (document.getElementById('t-clientes')?.classList.contains('active')) window.renderClientes?.();
     });
 }
 
@@ -6189,7 +6190,7 @@ window.submitEditForm = async function(e) {
 
     try {
         const dadosPedidoEditado = {
-            Nome_Cliente: document.getElementById('edit-nome-pedido').value,
+            Nome_Cliente: rdNomeProprio(document.getElementById('edit-nome-pedido').value),
             Numero: document.getElementById('edit-telefone-pedido').value,
             Data_Entrega: dataEntregaFormatada,
             Horario_Entrega: horaEntregaFormatada,
@@ -19091,7 +19092,7 @@ rdFechHistorico = function(box) {
 
 // Celular: um botão só, "Painel", que abre a lista de todas as abas (mostra a aba atual).
 (function() {
-    const nomes = { 't-pedidos': 'Pedidos', 't-orcamentos': 'Orçamentos', 't-estoque-prod': 'Estoque', 't-prods': 'Produtos', 't-cats': 'Produtos', 't-cardapios': 'Produtos', 't-cupons': 'Cupons', 't-avisos': 'Comunicados', 't-horarios': 'Horários', 't-tema': 'Layout', 't-gastos': 'Gastos', 't-fechamento': 'Fechamento' };
+    const nomes = { 't-pedidos': 'Pedidos', 't-orcamentos': 'Orçamentos', 't-estoque-prod': 'Estoque', 't-prods': 'Produtos', 't-cats': 'Produtos', 't-cardapios': 'Produtos', 't-cupons': 'Cupons', 't-avisos': 'Comunicados', 't-horarios': 'Horários', 't-tema': 'Layout', 't-gastos': 'Gastos', 't-fechamento': 'Fechamento', 't-clientes': 'Clientes' };
     const marcar = () => {
         const at = document.querySelector('#admin-panel .tab-pane.active')?.id || 't-pedidos';
         const el = document.getElementById('rd-painel-atual'); if (el) el.textContent = nomes[at] || '';
@@ -19182,4 +19183,174 @@ document.addEventListener('click', e => {
     };
     posicionar(); setTimeout(posicionar, 0);
     mq.addEventListener ? mq.addEventListener('change', posicionar) : mq.addListener(posicionar);
+})();
+
+// =====================================================================
+// CLIENTES (2026-12-09)
+// Cada cliente é identificado pelo telefone. Variações do mesmo número
+// (+55, espaços, parênteses, traço e o 9º dígito) caem no mesmo cliente:
+// a chave é DDI + DDD + os 8 últimos dígitos. O número mostrado é o mais
+// recente, como foi preenchido.
+// =====================================================================
+function rdNomeProprio(s) {
+    const minus = new Set(['de', 'da', 'do', 'das', 'dos', 'e', 'di', 'du', 'del']);
+    const t = String(s || '').trim().replace(/\s+/g, ' ');
+    if (!t) return '';
+    return t.toLocaleLowerCase('pt-BR').split(' ').map((w, i) => (i > 0 && minus.has(w)) ? w
+        : w.replace(/(^|[-'’])(\p{L})/gu, (m, a, b) => a + b.toLocaleUpperCase('pt-BR'))).join(' ');
+}
+window.rdNomeProprio = rdNomeProprio;
+function rdDigitosTel(tel) {
+    let d = String(tel || '').replace(/\D/g, '');
+    if (!d) return '';
+    if (d.startsWith('00')) d = d.slice(2);
+    if (/^5555\d{10,11}$/.test(d)) d = d.slice(2);                  // "+55" digitado duas vezes
+    if (d.length === 8 || d.length === 9) d = '5581' + d;           // sem DDD: mesmo padrão do site (81)
+    else if ((d.length === 10 || d.length === 11) && !d.startsWith('55')) d = '55' + d;
+    else if (d.length === 11 && d.startsWith('0')) d = '55' + d.slice(1);
+    return d;
+}
+function rdChaveTel(tel) {
+    const d = rdDigitosTel(tel);
+    if (/^55\d{10,11}$/.test(d)) return '55' + d.slice(2, 4) + d.slice(-8);
+    return d;
+}
+function rdFmtTel(tel) {
+    const d = rdDigitosTel(tel);
+    const m = d.match(/^55(\d{2})(\d{4,5})(\d{4})$/);
+    if (m) return `+55 (${m[1]}) ${m[2]}-${m[3]}`;
+    return d ? '+' + d : '';
+}
+window.rdChaveTel = rdChaveTel; window.rdFmtTel = rdFmtTel;
+
+function rdMomentoPedido(p) {
+    const c = Number(p.createdAt) || 0; if (c) return c;
+    const dig = String(extrairNumeroIdPedido(p.ID_do_Pedido) || '').replace(/\D/g, '');
+    const f = dig.match(/^(20\d{2})(\d{2})(\d{2})(\d{2})(\d{2})(\d{2})$/);
+    if (f) { const t = new Date(+f[1], +f[2] - 1, +f[3], +f[4], +f[5], +f[6]).getTime(); if (t) return t; }
+    if (/^1\d{12}$/.test(dig)) return Number(dig);
+    const d = parseDataBR(p.Data_Entrega); return d ? d.getTime() : 0;
+}
+function rdPagoPedido(p, v) {
+    const st = normalizarStatusPagamentoPedido(p.Status_Pagamento || 'Pendente');
+    return st === 'Pago 100%' ? v : st === 'Pago 50%' ? v / 2 : 0;
+}
+function rdMontarClientes() {
+    const mapa = new Map();
+    (window.todosPedidos || []).forEach(p => {
+        if (isPedidoExcluidoPainel(p)) return;
+        const k = rdChaveTel(p.Numero || p.Telefone);
+        if (!k) return;
+        let c = mapa.get(k);
+        if (!c) { c = { k, pedidos: [], nomes: new Map(), tels: new Map(), total: 0, pago: 0, qtd: 0, orcados: 0, ultimo: 0, primeiro: Infinity }; mapa.set(k, c); }
+        const st = normalizarStatusPedidoFluxo(p.Status_do_Pedido || '');
+        const v = calcularValorPedido(p) || 0;
+        const quando = rdMomentoPedido(p);
+        const entrega = parseDataBR(p.Data_Entrega)?.getTime() || quando;
+        c.pedidos.push({ p, st, v, quando, entrega });
+        const nome = rdNomeProprio(p.Nome_Cliente);
+        if (nome) { const n = c.nomes.get(nome) || 0; c.nomes.set(nome, Math.max(n, quando || 1)); }
+        const telFmt = rdFmtTel(p.Numero || p.Telefone);
+        if (telFmt) c.tels.set(telFmt, Math.max(c.tels.get(telFmt) || 0, quando || 1));
+        if (st === 'Pedidos Orçados') c.orcados++;
+        else if (st !== 'Cancelado') { c.qtd++; c.total += v; c.pago += rdPagoPedido(p, v); }
+        if (quando) { c.ultimo = Math.max(c.ultimo, quando); c.primeiro = Math.min(c.primeiro, quando); }
+    });
+    return [...mapa.values()].map(c => {
+        const porData = m => [...m.entries()].sort((a, b) => b[1] - a[1]).map(x => x[0]);
+        // Nome principal: o mais completo (mais palavras); empate → o mais recente.
+        c.listaNomes = [...c.nomes.entries()].sort((a, b) => (b[0].split(' ').length - a[0].split(' ').length) || (b[1] - a[1])).map(x => x[0]);
+        c.listaTels = porData(c.tels);
+        c.nome = c.listaNomes[0] || 'Sem nome'; c.tel = c.listaTels[0] || '';
+        c.aberto = Math.max(0, c.total - c.pago);
+        c.pedidos.sort((a, b) => (b.entrega - a.entrega) || (b.quando - a.quando));
+        return c;
+    });
+}
+const rdNormCli = s => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+const rdDataCurta = ms => ms ? new Date(ms).toLocaleDateString('pt-BR') : '—';
+window.__rdClientes = [];
+window.renderClientes = function() {
+    const box = document.getElementById('cli-lista'); if (!box) return;
+    const todos = rdMontarClientes(); window.__rdClientes = todos;
+    const q = rdNormCli(document.getElementById('cli-busca')?.value).trim();
+    const qd = q.replace(/\D/g, '');
+    let lista = todos.filter(c => !q || rdNormCli(c.listaNomes.join(' ')).includes(q) || (qd.length >= 3 && c.listaTels.some(t => t.replace(/\D/g, '').includes(qd) || rdChaveTel(t).includes(qd.slice(-8)))));
+    const ordem = document.getElementById('cli-ordem')?.value || 'recente';
+    const cmpNome = (a, b) => a.nome.localeCompare(b.nome, 'pt-BR', { sensitivity: 'base' });
+    lista.sort(ordem === 'nome' ? cmpNome : ordem === 'total' ? (a, b) => b.total - a.total || cmpNome(a, b) : ordem === 'aberto' ? (a, b) => b.aberto - a.aberto || cmpNome(a, b) : (a, b) => b.ultimo - a.ultimo || cmpNome(a, b));
+    const soma = f => todos.reduce((t, c) => t + f(c), 0);
+    const kp = document.getElementById('rd-cli-kpis');
+    if (kp) kp.innerHTML = `<div class="rd-kpi"><span>Clientes</span><b>${todos.length}</b><small>${soma(c => c.qtd)} pedidos</small></div>
+        <div class="rd-kpi"><span>Total em pedidos</span><b>${rdBRL(soma(c => c.total))}</b><small>sem orçamentos e cancelados</small></div>
+        <div class="rd-kpi"><span>Total pago</span><b>${rdBRL(soma(c => c.pago))}</b><small>pagamentos registrados</small></div>
+        <div class="rd-kpi"><span>Em aberto</span><b class="${soma(c => c.aberto) > 0.004 ? 'rd-neg' : ''}">${rdBRL(soma(c => c.aberto))}</b><small>falta receber</small></div>`;
+    const esc = escapeHtmlPedido;
+    box.innerHTML = lista.length ? `<div class="rd-cli-row rd-cli-h"><span>Cliente</span><span>Telefone</span><span>Pedidos</span><span>Total</span><span>Pago</span><span>Em aberto</span><span>Último pedido</span></div>` + lista.map(c => `
+        <div class="rd-cli-row" role="button" tabindex="0" onclick="window.abrirCliente('${c.k}')" onkeydown="if(event.key==='Enter')window.abrirCliente('${c.k}')">
+            <div class="rd-cli-nome"><b>${esc(c.nome)}</b>${c.listaNomes.length > 1 ? `<small>também: ${esc(c.listaNomes.slice(1).join(', '))}</small>` : ''}</div>
+            <div class="rd-cli-c rd-cli-tel" data-rot="Telefone">${esc(c.tel)}</div>
+            <div class="rd-cli-c" data-rot="Pedidos">${c.qtd}${c.orcados ? `<small> + ${c.orcados} orç.</small>` : ''}</div>
+            <div class="rd-cli-c" data-rot="Total">${rdBRL(c.total)}</div>
+            <div class="rd-cli-c" data-rot="Pago">${rdBRL(c.pago)}</div>
+            <div class="rd-cli-c ${c.aberto > 0.004 ? 'rd-neg' : ''}" data-rot="Em aberto">${rdBRL(c.aberto)}</div>
+            <div class="rd-cli-c" data-rot="Último pedido">${rdDataCurta(c.ultimo)}</div>
+        </div>`).join('') : `<div class="panel-card rd-nada">${q ? 'Nenhum cliente encontrado.' : 'Os clientes aparecem aqui quando fizerem o primeiro pedido.'}</div>`;
+};
+window.limparFiltroClientes = function() {
+    const b = document.getElementById('cli-busca'); if (b) b.value = '';
+    const o = document.getElementById('cli-ordem'); if (o) o.value = 'recente';
+    window.renderClientes();
+};
+window.abrirCliente = function(k) {
+    const c = (window.__rdClientes || []).find(x => x.k === k) || rdMontarClientes().find(x => x.k === k);
+    if (!c) return;
+    const esc = escapeHtmlPedido;
+    let m = document.getElementById('rd-modal-cliente');
+    if (!m) { m = document.createElement('div'); m.id = 'rd-modal-cliente'; m.className = 'modal'; m.addEventListener('click', ev => { if (ev.target === m) window.closeModal('rd-modal-cliente'); }); document.body.appendChild(m); }
+    const wa = rdDigitosTel(c.tel);
+    const pill = (txt, cls) => `<span class="rd-cli-pill ${cls}">${esc(txt)}</span>`;
+    const clsSt = st => st === 'Cancelado' ? 'can' : st === 'Entregue' ? 'ok' : st === 'Pedidos Orçados' ? 'orc' : 'and';
+    const hist = c.pedidos.map(({ p, st, v }) => {
+        const pg = normalizarStatusPagamentoPedido(p.Status_Pagamento || 'Pendente');
+        const num = extrairNumeroIdPedido(p.ID_do_Pedido);
+        const conta = st !== 'Cancelado' && st !== 'Pedidos Orçados';
+        return `<div class="rd-cli-ped ${conta ? '' : 'fora'}" role="button" tabindex="0" onclick="window.rdAbrirPedidoCliente('${esc(p.ID_do_Pedido)}')" title="Abrir pedido">
+            <div class="rd-cli-ped-a"><b>${esc(p.Data_Entrega || '—')}</b><small>${esc(p.Horario_Entrega || '')}${num ? ` · nº ${esc(String(num).slice(-6))}` : ''}</small></div>
+            <div class="rd-cli-ped-b">${pill(st === 'Pedidos Orçados' ? 'Orçamento' : st, clsSt(st))}${st === 'Pedidos Orçados' || st === 'Cancelado' ? '' : pill(pg, pg === 'Pago 100%' ? 'ok' : pg === 'Pago 50%' ? 'meio' : 'pend')}</div>
+            <div class="rd-cli-ped-v"><b>${rdBRL(v)}</b>${conta && pg !== 'Pago 100%' ? `<small>falta ${rdBRL(v - rdPagoPedido(p, v))}</small>` : ''}</div>
+        </div>`;
+    }).join('');
+    m.innerHTML = `<div class="modal-content rd-cli-modal"><div class="modal-header"><h3>${esc(c.nome)}</h3><button class="close-modal" onclick="window.closeModal('rd-modal-cliente')">&times;</button></div>
+        <div class="modal-body">
+            <div class="rd-cli-dados">
+                <div><span class="rd-rot">Telefone</span><b>${esc(c.tel)}</b>${c.listaTels.length > 1 ? `<small>também usado: ${esc(c.listaTels.slice(1).join(', '))}</small>` : ''}</div>
+                <div><span class="rd-rot">Cliente desde</span><b>${rdDataCurta(isFinite(c.primeiro) ? c.primeiro : 0)}</b></div>
+                ${c.listaNomes.length > 1 ? `<div><span class="rd-rot">Outros nomes nos pedidos</span><b>${esc(c.listaNomes.slice(1).join(', '))}</b></div>` : ''}
+                ${wa ? `<a class="btn rd-cli-wa" href="https://wa.me/${wa}" target="_blank" rel="noopener"><i class="fab fa-whatsapp"></i> WhatsApp</a>` : ''}
+            </div>
+            <div class="rd-kpis rd-cli-kpis">
+                <div class="rd-kpi"><span>Pedidos</span><b>${c.qtd}</b>${c.orcados ? `<small>+ ${c.orcados} orçamento${c.orcados > 1 ? 's' : ''}</small>` : '<small>&nbsp;</small>'}</div>
+                <div class="rd-kpi"><span>Total em pedidos</span><b>${rdBRL(c.total)}</b><small>&nbsp;</small></div>
+                <div class="rd-kpi"><span>Total pago</span><b>${rdBRL(c.pago)}</b><small>&nbsp;</small></div>
+                <div class="rd-kpi"><span>Em aberto</span><b class="${c.aberto > 0.004 ? 'rd-neg' : ''}">${rdBRL(c.aberto)}</b><small>&nbsp;</small></div>
+            </div>
+            <h4 class="rd-cli-sub">Histórico de pedidos</h4>
+            <div class="rd-cli-hist">${hist || '<p class="rd-nada">Nenhum pedido.</p>'}</div>
+            <p class="rd-cli-nota">Orçamentos e pedidos cancelados aparecem no histórico, mas não entram nos totais. "Pago 50%" conta metade do valor como pago.</p>
+        </div></div>`;
+    window.openModal('rd-modal-cliente');
+};
+window.rdAbrirPedidoCliente = function(id) {
+    window.closeModal('rd-modal-cliente');
+    if (!(window.todosPedidos || []).some(p => p.ID_do_Pedido === id)) return window.showToast('Pedido não encontrado.', true);
+    window.abrirModalEdicao(id);
+};
+(function() {
+    const ir = window.rdIr;
+    window.rdIr = function(alvo) {
+        const r = ir.apply(this, arguments);
+        if (alvo === 't-clientes') window.renderClientes();
+        return r;
+    };
 })();
