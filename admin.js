@@ -4528,7 +4528,8 @@ function getDataValidadeCupom(dadosCupom) {
     if (!dadosCupom) return null;
     const raw = dadosCupom.dataValidade;
     if (!raw) return null;
-    const data = raw?.toDate ? raw.toDate() : new Date(raw);
+    const ymd = typeof raw === 'string' && raw.match(/^(\d{4})-(\d{2})-(\d{2})/);
+    const data = ymd ? new Date(+ymd[1], +ymd[2] - 1, +ymd[3]) : (raw?.toDate ? raw.toDate() : new Date(raw));
     if (isNaN(data.getTime())) return null;
     data.setHours(23, 59, 59, 999);
     return data;
@@ -7802,8 +7803,8 @@ function isCupomFuncionando(cupom) {
 
 function getCupomStatusTexto(cupom) {
     const statusOperacional = getStatusOperacionalCupom(cupom);
-    if (statusOperacional === 'inativo') return 'Inativo';
-    if (isCupomVencido(cupom)) return 'Expirado';
+    if (statusOperacional === 'inativo') return 'Pausado';
+    if (isCupomVencido(cupom)) return 'Pausado';
     if (isCupomEsgotado(cupom)) return 'Esgotado';
     return 'Ativo';
 }
@@ -15267,7 +15268,7 @@ async function carregarCardapios() {
         const snap = await getDoc(doc(db, 'config', 'cardapios'));
         const lista = snap.exists() && Array.isArray(snap.data().lista) ? snap.data().lista : [];
         const padrao = lista.find(c => c.id === 'padrao') || { id: 'padrao', nome: 'Cardápio padrão', ativo: true, ordem: 0 };
-        window.__cardapios = [{ ...padrao, ativo: true, marca: 0 }, ...lista.filter(c => c.id !== 'padrao').sort((a, b) => (a.ordem || 0) - (b.ordem || 0))];
+        window.__cardapios = [{ ...padrao, ativo: padrao.ativo !== false, marca: 0 }, ...lista.filter(c => c.id !== 'padrao').sort((a, b) => (a.ordem || 0) - (b.ordem || 0))];
         // Cada cardápio (fora o padrão) tem um número de marca único e fixo.
         let maior = Math.max(0, ...window.__cardapios.map(c => c.marca || 0));
         window.__cardapios.forEach(c => { if (c.id !== 'padrao' && !c.marca) c.marca = ++maior; });
@@ -15282,7 +15283,7 @@ async function carregarCardapios() {
 }
 window.carregarCardapios = carregarCardapios;
 async function salvarCardapios() {
-    const lista = window.__cardapios.map((c, i) => ({ id: c.id, nome: c.nome, ativo: c.id === 'padrao' ? true : c.ativo !== false, ordem: i, marca: c.id === 'padrao' ? 0 : (c.marca || 0), ...(c.brinde ? { brinde: c.brinde } : {}) }));
+    const lista = window.__cardapios.map((c, i) => ({ id: c.id, nome: c.nome, ativo: c.ativo !== false, ordem: i, marca: c.id === 'padrao' ? 0 : (c.marca || 0), ...(c.brinde ? { brinde: c.brinde } : {}) }));
     await setDoc(doc(db, 'config', 'cardapios'), { lista, atualizadoEm: Date.now() });
 }
 function renderSeletoresCardapio() {
@@ -16433,8 +16434,8 @@ function formLancamentoEst({ itemId, data, qtd, obs, tipo }) {
         <label>${tipo === 'ajuste' ? 'Correção (use − para tirar)' : 'Quanto foi feito'}</label>
         <div class="est-linha2"><input type="text" inputmode="decimal" id="est-l-qtd" placeholder="0" value="${qtd != null ? String(qtd).replace('.', ',') : ''}" oninput="window.atualizarLancarProducao()"><select id="est-l-un" onchange="window.atualizarLancarProducao()"></select></div>
         <div class="est-calc" id="est-l-calc"></div>
-        <label>Observação (opcional)</label>
-        <input type="text" id="est-l-obs" placeholder="Ex.: lote da manhã" value="${escEst(obs || '')}">`;
+        <details class="rd-obs-exp" ${obs ? 'open' : ''}><summary><i class="fas fa-plus"></i> Observação (opcional)</summary>
+        <textarea id="est-l-obs" rows="2" placeholder="Ex.: lote da manhã" oninput="this.style.height='auto'; this.style.height=this.scrollHeight+'px'">${escEst(obs || '')}</textarea></details>`;
 }
 window.abrirLancarProducao = function(itemId = '') {
     const itens = window.__estItens; if (!itens.length) return window.showToast('Cadastre um item do estoque primeiro.', true);
@@ -17089,7 +17090,7 @@ function rdLancamentosEst(lista) {
         return `<div class="rd-hx-l ${cls}"><div class="rd-hx-top"><b class="rd-hx-n">${escEst(r.it.nome)}</b><b class="rd-hx-q ${r.v >= 0 ? 'pos' : 'neg'}">${r.v >= 0 ? '+' : ''}${qtdEst(r.it, r.v)}</b></div>
             <div class="rd-hx-meta"><span>${isoParaBREst(r.data) || 'Sem data'}</span>${acoes(r)}</div>${det}</div>`;
     };
-    const caixa = (tit, ic, cls, arr, vazio) => { const f = filtra(arr); return `<div class="panel-card rd-hx-box ${cls}"><div class="rd-hx-h"><span class="rd-mv ${cls}"><i class="fas ${ic}"></i></span><b>${tit}</b><span class="rd-hx-c">${f.length}</span></div><div class="rd-hx-lista">${f.map(r => linha(r, cls)).join('') || `<div class="rd-nada">${vazio}</div>`}</div></div>`; };
+    const caixa = (tit, ic, cls, arr, vazio) => { const f = filtra(arr); return `<div class="panel-card rd-hx-box ${cls}${rdAccAberto('hx-' + cls)}" data-acc="hx-${cls}"><div class="rd-hx-h rd-acc-cab" onclick="window.rdAcc(this)"><span class="rd-mv ${cls}"><i class="fas ${ic}"></i></span><b>${tit}</b><span class="rd-hx-c">${f.length}</span><i class="fas fa-chevron-down rd-acc-ic"></i></div><div class="rd-hx-lista">${f.map(r => linha(r, cls)).join('') || `<div class="rd-nada">${vazio}</div>`}</div></div>`; };
     lista.innerHTML = `<div class="rd-hx">${caixa('Produção', 'fa-arrow-down', 'ent', prod, 'Nenhuma produção lançada.')}${caixa('Pedidos', 'fa-arrow-up', 'sai', peds, 'Nenhum pedido usando o estoque.')}${caixa('Ajustes manuais', 'fa-hand', 'man', ajs, 'Nenhum ajuste manual.')}</div>`;
 }
 
@@ -17104,6 +17105,7 @@ function rdLancamentosEst(lista) {
         const vs = gruposVincEst(vinculosEst(it)); if (!vs.length) return;
         const v = numEstSimples(document.getElementById('est-l-qtd')?.value);
         const base = Math.abs(it.tipo === 'peso' && document.getElementById('est-l-un')?.value === 'kg' ? v * 1000 : v);
+        document.getElementById('est-l-calc')?.classList.toggle('um-pra-um', it.tipo !== 'peso' && vs.length === 1 && Math.abs((vs[0].consumo || 1) - 1) < 1e-9);
         txt.innerHTML = `<div class="rd-rende-t">Rende</div>` + vs.map(x => {
             const un = Math.floor((base + 1e-9) / x.consumo); const sobra = base - un * x.consumo;
             return `<div class="rd-rende"><b>${fmtEst(un)}</b> ${escEst(x.nome)}${sobra > 1e-9 && it.tipo === 'peso' ? ` <em>· sobra ${fmtEst(Math.round(sobra * 100) / 100)} g</em>` : ''}</div>`;
@@ -17382,10 +17384,17 @@ window.renderCupons = function() {
         const max = getCupomMaxUsos(c);
         const ativo = getStatusOperacionalCupom(c) === 'ativo';
         const ok = isCupomFuncionando(c);
+        // venceu: passa para pausado (uma vez)
+        if (ativo && isCupomVencido(c) && !window.__rdCupPausou?.has(c.id)) { (window.__rdCupPausou = window.__rdCupPausou || new Set()).add(c.id); updateDoc(doc(db, 'cupons', c.id), { ativo: false, statusCupom: 'inativo', pausadoPorValidade: true, updatedAt: Date.now() }).catch(() => {}); }
+        const cod = String(c.codigo || c.id || '').trim().toUpperCase();
+        const usos = (window.todosPedidos || []).filter(p => !isPedidoExcluidoPainel(p) && extrairCodigoCupomPedido(p.Cupom || '') === cod);
+        const venceu = isCupomVencido(c);
+        const usados = usos.length ? usos.map(p => `<button type="button" class="rd-cup-ped" onclick="window.rdVerPedidoCupom('${escapeHtmlPedido(p.ID_do_Pedido)}')"><i class="fas fa-receipt"></i> ${escapeHtmlPedido(rdNomeProprio(p.Nome_Cliente || 'Cliente'))} <small>nº ${escapeHtmlPedido(String(extrairNumeroIdPedido(p.ID_do_Pedido)).slice(-6))}${p.Data_Entrega ? ` · ${escapeHtmlPedido(p.Data_Entrega)}` : ''}</small></button>`).join('') : (getCupomUsosAtuais(c) > 0 ? `<span class="rd-cup-nada">Usado ${getCupomUsosAtuais(c)}× — esses pedidos não estão mais na lista.</span>` : '<span class="rd-cup-nada">Ainda não foi usado.</span>');
         return `<div class="rd-cup">
-            <div class="rd-cup-top"><span class="rd-cup-cod">${escapeHtmlPedido(c.codigo || c.id)}</span><span class="rd-pill ${ok ? 'g' : 'n'}">${getCupomStatusTexto(c)}</span></div>
+            <div class="rd-cup-top"><span class="rd-cup-cod" title="${escapeHtmlPedido(c.codigo || c.id)}">${escapeHtmlPedido(c.codigo || c.id)}</span><span class="rd-pill ${ok ? 'g' : 'n'}">${ok ? 'Ativo' : 'Pausado'}</span>${venceu ? '<small class="rd-cup-venc">venceu</small>' : ''}</div>
             <div class="rd-cup-dl"><div><span>Uso</span><b>${getCupomUsosAtuais(c)}/${max || '∞'}</b></div><div><span>Validade</span><b>${formatarDataCupomBR(c.dataValidade)}</b></div><div><span>Desconto</span><b>${formatarTipoValorCupom(c)}</b></div><div><span>Pedido mínimo</span><b>R$ ${formatarNumeroMoedaPedido(c.valorMinimo || 0)}</b></div>${c.pedidoId ? (() => { const p = (window.todosPedidos || []).find(x => x.ID_do_Pedido === c.pedidoId); return `<div><span>Cliente</span><b><button type="button" class="rd-cup-ped" onclick="window.rdVerPedidoCupom('${escapeHtmlPedido(c.pedidoId)}')"><i class="fas fa-receipt"></i> ${escapeHtmlPedido(p ? (p.Nome_Cliente || c.pedidoId) : c.pedidoId)}</button></b></div>`; })() : ''}</div>
             <div class="rd-acts"><button type="button" class="rd-ib ed" title="Editar" aria-label="Editar" onclick="window.editarCupom('${c.id}')"><i class="fas fa-pen"></i></button><button type="button" class="rd-ib cp" title="Copiar" aria-label="Copiar" onclick="window.copiarCupom('${c.id}')"><i class="fas fa-copy"></i></button>${ativo ? `<button type="button" class="rd-ib vis" title="Ativo — clique para pausar" aria-label="Pausar" onclick="window.definirStatusCupom('${c.id}', 'inativo')"><i class="fas fa-check"></i></button>` : `<button type="button" class="rd-ib del" title="Pausado — clique para ativar" aria-label="Ativar" onclick="window.definirStatusCupom('${c.id}', 'ativo')"><i class="fas fa-pause"></i></button>`}<button type="button" class="rd-ib del" title="Excluir" aria-label="Excluir" onclick="window.excluirCupom('${c.id}')"><i class="fas fa-trash"></i></button></div>
+            <div class="rd-cup-usos"><span class="rd-cup-usos-t">Usado por</span>${usados}</div>
         </div>`;
     }).join('');
 };
@@ -17720,7 +17729,7 @@ window.rdRenderFechamento = async function() {
                 <div class="panel-card rd-fbox"><div class="rd-fbox-tit">Divisão do resultado</div>
                     <div class="rd-div">${['caixa', 'arabela', 'flavio'].map(p => `<button type="button" onclick="window.rdFechDivisao()"><span>${FECH_PESSOAS[p]}</span><em>${pct(c.div[p])}</em><b>${rdBRL(c.parte[p])}</b></button>`).join('')}</div>
                 </div>
-                <div class="panel-card rd-fbox"><div class="rd-fbox-tit">Ajustes manuais<button type="button" class="btn btn-outline rd-mini" onclick="window.rdFechAjuste()"><i class="fas fa-plus"></i> Adicionar</button></div>${ajustes}</div>
+                <div class="panel-card rd-fbox"><div class="rd-fbox-tit">Lançamentos manuais<button type="button" class="btn btn-outline rd-mini" onclick="window.rdFechAjuste()"><i class="fas fa-plus"></i> Adicionar</button></div>${ajustes}</div>
                 <div class="panel-card rd-fbox rd-resumo">
                     <div><span>Arabela recebe</span><b>${rdBRL(c.recebe.arabela)}</b></div>
                     ${c.gPor.arabela ? `<div class="sub"><span>inclui reembolso de gastos pagos por ela</span><b>${rdBRL(c.gPor.arabela)}</b></div>` : ''}
@@ -18072,7 +18081,7 @@ function rdFormCardapio(i) {
     const c = i >= 0 ? window.__cardapios[i] : null;
     window.__rdCardCats = new Set(c ? orderedCategoriesList().filter(x => cardapiosDaCategoria(x).includes(c.id)).map(x => x.id) : []);
     rdModalSimples('rd-modal-cardapio', c ? 'Editar cardápio' : 'Novo cardápio', `<label>Nome</label><input type="text" id="rd-cd-nome" value="${c ? escapeHtmlPedido(c.nome) : ''}" placeholder="Ex.: Cardápio de Natal">
-        <div class="rd-incluir" style="margin-top:14px;"><div class="rd-incluir-cab"><label>Categorias</label><button type="button" class="btn btn-outline rd-mini" onclick="window.rdAbrirSeletorCategorias()"><i class="fas fa-plus"></i> Incluir categorias</button></div><div id="rd-cd-cats-sel" class="rd-cd-lista"></div></div>`,
+        <div class="rd-incluir" style="margin-top:14px;"><div class="rd-incluir-cab"><label>Categorias</label><button type="button" class="btn btn-outline rd-mini rd-mais-ic" title="Incluir categorias" aria-label="Incluir categorias" onclick="window.rdAbrirSeletorCategorias()"><i class="fas fa-plus"></i></button></div><div id="rd-cd-cats-sel" class="rd-cd-lista"></div></div>`,
         `<button type="button" class="btn btn-outline" onclick="window.closeModal('rd-modal-cardapio')">Cancelar</button><button type="button" class="btn btn-primary" onclick="window.rdSalvarCardapio(${i})">${c ? 'Salvar' : 'Criar cardápio'}</button>`);
     rdRenderCatsCardapio();
 }
@@ -18310,7 +18319,7 @@ window.renderEstoqueLista = function() {
         </div>`;
     };
     lista.innerHTML = vis.length
-        ? `<div class="rd-boxes rd-ebx"><div class="rd-bxh rd-eb-h"><span>Material</span><span>Em estoque</span><span>Pedidos do período</span><span>Status</span><span>Ações</span></div>${vis.map(linha).join('')}</div>`
+        ? `<div class="rd-boxes rd-ebx"><div class="rd-bxh rd-eb-h"><span>Material</span><span>Em estoque</span><span>Pedidos</span><span>Status</span><span>Ações</span></div>${vis.map(linha).join('')}</div>`
         : `<div class="panel-card rd-nada">Nenhum material${busca ? ' nesta busca' : ''}.</div>`;
 };
 // Janela "Pedidos": total por item (unidades e peso) e cada pedido.
@@ -18377,7 +18386,7 @@ function rdRenderFormMaterial() {
         <label>Como é contado</label>
         ${rdSeg([['peso', '<i class="fas fa-weight-scale"></i> Pelo peso'], ['unidade', '<i class="fas fa-hashtag"></i> Por unidade']], f.tipo, 'window.rdMatTipo')}
         ${aviso}
-        <div class="rd-incluir"><div class="rd-incluir-cab"><label>Itens que usam (${f.tipo === 'peso' ? 'gramas por unidade' : 'unidades por item'})</label><button type="button" class="btn btn-outline rd-mini" onclick="window.rdMatIncluir()"><i class="fas fa-plus"></i> Incluir itens</button></div>
+        <div class="rd-incluir"><div class="rd-incluir-cab"><label>Itens que usam (${f.tipo === 'peso' ? 'gramas por unidade' : 'unidades por item'})</label><button type="button" class="btn btn-outline rd-mini rd-mais-ic" title="Incluir itens" aria-label="Incluir itens" onclick="window.rdMatIncluir()"><i class="fas fa-plus"></i></button></div>
         <div id="rd-mat-itens" class="rd-mat-itens">${linhas || '<div class="rd-mudo">Nenhum item</div>'}</div></div>
         ${it ? '' : `<label>Já tem pronto agora? (opcional)</label><div class="est-linha2"><input type="text" inputmode="decimal" id="est-form-inicial" placeholder="0"><span class="est-un">${un}</span></div>`}
         <div class="est-bts"><button type="button" class="btn btn-outline" onclick="window.closeModal('modal-est-item')">Cancelar</button><button type="button" class="btn btn-primary" onclick="window.rdSalvarMaterial()">Salvar</button></div>`, 560);
@@ -18832,7 +18841,7 @@ window.__rdCatCards = { ac: new Set(), ec: new Set() };
 function rdBlocoChips(ancora, id, rotulo, botao, onclick, depois = true) {
     if (!ancora || document.getElementById(id)) return;
     const d = document.createElement('div'); d.className = 'rd-incluir'; d.style.marginBottom = '15px';
-    d.innerHTML = `<div class="rd-incluir-cab"><label>${rotulo}</label><button type="button" class="btn btn-outline rd-mini" onclick="${onclick}"><i class="fas fa-plus"></i> ${botao}</button></div><div id="${id}" class="rd-chips"></div>`;
+    d.innerHTML = `<div class="rd-incluir-cab"><label>${rotulo}</label><button type="button" class="btn btn-outline rd-mini rd-mais-ic" title="${botao}" aria-label="${botao}" onclick="${onclick}"><i class="fas fa-plus"></i></button></div><div id="${id}" class="rd-chips"></div>`;
     if (depois) ancora.after(d); else ancora.before(d);
 }
 (function() {
@@ -19076,7 +19085,7 @@ window.rdRenderFechamento = async function() {
     const ajustes = c.ajustes.map((x, i) => `<div class="rd-aj"><span class="rd-aj-ic"><i class="fas fa-${x.para === 'gasto' ? 'receipt' : 'arrow-right'}"></i></span><div class="rd-aj-t"><b>${x.para === 'gasto' ? 'Gasto pago pelo caixa' : `${FECH_PESSOAS[x.de]} → ${FECH_PESSOAS[x.para]}`}</b><small>${escapeHtmlPedido(x.motivo || '—')}${x.data ? ` · ${isoParaBREst(x.data)}` : ''}</small></div><b class="rd-nw">${rdBRL(x.valor)}</b><button type="button" class="rd-ib del" title="Excluir" aria-label="Excluir" onclick="window.rdFechExcluirAjuste(${i})"><i class="fas fa-trash"></i></button></div>`).join('');
     const caixinhas = (f.caixinhas || []).map(x => `<div class="rd-cx"><span class="rd-cx-ic cx"><i class="fas fa-seedling"></i></span><div><b>${escapeHtmlPedido(x.nome)}</b><small>${escapeHtmlPedido(x.desc || 'Caixinha')}</small></div><div class="rd-cx-v"><b>${rdBRL(cx.cx[x.id])}</b>${cx.rend[x.id] ? `<small>rendeu ${rdBRL(cx.rend[x.id])}</small>` : ''}</div></div>`).join('');
     box.innerHTML = `
-        <div class="panel-card rd-filtros-card rd-fech-mes"><div class="rd-fi"><label class="rd-rot">Mês</label><select onchange="window.__fechMes=this.value; window.rdRenderFechamento();">${meses.map(m => `<option value="${m}" ${m === k ? 'selected' : ''}>${fechNomeMes(m)}</option>`).join('')}</select></div><span class="rd-fech-st ${reg ? 'ok' : ''}">${reg ? `Fechado${reg.registradoEm ? ` em ${new Date(reg.registradoEm).toLocaleDateString('pt-BR')}` : ''}` : 'Em aberto'}</span><button type="button" class="btn btn-outline rd-mini rd-fech-ajbtn" onclick="window.rdFechAjusteManual()"><i class="fas fa-sliders"></i> Ajuste manual</button></div>
+        <div class="panel-card rd-filtros-card rd-fech-mes"><div class="rd-fi"><label class="rd-rot">Mês</label><select onchange="window.__fechMes=this.value; window.rdRenderFechamento();">${meses.map(m => `<option value="${m}" ${m === k ? 'selected' : ''}>${fechNomeMes(m)}</option>`).join('')}</select></div><span class="rd-fech-st ${reg ? 'ok' : ''}">${reg ? `Fechado${reg.registradoEm ? ` em ${new Date(reg.registradoEm).toLocaleDateString('pt-BR')}` : ''}` : 'Em aberto'}</span><button type="button" class="btn btn-outline rd-mini rd-fech-ajbtn" onclick="window.rdFechLancamentoManual()"><i class="fas fa-plus"></i> Lançamento manual</button></div>
         <div class="rd-fk">
             <div class="rd-fk-c"><span class="rd-fk-t">Valor das vendas</span><b class="rd-fk-v">${rdBRL(c.vendas - c.taxas)}</b><small class="rd-fk-s">${c.n} ${c.n === 1 ? 'pedido' : 'pedidos'}</small>
                 <div class="rd-fk-d">${ln('Total de vendas', rdBRL(c.bruto))}${c.cupons ? ln('Cupons', `− ${rdBRL(c.cupons)}`, 'neg') : ''}${(c.descontos + c.outrosDesc) > 0.004 ? ln('Descontos', `− ${rdBRL(c.descontos + c.outrosDesc)}`, 'neg') : ''}${c.taxas ? ln('Taxas', `− ${rdBRL(c.taxas)}`, 'neg') : ''}</div></div>
@@ -19089,14 +19098,14 @@ window.rdRenderFechamento = async function() {
         </div>
         <div class="panel-card rd-fbox rd-fd"><div class="rd-fbox-tit">Divisão${lucro ? '' : ' <span class="rd-pill r">prejuízo: lucro zerado</span>'}</div>
             <div class="rd-fp-g">${pessoa('arabela')}${pessoa('flavio')}${pessoa('caixa')}</div><div class="rd-fd-aviso"></div></div>
-        ${ajustes ? `<div class="panel-card rd-fbox"><div class="rd-fbox-tit">Ajustes manuais do mês</div>${ajustes}</div>` : ''}`;
+        ${ajustes ? `<div class="panel-card rd-fbox"><div class="rd-fbox-tit">Lançamentos manuais do mês</div>${ajustes}</div>` : ''}`;
 };
 // Ajuste manual: dados do mês já preenchidos; dá para mudar e lançar pagamentos/gastos.
 window.rdFechAjusteManual = function() {
     const k = window.__fechMes, c = fechCalcular(k);
     const v = n => (Number(n) || 0).toFixed(2).replace('.', ',');
     window.__fechNovos = [];
-    rdModalSimples('rd-modal-fech', `Ajuste manual · ${fechNomeMes(k)}`, `
+    rdModalSimples('rd-modal-fech', `Divisão e gastos · ${fechNomeMes(k)}`, `
         <div class="rd-aj-sec"><div class="rd-sub-tit">Divisão de lucros (%)</div><div class="rd-g3">${['caixa', 'arabela', 'flavio'].map(p => `<div><label>${FECH_PESSOAS[p]}</label><input type="text" inputmode="decimal" id="rd-am-pct-${p}" value="${String(c.div[p] ?? 0).replace('.', ',')}"></div>`).join('')}</div></div>
         <div class="rd-aj-sec"><div class="rd-sub-tit">Gastos do período (R$)</div><div class="rd-g3">${['caixa', 'arabela', 'flavio'].map(p => `<div><label>${FECH_PESSOAS[p]}</label><input type="text" inputmode="decimal" id="rd-am-g-${p}" value="${v(c.gPor[p])}"></div>`).join('')}</div>${c.gastosAjustados ? '<button type="button" class="btn btn-outline rd-mini" onclick="window.rdFechVoltarGastos()"><i class="fas fa-undo"></i> Voltar aos valores da aba Gastos</button>' : ''}</div>
         <div class="rd-aj-sec"><div class="rd-sub-tit">Lançar pagamento ou gasto</div>
@@ -19126,8 +19135,24 @@ window.rdFechSalvarAjusteManual = async function() {
     }
     try { await fechSalvar(parcial); window.closeModal('rd-modal-fech'); window.showToast('Ajuste salvo!'); window.rdRenderFechamento(); } catch (e) {}
 };
-window.rdFechAjuste = window.rdFechAjusteManual;
-window.rdFechDivisao = window.rdFechAjusteManual;
+window.rdFechDivisao = window.rdFechAjusteManual; // divisão (%) e gastos: modal completo
+// Lançamento manual: só um pagamento ou gasto.
+window.rdFechLancamentoManual = function() {
+    const k = window.__fechMes;
+    rdModalSimples('rd-modal-fech', `Lançamento manual · ${fechNomeMes(k)}`, `
+        <div class="rd-aj-sec"><div class="rd-sub-tit">Lançar pagamento ou gasto</div>
+            <div class="rd-g2"><div><label>Tipo</label><select id="rd-am-tipo"><option value="arabela">Pagamento para Arabela</option><option value="flavio">Pagamento para Flávio</option><option value="gasto">Gasto pago pelo caixa</option></select></div><div><label>Valor (R$)</label><input type="text" inputmode="decimal" id="rd-am-valor" placeholder="0,00"></div>
+            <div><label>Data</label><input type="date" id="rd-am-data" value="${hojeISOEst()}"></div><div><label>Motivo</label><input type="text" id="rd-am-motivo" placeholder="Ex.: pagamento extra"></div></div></div>`,
+        `<button type="button" class="btn btn-outline" onclick="window.closeModal('rd-modal-fech')">Cancelar</button><button type="button" class="btn btn-primary" onclick="window.rdFechSalvarLancamentoManual()">Salvar</button>`);
+};
+window.rdFechSalvarLancamentoManual = async function() {
+    const k = window.__fechMes;
+    const valor = parseFloat(String(document.getElementById('rd-am-valor')?.value || '0').replace(/\./g, '').replace(',', '.')) || 0;
+    if (!(valor > 0)) return window.showToast('Informe o valor.', true);
+    const aj = { id: rdUid(), de: 'caixa', para: document.getElementById('rd-am-tipo').value, valor, data: document.getElementById('rd-am-data').value || '', motivo: String(document.getElementById('rd-am-motivo').value || '').trim(), criadoEm: Date.now() };
+    try { await fechSalvar({ ajustes: { ...(window.__fech.ajustes || {}), [k]: [...((window.__fech.ajustes || {})[k] || []), aj] } }); window.closeModal('rd-modal-fech'); window.showToast('Lançamento salvo!'); window.rdRenderFechamento(); } catch (e) {}
+};
+window.rdFechAjuste = window.rdFechLancamentoManual;
 // Histórico: gráfico (vendas e gastos em barras, lucro em linha), fechamentos e ajustes.
 rdFechHistorico = function(box) {
     const f = window.__fech;
@@ -19368,6 +19393,7 @@ window.renderClientes = function() {
     if (selL) { selL.innerHTML = ['Tudo', ...'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('')].filter(L => L === 'Tudo' || comLetra.has(L)).map(L => `<option value="${L}" ${L === letra ? 'selected' : ''}>${L === 'Tudo' ? 'Tudo (A–Z)' : L}</option>`).join(''); }
     let lista = todos.filter(c => (letra === 'Tudo' || q || letraDe(c) === letra)).filter(c => !q || rdNormCli(c.listaNomes.join(' ')).includes(q) || (qd.length >= 3 && c.listaTels.some(t => t.replace(/\D/g, '').includes(qd) || rdChaveTel(t).includes(qd.slice(-8)))));
     const ordem = document.getElementById('cli-ordem')?.value || 'nome';
+    if (ordem === 'aberto') lista = lista.filter(c => c.aberto > 0.004);
     const cmpNome = (a, b) => a.nome.localeCompare(b.nome, 'pt-BR', { sensitivity: 'base' });
     lista.sort(ordem === 'nome' ? cmpNome : ordem === 'total' ? (a, b) => b.total - a.total || cmpNome(a, b) : ordem === 'aberto' ? (a, b) => b.aberto - a.aberto || cmpNome(a, b) : (a, b) => b.ultimo - a.ultimo || cmpNome(a, b));
     const soma = f => todos.reduce((t, c) => t + f(c), 0);
@@ -19439,7 +19465,7 @@ window.abrirCliente = function(k, manterFiltro) {
                 <div class="rd-cli-campo"><span class="rd-rot">Telefone${c.listaTels.length > 1 ? 's usados' : ''}</span>${c.listaTels.length > 1 ? `<div class="rd-cli-chips">${c.listaTels.map((t, i) => chip('tel', t, i === 0)).join('')}</div>` : `<b>${esc(c.tel)}</b>`}</div>
                 ${c.listaNomes.length > 1 ? `<div class="rd-cli-campo"><span class="rd-rot">Nomes usados</span><div class="rd-cli-chips">${c.listaNomes.map((n, i) => chip('nome', n, i === 0)).join('')}</div></div>` : ''}
                 <div class="rd-cli-campo"><span class="rd-rot">Cliente desde</span><b>${rdDataCurta(isFinite(c.primeiro) ? c.primeiro : 0)}</b></div>
-                <div class="rd-cli-btns"><button type="button" class="btn btn-outline rd-cli-editar" onclick="window.rdEditarCliente('${c.k}')"><i class="fas fa-pen"></i> Editar dados</button>${wa ? `<a class="btn rd-cli-wa" href="https://wa.me/${wa}" target="_blank" rel="noopener"><i class="fab fa-whatsapp"></i> WhatsApp</a>` : ''}</div>
+                <div class="rd-cli-btns">${wa ? `<a class="rd-ib vis rd-cli-wa" href="https://wa.me/${wa}" target="_blank" rel="noopener" title="WhatsApp" aria-label="WhatsApp"><i class="fab fa-whatsapp"></i></a>` : ''}<button type="button" class="rd-ib ed rd-cli-editar" title="Editar dados" aria-label="Editar dados" onclick="window.rdEditarCliente('${c.k}')"><i class="fas fa-pen"></i></button></div>
             </div>
             ${temVar && !f ? '<p class="rd-cli-dica"><i class="fas fa-circle-info"></i> Clique num número ou nome para ver os pedidos com ele e, se quiser, usar esse dado em todos os pedidos do cliente.</p>' : ''}
             <div class="rd-kpis rd-cli-kpis">
@@ -19451,7 +19477,7 @@ window.abrirCliente = function(k, manterFiltro) {
             <h4 class="rd-cli-sub" id="rd-cli-hist-tit">Histórico de pedidos</h4>
             ${faixa}
             <div class="rd-cli-hist">${hist || '<p class="rd-nada">Nenhum pedido.</p>'}</div>
-            <p class="rd-cli-nota">Orçamentos e pedidos cancelados aparecem no histórico, mas não entram nos totais. "Pago 50%" conta metade do valor como pago.</p>
+
         </div></div>`;
     if (!m.classList.contains('active') && getComputedStyle(m).display === 'none') window.openModal('rd-modal-cliente');
 };
@@ -19609,10 +19635,9 @@ function rdPedidosEstAba(lista) {
         const its = uso.porItem.map(p => `<span><b>${escEst(p.nome)}</b> – ${fmtEst(p.un)} un${it.tipo === 'peso' ? ` · ${qtdEst(it, p.uso)}` : ''}</span>`).join('');
         return `<div class="rd-eb ${pend ? 'pend' : 'ok'}">
             <div class="rd-eb-nome"><div class="rd-eb-tit" role="button" tabindex="0" title="Ver os pedidos" onclick="window.rdPedidosItemEst('${it.id}')">${escEst(it.nome)}</div><div class="rd-eb-prods">${its}</div></div>
-            <div class="rd-eb-v"><span class="rd-eb-rot">Precisa</span><b class="rd-eb-ped" role="button" tabindex="0" onclick="window.rdPedidosItemEst('${it.id}')">${qtdEst(it, uso.total)}</b><small class="rd-eb-un">${uso.peds.length} pedido${uso.peds.length === 1 ? '' : 's'}</small></div>
+            <div class="rd-eb-v"><span class="rd-eb-rot">Precisa</span><b class="rd-eb-ped" role="button" tabindex="0" onclick="window.rdPedidosItemEst('${it.id}')">${qtdEst(it, uso.total)}</b><small class="rd-eb-un">${it.tipo === 'peso' ? `${fmtEst(uso.porItem.reduce((a, p) => a + (Number(p.un) || 0), 0))} un · ` : ''}${uso.peds.length} pedido${uso.peds.length === 1 ? '' : 's'}</small></div>
             <div class="rd-eb-v"><span class="rd-eb-rot">Em estoque</span><b>${qtdEst(it, fisico)}</b></div>
-            <div class="rd-eb-v"><span class="rd-eb-rot">${pend ? 'Repor' : 'Situação'}</span><b class="rd-eb-st">${pend ? qtdEst(it, falta) : 'OK'}</b><span class="rd-eb-stl">${pend ? 'Repor' : 'Tem estoque'}</span></div>
-            <div class="rd-eb-acts"><button type="button" class="rd-ib cp" title="Lançar produção" aria-label="Lançar produção" onclick="window.abrirLancarProducao('${it.id}')"><i class="fas fa-plus"></i></button><button type="button" class="rd-ib vis" title="Ver os pedidos" aria-label="Ver os pedidos" onclick="window.rdPedidosItemEst('${it.id}')"><i class="fas fa-list"></i></button></div>
+            <div class="rd-eb-v"><span class="rd-eb-rot">Situação</span><b class="rd-eb-st">${pend ? `Falta ${qtdEst(it, falta)}` : 'Tem'}</b><span class="rd-eb-stl">${pend ? 'Repor antes das entregas' : 'O estoque cobre'}</span></div>
         </div>`;
     };
     // ---- Pedidos, um a um, por data e horário; o estoque é usado na ordem das entregas ----
@@ -19653,11 +19678,13 @@ function rdPedidosEstAba(lista) {
     };
     const kpi = (t, v, cls = '') => `<div class="rd-kpi ${cls}"><span>${t}</span><b>${v}</b></div>`;
     lista.innerHTML = `
+        <div class="rd-ep-dados">
         <div class="rd-kpis rd-ep-kpis">${kpi('Pedidos', ordem.length)}${kpi('Itens nos pedidos', `${fmtEst(totUn)} un`)}${kpi('Materiais para repor', repor, repor ? 'neg' : 'pos')}${kpi('Pedidos com falta', comFalta, comFalta ? 'neg' : 'pos')}</div>
-        <div class="rd-sub-tit rd-ep-tit">Visão geral · o que o estoque precisa ter até ${escEst(textoPeriodoEst().split(' - ')[1] || '')}</div>
-        <div class="rd-boxes rd-ebx rd-ebx-ped"><div class="rd-bxh rd-eb-h"><span>Material</span><span>Precisa</span><span>Em estoque</span><span>Situação</span><span>Ações</span></div>${linhas.map(linha).join('')}</div>
-        <div class="rd-sub-tit rd-ep-tit">Pedidos · por data e horário <small>o estoque é usado na ordem das entregas</small></div>
-        <div class="rd-op-g">${ordem.map(cartao).join('')}</div>`;
+        <div class="rd-sub-tit rd-ep-tit">Pedidos <small>por data e horário · o estoque é usado na ordem das entregas</small></div>
+        <div class="rd-op-g">${ordem.map(cartao).join('')}</div>
+        <div class="rd-sub-tit rd-ep-tit">Total do período <small>quanto os pedidos precisam × o que tem em estoque</small></div>
+        <div class="rd-boxes rd-ebx rd-ebx-ped"><div class="rd-bxh rd-eb-h"><span>Material</span><span>Precisa</span><span>Em estoque</span><span>Situação</span></div>${linhas.map(linha).join('')}</div>
+        </div>`;
 }
 
 // ---------- Itens repetidos: comparação campo a campo e compilado ----------
@@ -20307,7 +20334,171 @@ window.ajustarMolduraPrevia = function() {
         try { const nota = lerTexto(t); window.closeModal('rd-modal-nota-in'); montarRevisao(nota); }
         catch (e) { window.showToast('Não encontrei os itens nesse texto. Tente o XML da nota.', true); }
     };
-    window.__rdNotaTeste = { lerXml, lerTexto, montarRevisao, textoDoPdf, lerFoto, mesclarFoto, notaSoDaFoto, textoDaFoto, lerMapa, gravarMapa, norm };
+    // ---- Leitura por colunas (rd32) ----
+    // A foto inteira serve para achar onde ficam a coluna das medidas (1X500G) e a dos
+    // valores. Depois cada coluna é recortada, ampliada e lida de novo só com números e
+    // letras de medida. Como o cupom tem os itens na mesma ordem do PDF, a coluna de
+    // valores diz em que altura está cada item; a medida é a da mesma altura, e um valor
+    // a mais logo abaixo do item é o "desconto sobre item".
+    const linhasOcr = r => { const o = []; for (const b of r.data.blocks || []) for (const p of b.paragraphs || []) for (const l of p.lines || []) o.push({ t: String(l.text || '').trim(), y: (l.bbox.y0 + l.bbox.y1) / 2, y0: l.bbox.y0, y1: l.bbox.y1, words: (l.words || []).map(x => ({ t: x.text, ...x.bbox })) }); return o; };
+    function medDaColuna(t) {
+        const partes = String(t || '').toUpperCase().split(/\s+/).filter(x => x.length >= 2);
+        for (const x of partes) { const m = medDaColuna1(x); if (m) return m; }
+        return null;
+    }
+    function medDaColuna1(t) {
+        const s = String(t || '').toUpperCase().replace(/[^0-9XKGLMNDUBJ,]/g, '').replace(/(6G|G6|8G|G8|86|68)$/, 'G');
+        if (s.length < 2) return null;
+        const UN = [['UND', 'un'], ['ND', 'un'], ['BDJ', 'un'], ['DJ', 'un'], ['KG', 'kg'], ['K6', 'kg'], ['K9', 'kg'], ['K3', 'kg'], ['KJ', 'kg'], ['K', 'kg'], ['ML', 'ml'], ['M', 'ml'], ['L', 'L'], ['G', 'g'], ['6', 'g'], ['8', 'g']];
+        for (const pre of ['1X', '14', '1K', '18', '15', 'X', '4', '1', '']) {
+            if (!s.startsWith(pre)) continue;
+            const r = s.slice(pre.length);
+            for (const [u, un] of UN) {
+                if (!r.endsWith(u)) continue;
+                const n = r.slice(0, -u.length);
+                if (!/^\d+(,\d+)?$/.test(n)) continue;
+                let v = Number(n.replace(',', '.')), uu = un;
+                if (uu === 'L' && v >= 20) uu = 'ml';
+                if (uu === 'kg' && v >= 50) uu = 'g';
+                const ok = { g: v >= 5 && v <= 5000, kg: v > 0 && v <= 30, ml: v >= 50 && v <= 5000, L: v > 0 && v <= 20, un: v >= 1 && v <= 500 }[uu];
+                const redondo = !(uu === 'g' || uu === 'ml') || v < 50 || v % 5 === 0; // embalagens: 50, 140, 250, 1500…
+                if (ok && redondo) return { v, u: uu };
+            }
+        }
+        return null;
+    }
+    async function fotoColunas(f, aviso) {
+        const T = await carregarTesseract();
+        const url = URL.createObjectURL(f);
+        const img = await new Promise((ok, erro) => { const im = new Image(); im.onload = () => ok(im); im.onerror = erro; im.src = url; });
+        const P = await prepararFoto(f);
+        const w = await T.createWorker('por', 1, { logger: m => { if (m.status === 'recognizing text' && aviso) aviso(Math.round((m.progress || 0) * 100)); } });
+        try {
+            await w.setParameters({ tessedit_pageseg_mode: '6', preserve_interword_spaces: '1' });
+            const r = await w.recognize(P, {}, { text: true, blocks: true });
+            const txt = r.data.text || ''; window.__rdNotaOcr = txt;
+            const L = linhasOcr(r), words0 = L.flatMap(l => l.words);
+            // Endireita: a coluna de valores é alinhada à direita, então a borda direita
+            // dos valores deve ficar na vertical. A inclinação dela dá o ângulo da foto.
+            const din0 = words0.filter(x => /^\d{1,3},\d{2}$/.test(x.t));
+            const xs0 = din0.map(x => x.x1), maxX0 = xs0.length ? [...xs0].sort((a, b) => a - b)[Math.floor((xs0.length - 1) * .9)] : 0;
+            const pts = din0.filter(x => x.x1 > maxX0 - 60 * P.width / 2000).map(x => [x.x1, (x.y0 + x.y1) / 2]);
+            // (as linhas costumam ficar retas e só as colunas "deitam": corrige com um cisalhamento horizontal)
+            let incl = 0;
+            if (pts.length >= 5) { const my = pts.reduce((a, p2) => a + p2[1], 0) / pts.length, mx = pts.reduce((a, p2) => a + p2[0], 0) / pts.length; let sxy = 0, syy = 0; pts.forEach(([x, y]) => { sxy += (x - mx) * (y - my); syy += (y - my) * (y - my); }); if (syy) incl = sxy / syy; if (Math.abs(incl) > 0.25) incl = 0; }
+            const cy = P.height / 2;
+            const rot = (x, y) => [x - incl * (y - cy), y];
+            const words = words0.map(x => { const [mx, my] = rot((x.x0 + x.x1) / 2, (x.y0 + x.y1) / 2); const hw = (x.x1 - x.x0) / 2, hh = (x.y1 - x.y0) / 2; return { t: x.t, x0: mx - hw, x1: mx + hw, y0: my - hh, y1: my + hh }; });
+            const q = (a, p) => { const s2 = [...a].sort((x, y) => x - y); return s2[Math.floor((s2.length - 1) * p)]; };
+            const ehMed = t => /[XxK%×]/.test(t) && /\d/.test(t) && /(G|6|8|R|KG|K6|Kg|K9|Ks|Ko|ke|ka|L|ML|NL|UND|BDJ|DJ)[.,—\-]*$/i.test(t) && t.length >= 4 && t.length <= 10;
+            const ms = words.filter(x => ehMed(x.t)), din = words.filter(x => /^\d{1,3},\d{2}$/.test(x.t));
+            const cols = { med: [], tot: [], desc: L.filter(l => /desc[o0]nt/i.test(l.t)).map(l => l.y) };
+            if (din.length < 3) return { txt, cols };
+            const k0 = P.width / 2000; // margens pensadas para 2000 px de largura
+            const hMed = q(din.map(x => x.y1 - x.y0), .5) || 30;
+            const esc = Math.min(4, Math.max(1.2, 46 / hMed));
+            const maxX = q(din.map(x => x.x1), .9);
+            const tot = din.filter(x => x.x1 > maxX - 80 * k0);
+            const cab = words.find(x => /descri|qtde/i.test(x.t));
+            const fim = L.find(l => /total\s*(de|fs)\b|qtde\.?\s*total|valor\s*(total|a\s*pagar)|^\W*forma\s/i.test(l.t) && (!cab || l.y0 > cab.y1 + 100) && l.y0 > Math.max(...din.map(x => x.y1)) - 2 * hMed);
+            const y0 = cab ? cab.y0 - 4 : Math.min(...tot.map(x => x.y0)) - 50 * k0;
+            const y1 = Math.min(P.height, fim ? fim.y0 - 2 : Math.max(...din.map(x => x.y1)) + 6 * hMed);
+            const banda = async (x0, x1, wl, ya = y0, yb = y1, psm = '6') => {
+                const y0 = Math.max(0, ya), y1 = Math.min(P.height, yb);
+                x0 = Math.max(0, x0); x1 = Math.min(P.width, x1);
+                if (x1 - x0 < 20 || y1 - y0 < 8) return [];
+                const s0 = img.width / P.width;
+                const c = document.createElement('canvas'); c.width = Math.round((x1 - x0) * esc); c.height = Math.round((y1 - y0) * esc);
+                const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.imageSmoothingQuality = 'high';
+                g.save(); g.scale(esc, esc); g.translate(-x0, -y0); g.transform(1, 0, -incl, 1, incl * cy, 0); g.scale(1 / s0, 1 / s0); g.drawImage(img, 0, 0); g.restore();
+                // preto e branco pela vizinhança (tira as manchas de sombra do papel)
+                const d = g.getImageData(0, 0, c.width, c.height), p = d.data, W2 = c.width, H2 = c.height;
+                const gr = new Float32Array(W2 * H2);
+                for (let k = 0, n = 0; k < p.length; k += 4, n++) gr[n] = 0.299 * p[k] + 0.587 * p[k + 1] + 0.114 * p[k + 2];
+                const I = new Float64Array((W2 + 1) * (H2 + 1));
+                for (let y = 1; y <= H2; y++) { let lin = 0; for (let x = 1; x <= W2; x++) { lin += gr[(y - 1) * W2 + x - 1]; I[y * (W2 + 1) + x] = I[(y - 1) * (W2 + 1) + x] + lin; } }
+                const r2 = Math.max(10, Math.round(hMed * esc * 1.2));
+                for (let y = 0; y < H2; y++) for (let x = 0; x < W2; x++) {
+                    const xa = Math.max(0, x - r2), xb = Math.min(W2, x + r2 + 1), ya = Math.max(0, y - r2), yb = Math.min(H2, y + r2 + 1);
+                    const m = (I[yb * (W2 + 1) + xb] - I[ya * (W2 + 1) + xb] - I[yb * (W2 + 1) + xa] + I[ya * (W2 + 1) + xa]) / ((xb - xa) * (yb - ya));
+                    const t0 = m * 0.93 - 4, gv = gr[y * W2 + x]; const v = gv <= t0 - 18 ? 0 : gv >= t0 ? 255 : Math.round((gv - (t0 - 18)) * 255 / 18); const k = (y * W2 + x) * 4; p[k] = p[k + 1] = p[k + 2] = v;
+                }
+                g.putImageData(d, 0, 0);
+                if (window.__rdDebugBandas) window.__rdDebugBandas.push(c.toDataURL('image/png'));
+                await w.setParameters({ tessedit_pageseg_mode: psm, tessedit_char_whitelist: wl });
+                const rr = await w.recognize(c, {}, { text: true, blocks: true });
+                return linhasOcr(rr).filter(l => l.t).map(l => ({ t: l.t, y: y0 + l.y / esc }));
+            };
+            cols.tot = await banda(Math.min(...tot.map(x => x.x0)) - 25 * k0, Math.max(...tot.map(x => x.x1)) + 30 * k0, '0123456789,');
+            if (ms.length >= 3) {
+                const mx0 = q(ms.map(x => x.x0), .25) - 70 * k0, mx1 = q(ms.map(x => x.x1), .75) + 12 * k0, WL = '0123456789XKGLMNDUBJx,';
+                cols.med = await banda(mx0, mx1, WL);
+                // e, linha a linha, na altura de cada valor lido (mais firme que a coluna inteira)
+                const hl = hMed * 0.95;
+                const ys = cols.tot.map(l => l.y), difs = ys.slice(1).map((y, i) => y - ys[i]).sort((a, b) => a - b);
+                const passo = difs[Math.floor(difs.length / 2)] || hMed * 1.4;
+                const banda1 = cols.med.slice();
+                for (const l of cols.tot) {
+                    // centro da faixa: a linha da coluna de medidas mais perto (o papel curva), senão a do valor
+                    const viz = banda1.filter(b => Math.abs(b.y - l.y) < passo * 0.5).sort((a, b) => Math.abs(a.y - l.y) - Math.abs(b.y - l.y))[0];
+                    const yc = viz ? viz.y : l.y;
+                    const ls = await banda(mx0, mx1, WL, yc - hl, yc + hl, '7');
+                    if (ls[0]) cols.med.push({ t: ls[0].t, y: l.y, linha: true });
+                }
+            }
+            return { txt, cols };
+        } finally { await w.terminate(); URL.revokeObjectURL(url); }
+    }
+    function alinharColunas(cols, nota) {
+        if (!cols || !nota?.itens?.length || !(cols.tot || []).length) return nota;
+        const dig = v => String(v).replace(/\D/g, '');
+        const fmt = v => (Math.round(v * 100) / 100).toFixed(2);
+        const lev = (a, b) => { const m = a.length, n = b.length; const d = Array.from({ length: m + 1 }, (_, i) => [i, ...new Array(n).fill(0)]); for (let j = 1; j <= n; j++) d[0][j] = j; for (let i = 1; i <= m; i++) for (let j = 1; j <= n; j++) d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)); return d[m][n]; };
+        const B = cols.tot.map(l => ({ ...l, d: dig(l.t), v: (m => m ? Number(m[1] + '.' + m[2].slice(0, 2)) : null)(String(l.t).replace(/\s/g, '').match(/(\d{1,3}),(\d{2,3})/)) }));
+        const its = nota.itens, anc = new Array(its.length).fill(null), extra = {};
+        let j = 0, ult = -1;
+        its.forEach((it, i) => {
+            const es = [...new Set([dig(fmt(it.qtd * it.vUn)), dig(fmt(it.vTot || it.qtd * it.vUn))])];
+            let k = -1;
+            for (let x = j; x < Math.min(B.length, j + 5) && k < 0; x++) { if (B[x].d && es.some(e => lev(e, B[x].d) <= (e.length >= 3 ? 1 : 0))) k = x; }
+            if (k < 0) return;
+            for (let x = j; x < k; x++) if (ult >= 0) (extra[ult] = extra[ult] || []).push(B[x]);
+            anc[i] = B[k].y; j = k + 1; ult = i;
+        });
+        if (ult >= 0) for (let x = j; x < B.length; x++) (extra[ult] = extra[ult] || []).push(B[x]);
+        const conhecidos = anc.map((y, i) => [i, y]).filter(a => a[1] != null);
+        if (conhecidos.length < 2) return nota;
+        const passos = []; for (let k = 1; k < conhecidos.length; k++) passos.push((conhecidos[k][1] - conhecidos[k - 1][1]) / (conhecidos[k][0] - conhecidos[k - 1][0]));
+        const esp = passos.sort((a, b) => a - b)[Math.floor(passos.length / 2)] || 40;
+        const yDe = i => { if (anc[i] != null) return anc[i]; let a = null, b = null; for (const c of conhecidos) { if (c[0] < i) a = c; else if (c[0] > i && !b) b = c; } if (a && b) return a[1] + (b[1] - a[1]) * (i - a[0]) / (b[0] - a[0]); if (a) return a[1] + esp * (i - a[0]); return b[1] - esp * (b[0] - i); };
+        // descontos: valor a mais logo depois do item, menor que metade do total dele
+        // só vale se na mesma altura houver a linha "desconto sobre item"
+        const dys = cols.desc || [];
+        const perto = y => !dys.length || dys.some(d => Math.abs(d - y) < esp * 1.0);
+        Object.entries(extra).forEach(([i, ls]) => {
+            const it = its[+i]; const tot = it.qtd * it.vUn;
+            const l = ls.find(x => x.v > 0 && x.v < tot * 0.5 && x.y > anc[i] && x.y - anc[i] < esp * 2.2 && perto(x.y));
+            if (l) { it.descFoto = Math.round(l.v * 100) / 100; it.descPend = false; it.descCol = true; }
+        });
+        // linha "desconto" sem valor legível: marca o item logo acima para preencher
+        dys.forEach(dy => {
+            let bi = -1; its.forEach((it, i) => { const y = yDe(i); if (y < dy && dy - y < esp * 1.6) bi = i; });
+            if (bi >= 0 && !its[bi].descFoto && !its[bi].desconto) its[bi].descPend = true;
+        });
+        // medidas: a linha da coluna na mesma altura do item
+        const melhor = {};
+        (cols.med || []).forEach(l => {
+            const m = medDaColuna(l.t); if (!m) return;
+            let bi = -1, bd = 1e9; its.forEach((it, i) => { const dd = Math.abs(yDe(i) - l.y); if (dd < bd) { bd = dd; bi = i; } });
+            if (bi < 0 || bd > esp * 0.6) return;
+            const dd = bd - (l.linha ? esp * 0.3 : 0);
+            if (!melhor[bi] || dd < melhor[bi].dd) melhor[bi] = { m, dd };
+        });
+        Object.entries(melhor).forEach(([i, x]) => { const it = its[+i]; if (/^(KG|G|L|ML)$/i.test(it.uCom || '') || medidaDe(it.desc).v) return; it.medFoto = x.m; });
+        nota.foto = Object.assign(nota.foto || {}, { med: its.filter(it => it.medFoto).length, desc: Math.round(its.reduce((a, it) => a + (it.descFoto || 0), 0) * 100) / 100, pend: its.filter(it => it.descPend).length });
+        return nota;
+    }
+    window.__rdNotaTeste = { lerXml, lerTexto, montarRevisao, textoDoPdf, lerFoto, mesclarFoto, notaSoDaFoto, textoDaFoto, fotoColunas, alinharColunas, medDaColuna, lerMapa, gravarMapa, norm };
     // Botão no "Lançar gastos"
     const campos = document.querySelector('#modal-gastos-lote .gastos-lote-campos-unicos');
     if (campos && !document.getElementById('rd-nt-btn')) campos.insertAdjacentHTML('beforebegin', `<div class="rd-nt-barra"><button type="button" id="rd-nt-btn" class="btn btn-outline" onclick="window.rdImportarNota()"><i class="fas fa-file-import"></i> Importar nota fiscal</button><small>Preenche os itens a partir do PDF, do XML ou do texto da nota. Você revisa antes de salvar.</small></div>`);
@@ -20532,6 +20723,7 @@ document.addEventListener('change', async e => {
     const norm = t => String(t || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
     let dd = null, fundo = null, atual = null, foco = -1;
     function rotulo(s) {
+        if (s.getAttribute('aria-label')) return s.getAttribute('aria-label');
         const id = s.id && document.querySelector(`label[for="${CSS.escape(s.id)}"]`);
         if (id) return id.textContent.trim();
         const box = s.closest('.rd-fi, .form-group, .rd-nt-c, .site-campo, div');
@@ -20677,7 +20869,7 @@ function rdOpcoesCardBarra(semTodos) {
     const cards = window.__cardapios || [];
     let atual = window.__cardapioAdmin || 'padrao';
     if (semTodos && atual === 'todos') atual = 'padrao';
-    const ops = cards.map(c => `<option value="${c.id}" ${c.id === atual ? 'selected' : ''}>${escapeHtmlPedido(rdNomeCardCurto(c))}${c.ativo === false ? ' (pausado)' : ''}</option>`);
+    const ops = cards.map(c => `<option value="${c.id}" ${c.id === atual ? 'selected' : ''}>${escapeHtmlPedido(rdNomeCardCurto(c))}</option>`);
     if (!semTodos) ops.push(`<option value="todos" ${atual === 'todos' ? 'selected' : ''}>Todos os cardápios</option>`);
     return ops.join('');
 }
@@ -20732,7 +20924,15 @@ function rdMontarBarra(abaId, { seg, card, semTodos, busca, esconder }) {
 })();
 
 // ---------- Agrupar por cardápio (Categorias e Comunicados) ----------
-function rdAgruparPorCardapio(box, selLinha, cardDe, palavras, buscando) {
+window.__rdAcc = window.__rdAcc || new Set();
+function rdAccAberto(k) { return window.__rdAcc.has(k) ? ' aberto' : ''; }
+// Celular: caixas que abrem e fecham ao tocar no título (como em Pedidos).
+window.rdAcc = function(el) {
+    const box = el.closest('[data-acc]'); if (!box || !window.matchMedia('(max-width: 640px)').matches) return;
+    const k = box.dataset.acc; box.classList.toggle('aberto');
+    if (box.classList.contains('aberto')) window.__rdAcc.add(k); else window.__rdAcc.delete(k);
+};
+function rdAgruparPorCardapio(box, selLinha, cardDe, palavras, buscando, ocultarVazios) {
     if (!box) return;
     const cards = window.__cardapios || [];
     box.classList.remove('rd-agrupado');
@@ -20743,10 +20943,10 @@ function rdAgruparPorCardapio(box, selLinha, cardDe, palavras, buscando) {
     linhas.forEach(l => { let id = cardDe(l) || 'padrao'; if (!grupos.has(id)) grupos.set(id, []); grupos.get(id).push(l); });
     const frag = document.createDocumentFragment();
     grupos.forEach((ls, id) => {
-        if (!ls.length && buscando) return;
+        if (!ls.length && (buscando || (typeof ocultarVazios === 'function' ? ocultarVazios(id) : ocultarVazios))) return;
         const c = cards.find(x => x.id === id) || { id, nome: id };
-        const g = document.createElement('div'); g.className = 'rd-cgrp'; g.dataset.cardapio = id;
-        g.innerHTML = `<div class="rd-cgrp-cab">${rdTagOnde(rdNomeCardCurto(c))}<span class="rd-cgrp-n">${ls.length} ${ls.length === 1 ? palavras[0] : palavras[1]}</span>${c.ativo === false ? '<span class="rd-pill n">Pausado no site</span>' : ''}</div>`;
+        const g = document.createElement('div'); g.className = 'rd-cgrp' + rdAccAberto(`${palavras[0]}-${id}`); g.dataset.cardapio = id; g.dataset.acc = `${palavras[0]}-${id}`;
+        g.innerHTML = `<div class="rd-cgrp-cab rd-acc-cab" onclick="window.rdAcc(this)">${rdTagOnde(rdNomeCardCurto(c))}<span class="rd-cgrp-n">${ls.length} ${ls.length === 1 ? palavras[0] : palavras[1]}</span><i class="fas fa-chevron-down rd-acc-ic"></i></div>`;
         if (ls.length) { g.appendChild(cab.cloneNode(true)); ls.forEach(l => g.appendChild(l)); }
         else g.insertAdjacentHTML('beforeend', `<div class="rd-cgrp-vazio">Nenhum${palavras[2] || ''} ${palavras[0]} neste cardápio.</div>`);
         frag.appendChild(g);
@@ -20805,7 +21005,7 @@ window.rdCatArrastar = function(ev, id) {
                 camp.append(sel, corpo);
                 corpo.querySelectorAll('.rd-av-ck').forEach(l => { if (!l.textContent.trim()) l.remove(); });
             });
-            rdAgruparPorCardapio(box, '.rd-avr', l => ((allAvisos || []).find(a => a.id === l.dataset.avisoId) || {}).cardapio || 'padrao', ['comunicado', 'comunicados', ''], !!(document.getElementById('search-aviso')?.value || '').trim());
+            rdAgruparPorCardapio(box, '.rd-avr', l => ((allAvisos || []).find(a => a.id === l.dataset.avisoId) || {}).cardapio || 'padrao', ['comunicado', 'comunicados', ''], !!(document.getElementById('search-aviso')?.value || '').trim(), id => !(allAvisos || []).some(a => (a.cardapio || 'padrao') === id));
         } catch (e) { console.warn('Comunicados por cardápio:', e); }
         return r;
     };
@@ -21063,22 +21263,24 @@ window.rdMenuArrastar = function(ev) {
     function montarUI() {
         const modal = document.getElementById('modal-gastos-lote'); if (!modal) return;
         modal.querySelector('.rd-nt-barra')?.remove();
+        document.getElementById('rd-nt-inline')?.remove();
         const campos = modal.querySelector('.gastos-lote-campos-unicos');
-        if (campos && !document.getElementById('rd-nt-inline')) campos.insertAdjacentHTML('beforebegin', `<div id="rd-nt-inline" class="rd-nt-inline">
-            <div class="rd-nt-in-tit"><i class="fas fa-file-import"></i><div><b>Importar nota fiscal</b><small>Os itens entram direto aqui embaixo. Confira o que vier marcado e clique em Salvar todos.</small></div></div>
-            <div class="rd-nt-in-bts">
-                <label class="btn btn-outline"><i class="fas fa-file-pdf"></i> PDF ou XML<input type="file" accept=".pdf,application/pdf,.xml,text/xml,application/xml" multiple hidden onchange="window.rdNotaEntrada(this)"></label>
-                <label class="btn btn-outline"><i class="fas fa-camera"></i> Foto do cupom<input type="file" accept="image/*" multiple hidden onchange="window.rdNotaEntrada(this)"></label>
-                <button type="button" class="btn btn-outline" onclick="document.getElementById('rd-nt-in-texto').classList.toggle('aberto')"><i class="fas fa-paste"></i> Colar texto</button>
-            </div>
-            <div id="rd-nt-in-texto" class="rd-nt-in-texto"><textarea rows="5" placeholder="Abra o QR code da nota no celular, selecione tudo, copie e cole aqui."></textarea><button type="button" class="btn btn-primary" onclick="window.rdNotaEntradaTexto()"><i class="fas fa-wand-magic-sparkles"></i> Ler texto</button></div>
-            <div id="rd-nt-in-res" class="rd-nt-in-res"></div>
-        </div>`);
+        if (campos && !campos.querySelector('.rd-nt-icwrap')) {
+            campos.insertAdjacentHTML('afterbegin', `<div class="rd-nt-icwrap"><label aria-hidden="true">&nbsp;</label><button type="button" class="gastos-icon-btn rd-nt-ic" title="Importar nota fiscal (PDF, XML, foto ou texto)" aria-label="Importar nota fiscal" onclick="window.rdNotaJanela()"><i class="fas fa-file-import"></i></button></div>`);
+            campos.insertAdjacentHTML('beforeend', '<div class="rd-nt-rodape"><div id="rd-nt-in-res" class="rd-nt-in-res"></div><div id="rd-anx-lote" class="rd-anx-lista vazio"></div></div>');
+            campos.classList.add('rd-com-imp');
+        }
         const wrap = document.querySelector('#gasto-lote-nota-unica')?.closest('.gasto-nota-wrap');
         if (wrap) {
             wrap.querySelector('.rd-nota-anexo')?.remove();
             if (!wrap.querySelector('.rd-anx-bt')) wrap.insertAdjacentHTML('beforeend', `<label class="gastos-icon-btn rd-anx-bt" title="Anexar foto ou PDF da nota"><i class="fas fa-paperclip"></i><input type="file" accept="image/*,.pdf,application/pdf,.xml" multiple hidden onchange="window.rdAnexarInput('lote', this)"></label>`);
-            if (!document.getElementById('rd-anx-lote')) wrap.insertAdjacentHTML('afterend', '<div id="rd-anx-lote" class="rd-anx-lista vazio"></div>');
+        }
+        // Total e "Adicionar linha" fixos no rodapé da janela
+        const totalEl = document.getElementById('gasto-lote-total-geral');
+        if (totalEl && !totalEl.parentElement.classList.contains('rd-gl-rodape')) {
+            const bts = totalEl.nextElementSibling;
+            const rod = document.createElement('div'); rod.className = 'rd-gl-rodape';
+            totalEl.before(rod); rod.appendChild(totalEl); if (bts) rod.appendChild(bts);
         }
         const ed = document.querySelector('#edit-lanc-nota')?.closest('.gasto-nota-wrap');
         if (ed) {
@@ -21087,6 +21289,24 @@ window.rdMenuArrastar = function(ev) {
         }
         const pl = document.getElementById('gasto-lote-nota-unica'); if (pl) pl.placeholder = 'Link da nota (opcional)';
     }
+    // Janela de importar: PDF/XML, foto do cupom ou texto colado
+    window.rdNotaJanela = function() {
+        let m = document.getElementById('rd-modal-imp');
+        if (!m) { m = document.createElement('div'); m.id = 'rd-modal-imp'; m.className = 'modal'; m.addEventListener('click', e => { if (e.target === m) window.closeModal('rd-modal-imp'); }); document.body.appendChild(m); }
+        const base = window.__rdNotaBase, fotos = (window.__rdNotaFotoDados || []).length;
+        m.innerHTML = `<div class="modal-content rd-mini-modal rd-imp"><div class="modal-header"><h3>Importar nota fiscal</h3><button class="close-modal" onclick="window.closeModal('rd-modal-imp')">&times;</button></div>
+            <div class="modal-body">
+                <p class="rd-imp-dica">Envie o <b>PDF ou XML</b> da nota e, se quiser as medidas e os descontos, também a <b>foto do cupom</b> (em qualquer ordem). Os itens entram direto no lançamento para você conferir.</p>
+                ${base || fotos ? `<div class="rd-imp-ja">${base ? `<span class="rd-vchip ok"><i class="fas fa-check"></i> Nota: ${base.itens.length} itens</span>` : ''}${fotos ? `<span class="rd-vchip ok"><i class="fas fa-camera"></i> ${fotos} foto(s) lida(s)</span>` : ''}</div>` : ''}
+                <div class="rd-imp-ops">
+                    <label class="rd-imp-op"><i class="fas fa-file-pdf"></i><b>PDF ou XML</b><small>da nota fiscal</small><input type="file" accept=".pdf,application/pdf,.xml,text/xml,application/xml" multiple hidden onchange="window.closeModal('rd-modal-imp'); window.rdNotaEntrada(this)"></label>
+                    <label class="rd-imp-op"><i class="fas fa-camera"></i><b>Foto do cupom</b><small>medidas e descontos</small><input type="file" accept="image/*" multiple hidden onchange="window.closeModal('rd-modal-imp'); window.rdNotaEntrada(this)"></label>
+                    <button type="button" class="rd-imp-op" onclick="document.getElementById('rd-imp-texto').classList.toggle('aberto')"><i class="fas fa-paste"></i><b>Colar texto</b><small>da página da nota</small></button>
+                </div>
+                <div id="rd-imp-texto" class="rd-nt-in-texto"><textarea rows="5" placeholder="Abra o QR code da nota no celular, selecione tudo, copie e cole aqui."></textarea><button type="button" class="btn btn-primary" onclick="window.rdNotaEntradaTexto()"><i class="fas fa-wand-magic-sparkles"></i> Ler texto</button></div>
+            </div></div>`;
+        window.openModal('rd-modal-imp');
+    };
     montarUI();
 
     // ---------- Marcas de conferência nas linhas ----------
@@ -21176,10 +21396,29 @@ window.rdMenuArrastar = function(ev) {
         const nf = document.getElementById('gasto-lote-nota-unica'); if (nf && st.nf && !nf.value) nf.value = st.nf;
         window.atualizarTotalGeralGastoLote?.();
         atualizarResumo();
-        document.getElementById('rd-nt-inline')?.scrollIntoView({ block: 'start', behavior: 'smooth' });
+        document.querySelector('#modal-gastos-lote .gastos-lote-campos-unicos')?.scrollIntoView({ block: 'start', behavior: 'smooth' });
     };
 
     // ---------- Entrada dos arquivos ----------
+    // Monta a nota com o que já foi enviado (PDF/XML/texto + fotos), em qualquer ordem.
+    function notaComFotos() {
+        const t = T();
+        const fotos = window.__rdNotaFotoDados || [];
+        let nota = window.__rdNotaBase ? JSON.parse(JSON.stringify(window.__rdNotaBase)) : null;
+        if (!fotos.length) return nota;
+        const txt = fotos.map(x => x.txt).join('\n');
+        const recs = t.lerFoto(txt);
+        if (nota) { nota = t.mesclarFoto(nota, recs); fotos.forEach(x => t.alinharColunas(x.cols, nota)); }
+        else nota = t.notaSoDaFoto(recs, txt);
+        return nota;
+    }
+    function resumoFonte(nota) {
+        const b = window.__rdNotaBase, f = (window.__rdNotaFotoDados || []).length;
+        const p = [];
+        if (b) p.push(`${b.tipo || 'Nota'}: ${b.itens.length} itens`);
+        if (f) p.push(nota?.foto?.sozinha ? `foto: ${nota.itens.length} itens` : `foto: ${nota?.foto?.med || 0} medida(s), ${nota?.itens?.filter(i => i.descFoto).length || 0} desconto(s)`);
+        return p.join(' · ');
+    }
     window.rdNotaEntrada = async function(inp) {
         const files = [...(inp.files || [])]; inp.value = '';
         if (!files.length) return;
@@ -21187,59 +21426,63 @@ window.rdMenuArrastar = function(ev) {
         const docs = files.filter(ehDoc), fotos = files.filter(ehImg);
         window.rdAddAnexos('lote', files);
         window.mostrarLoading?.(true);
-        let fonte = [];
+        let etapa = 'arquivo';
         try {
-            let nota = null;
             const d = docs[0];
-            if (d) { nota = /pdf$/i.test(d.type) || /\.pdf$/i.test(d.name) ? t.lerTexto(await t.textoDoPdf(d)) : t.lerXml(await d.text()); window.__rdNotaBase = JSON.parse(JSON.stringify(nota)); fonte.push(`${/\.xml$/i.test(d.name) || /xml/.test(d.type) ? 'XML' : 'PDF'}: ${nota.itens.length} itens`); }
-            else if (window.__rdNotaBase) nota = JSON.parse(JSON.stringify(window.__rdNotaBase));
+            if (d) {
+                const xml = /\.xml$/i.test(d.name) || /xml/.test(d.type);
+                const n = xml ? t.lerXml(await d.text()) : t.lerTexto(await t.textoDoPdf(d));
+                n.tipo = xml ? 'XML' : 'PDF';
+                window.__rdNotaBase = n;
+            }
             if (fotos.length) {
-                window.showToast('Lendo a foto do cupom… pode levar alguns segundos.');
-                let txt = '';
+                etapa = 'foto';
+                window.__rdNotaFotoDados = window.__rdNotaFotoDados || [];
                 for (const f0 of fotos) {
                     window.mostrarLoading?.(false);
                     const f = await window.rdEditorImagem(f0, { titulo: 'Deixe o cupom reto e recorte só ele' });
+                    if (!f) continue;
                     window.mostrarLoading?.(true);
-                    if (f) txt += '\n' + await t.textoDaFoto(f);
+                    window.showToast('Lendo a foto do cupom… pode levar alguns segundos.');
+                    window.__rdNotaFotoDados.push(await t.fotoColunas(f));
                 }
-                const recs = t.lerFoto(txt);
-                nota = nota ? t.mesclarFoto(nota, recs) : t.notaSoDaFoto(recs, txt);
-                fonte.push(nota.foto?.sozinha ? `foto: ${nota.itens.length} itens` : `foto: ${nota.foto?.med || 0} medida(s)`);
             }
+            const nota = notaComFotos();
             if (!nota) throw new Error('nada');
-            window.__rdNotaFonte = (window.__rdNotaFonte && !d ? window.__rdNotaFonte + ' · ' : '') + fonte.join(' · ');
+            window.__rdNotaFonte = resumoFonte(nota);
             t.montarRevisao(nota); // → rdNotaNoLancamento
-            const pend = nota.foto?.pend;
+            const pend = nota.itens.filter(i => i.descPend).length;
             if (pend) window.showToast(`${pend} item(ns) com desconto no cupom que não deu para ler: preencha os marcados.`, true);
+            else if (fotos.length && !window.__rdNotaBase) window.showToast('Itens lidos só da foto. Envie também o PDF ou o XML para conferir os valores.');
         } catch (e) {
             console.warn(e);
-            window.showToast(fotos.length && !docs.length && !window.__rdNotaBase ? 'Não consegui ler os itens nessa foto. Tente uma foto mais reta e nítida, ou envie o PDF junto.' : 'Não consegui ler esse arquivo. Envie o PDF ou o XML da nota.', true);
+            window.showToast(etapa === 'foto' ? 'Não consegui ler essa foto. Tente uma foto mais reta, perto e com boa luz, recortando só o cupom.' : 'Não consegui ler esse arquivo. Envie o PDF ou o XML da nota.', true);
         }
         window.mostrarLoading?.(false);
     };
     window.rdNotaEntradaTexto = function() {
-        const ta = document.querySelector('#rd-nt-in-texto textarea'); const txt = ta?.value || '';
+        const ta = document.querySelector('#rd-imp-texto textarea'); const txt = ta?.value || '';
         try {
-            const nota = T().lerTexto(txt);
-            window.__rdNotaBase = JSON.parse(JSON.stringify(nota));
-            window.__rdNotaFonte = `Texto: ${nota.itens.length} itens`;
+            const n = T().lerTexto(txt); n.tipo = 'Texto';
+            window.__rdNotaBase = n;
+            const nota = notaComFotos();
+            window.__rdNotaFonte = resumoFonte(nota);
+            window.closeModal('rd-modal-imp');
             T().montarRevisao(nota);
-            ta.value = ''; document.getElementById('rd-nt-in-texto')?.classList.remove('aberto');
         } catch (e) { window.showToast('Não encontrei os itens nesse texto. Tente o PDF ou o XML da nota.', true); }
     };
     // compatibilidade: o botão antigo agora só rola até a área de importar
-    window.rdImportarNota = function() { document.getElementById('rd-nt-inline')?.scrollIntoView({ block: 'start', behavior: 'smooth' }); };
+    window.rdImportarNota = function() { window.rdNotaJanela(); };
 
     // ---------- Abrir / salvar ----------
     const abrir = window.abrirModalGastosLote;
     window.abrirModalGastosLote = function() {
-        window.__rdLoteAnexos = []; window.__rdNotaBase = null; window.__rdNotaFonte = ''; window.__rdNota = null;
+        window.__rdLoteAnexos = []; window.__rdNotaBase = null; window.__rdNotaFotoDados = []; window.__rdNotaFonte = ''; window.__rdNota = null;
         const r = abrir.apply(this, arguments);
         montarUI();
         window.rdRenderAnexos('lote');
         document.querySelectorAll('#modal-gastos-lote .rd-val-campo').forEach(td => marcar(td, null));
         document.querySelectorAll('#modal-gastos-lote .rd-nt-na-nota').forEach(x => x.remove());
-        document.getElementById('rd-nt-in-texto')?.classList.remove('aberto');
         atualizarResumo();
         return r;
     };
@@ -21302,4 +21545,49 @@ window.rdMenuArrastar = function(ev) {
         }
         return r;
     };
+})();
+
+// =====================================================================
+// rd32 (2026-12-09 noite)
+// =====================================================================
+// Gastos no celular: Marcas, Itens, Local e Exportar ficam num botão de engrenagem ao lado do "+".
+(function() {
+    const acoes = document.querySelector('#t-gastos .rd-topo-acoes');
+    if (acoes && !acoes.querySelector('.rd-gas-cfg')) acoes.insertAdjacentHTML('afterbegin', '<button type="button" class="btn btn-outline rd-btn-topo rd-gas-cfg" title="Marcas, itens, locais e exportar" aria-label="Configurações dos gastos" onclick="window.rdGastosConfig()"><i class="fas fa-gear"></i></button>');
+    window.rdGastosConfig = function() {
+        let m = document.getElementById('rd-modal-gascfg');
+        if (!m) { m = document.createElement('div'); m.id = 'rd-modal-gascfg'; m.className = 'modal'; m.addEventListener('click', e => { if (e.target === m) window.closeModal('rd-modal-gascfg'); }); document.body.appendChild(m); }
+        const bts = [...document.querySelectorAll('#t-gastos .rd-gastos-ger > button')].map(b => `<button type="button" class="rd-imp-op rd-cfg-op" onclick="window.closeModal('rd-modal-gascfg'); ${b.getAttribute('onclick')}">${b.innerHTML}</button>`).join('');
+        m.innerHTML = `<div class="modal-content rd-mini-modal"><div class="modal-header"><h3>Gastos</h3><button class="close-modal" onclick="window.closeModal('rd-modal-gascfg')">&times;</button></div><div class="modal-body"><div class="rd-cfg-ops">${bts}</div></div></div>`;
+        window.openModal('rd-modal-gascfg');
+    };
+})();
+
+// Campo de buscar igual em todo o painel: lupa à esquerda, × para limpar à direita.
+(function() {
+    const SEL = 'input.search-bar, input[type="search"], #cli-busca, input[placeholder^="Buscar"], input[placeholder^="🔍"]';
+    function padronizar(inp) {
+        if (!inp || inp.dataset.rdBusca || inp.closest('.rd-barra-busca, .rd-bp, .rd-dd') || inp.type === 'hidden') return;
+        inp.dataset.rdBusca = '1';
+        inp.placeholder = String(inp.placeholder || '').replace(/^🔍\s*/, '');
+        const w = document.createElement('div'); w.className = 'rd-bp';
+        if (inp.style.maxWidth) { w.style.maxWidth = inp.style.maxWidth; inp.style.maxWidth = ''; }
+        if (inp.style.display === 'none') w.style.display = 'none';
+        inp.before(w);
+        w.innerHTML = '<i class="fas fa-search rd-bp-lupa" aria-hidden="true"></i><button type="button" class="rd-bp-x" aria-label="Limpar busca" title="Limpar busca"><i class="fas fa-xmark"></i></button>';
+        w.insertBefore(inp, w.lastElementChild);
+        inp.setAttribute('autocomplete', 'off');
+        const marca = () => w.classList.toggle('tem', !!inp.value);
+        inp.addEventListener('input', marca); marca();
+        w.lastElementChild.addEventListener('click', () => { inp.value = ''; ['input', 'keyup', 'change'].forEach(t => inp.dispatchEvent(new Event(t, { bubbles: true }))); marca(); inp.focus(); });
+    }
+    const varrer = raiz => { (raiz.querySelectorAll ? raiz.querySelectorAll(SEL) : []).forEach(padronizar); if (raiz.matches && raiz.matches(SEL)) padronizar(raiz); };
+    varrer(document);
+    let fila = [];
+    new MutationObserver(ms => {
+        const vazia = !fila.length;
+        ms.forEach(m => m.addedNodes.forEach(n => { if (n.nodeType === 1) fila.push(n); }));
+        if (vazia && fila.length) requestAnimationFrame(() => { const f = fila; fila = []; f.forEach(n => { if (n.isConnected) varrer(n); }); });
+    }).observe(document.body, { childList: true, subtree: true });
+    window.rdPadronizarBusca = padronizar;
 })();

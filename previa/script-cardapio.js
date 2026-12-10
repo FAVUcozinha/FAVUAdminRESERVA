@@ -2047,7 +2047,7 @@ document.addEventListener("DOMContentLoaded", async function () {
                 if (statusCupomCliente === 'inativo') {
                     cupomMessage.innerHTML = '<span class="cupom-error">Cupom inativo.</span>';
                     cupomAplicado = { codigo: null, desconto: 0, mensagem: '' };
-                } else if (dadosCupom.dataValidade && new Date() > new Date(dadosCupom.dataValidade)) {
+                } else if (dadosCupom.dataValidade && new Date() > fimValidadeCupomCliente(dadosCupom.dataValidade)) {
                     cupomMessage.innerHTML = '<span class="cupom-error">Cupom expirado.</span>';
                     cupomAplicado = { codigo: null, desconto: 0, mensagem: '' };
                 } else if (isCupomEsgotadoCliente(dadosCupom)) {
@@ -2530,3 +2530,13 @@ document.addEventListener("DOMContentLoaded", async function () {
     // Inicia o cardápio!
     iniciarCardapio();
 });
+
+// Cupom vale até o fim do dia da validade, no horário local (antes, "2026-12-09"
+// era lido como meia-noite UTC e o cupom vencia às 21h do dia anterior).
+function fimValidadeCupomCliente(raw) {
+    const m = typeof raw === 'string' && raw.match(/^(\d{4})-(\d{2})-(\d{2})/);
+    const d = m ? new Date(+m[1], +m[2] - 1, +m[3]) : (raw && raw.toDate ? raw.toDate() : new Date(raw));
+    if (isNaN(d.getTime())) return new Date(8640000000000000);
+    d.setHours(23, 59, 59, 999);
+    return d;
+}

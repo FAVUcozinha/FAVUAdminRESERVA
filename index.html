@@ -6121,7 +6121,7 @@ html body #t-horarios .excecoes-grade .excecao-card-cardapio { align-self: flex-
                     <div class="rd-filtros rd-f-busca">
                         <div class="rd-fi"><label class="rd-rot">Buscar</label><input type="text" id="cli-busca" class="search-bar" placeholder="Nome ou telefone" oninput="window.renderClientes()"></div>
                         <div class="rd-fi rd-cli-letra-fi"><label class="rd-rot">Letra</label><select id="cli-letra" onchange="window.__rdCliLetra=this.value; window.renderClientes()"><option value="Tudo">Tudo (A–Z)</option></select></div>
-                        <div class="rd-fi"><label class="rd-rot">Ordenar por</label><select id="cli-ordem" onchange="window.renderClientes()"><option value="nome">Nome (A–Z)</option><option value="recente">Pedido mais recente</option><option value="total">Maior valor em pedidos</option><option value="aberto">Maior pagamento pendente</option></select></div>
+                        <div class="rd-fi"><label class="rd-rot">Ordenar por</label><select id="cli-ordem" onchange="window.renderClientes()"><option value="nome">Nome (A–Z)</option><option value="recente">Pedido mais recente</option><option value="total">Maior valor em pedidos</option><option value="aberto">Pagamento pendente</option></select></div>
                         <div class="rd-fi rd-fi-btn"><button type="button" class="btn btn-outline btn-clear-filter" onclick="window.limparFiltroClientes()"><i class="fas fa-eraser"></i> Limpar filtros</button></div>
                     </div>
                 </div>
@@ -6727,7 +6727,7 @@ html body #t-horarios .excecoes-grade .excecao-card-cardapio { align-self: flex-
                 <form id="form-add-cat">
                     <div style="margin-bottom:15px;"><label>Nome</label><input type="text" id="ac-nome" required></div>
                     <div id="ac-cardapios" class="cat-cardapios-lista" style="display:none"></div>
-                    <div class="rd-incluir" style="margin-bottom:15px;"><div class="rd-incluir-cab"><label>Itens</label><button type="button" class="btn btn-outline rd-mini" onclick="window.rdAbrirSeletorProdutos('ac')"><i class="fas fa-plus"></i> Incluir itens</button></div><div id="ac-produtos-sel" class="rd-chips"></div></div>
+                    <div class="rd-incluir" style="margin-bottom:15px;"><div class="rd-incluir-cab"><label>Itens</label><button type="button" class="btn btn-outline rd-mini rd-mais-ic" title="Incluir itens" aria-label="Incluir itens" onclick="window.rdAbrirSeletorProdutos('ac')"><i class="fas fa-plus"></i></button></div><div id="ac-produtos-sel" class="rd-chips"></div></div>
                     <div class="form-grid"><div><label>Mínimo total</label><input type="number" id="ac-min" value="0" required></div><div><label>Medida</label><select id="ac-col"><option value="Nenhuma">Nenhuma</option><option value="Tamanho">Tamanho</option><option value="Mínimo">Mínimo</option><option value="Tamanho/Minimo">Tamanho/Mínimo</option></select></div></div>
                     <div class="cat-rich-wrapper" style="margin-bottom: 15px;"><label>Comunicado da categoria</label><div class="cat-rich-toolbar aviso-rich-toolbar"><div class="rich-tools-left"><button type="button" onclick="window.execCatRichText('bold','ac')"><b>B</b></button><button type="button" onclick="window.execCatRichText('italic','ac')"><i>I</i></button><button type="button" onclick="window.execCatRichText('underline','ac')"><u>U</u></button></div><div class="rich-tools-separator"></div><div class="rich-tools-right"><button type="button" onclick="window.execCatRichText('justifyLeft','ac')"><i class="fas fa-align-left"></i></button><button type="button" onclick="window.execCatRichText('justifyCenter','ac')"><i class="fas fa-align-center"></i></button><button type="button" onclick="window.execCatRichText('justifyRight','ac')"><i class="fas fa-align-right"></i></button><button type="button" onclick="window.execCatRichText('justifyFull','ac')"><i class="fas fa-align-justify"></i></button></div></div><div id="ac-obs-editor" class="cat-rich-editor" contenteditable="true" onfocus="window.focusCatEditor('ac')"></div><textarea id="ac-obs" rows="2" style="display:none;"></textarea></div>
                     
@@ -6757,7 +6757,7 @@ html body #t-horarios .excecoes-grade .excecao-card-cardapio { align-self: flex-
                     <input type="hidden" id="ec-id">
                     <div style="margin-bottom:15px;"><label>Nome</label><input type="text" id="ec-nome" required></div>
                     <div id="ec-cardapios" class="cat-cardapios-lista" style="display:none"></div>
-                    <div class="rd-incluir" style="margin-bottom:15px;"><div class="rd-incluir-cab"><label>Itens</label><button type="button" class="btn btn-outline rd-mini" onclick="window.rdAbrirSeletorProdutos('ec')"><i class="fas fa-plus"></i> Incluir itens</button></div><div id="ec-produtos-sel" class="rd-chips"></div></div>
+                    <div class="rd-incluir" style="margin-bottom:15px;"><div class="rd-incluir-cab"><label>Itens</label><button type="button" class="btn btn-outline rd-mini rd-mais-ic" title="Incluir itens" aria-label="Incluir itens" onclick="window.rdAbrirSeletorProdutos('ec')"><i class="fas fa-plus"></i></button></div><div id="ec-produtos-sel" class="rd-chips"></div></div>
                     <div class="form-grid"><div><label>Mínimo total</label><input type="number" id="ec-min" required></div><div><label>Medida</label><select id="ec-col"><option value="Nenhuma">Nenhuma</option><option value="Tamanho">Tamanho</option><option value="Mínimo">Mínimo</option><option value="Tamanho/Minimo">Tamanho/Mínimo</option></select></div></div>
                     <div class="cat-rich-wrapper" style="margin-bottom: 15px;"><label>Comunicado da categoria</label><div class="cat-rich-toolbar aviso-rich-toolbar"><div class="rich-tools-left"><button type="button" onclick="window.execCatRichText('bold','ec')"><b>B</b></button><button type="button" onclick="window.execCatRichText('italic','ec')"><i>I</i></button><button type="button" onclick="window.execCatRichText('underline','ec')"><u>U</u></button></div><div class="rich-tools-separator"></div><div class="rich-tools-right"><button type="button" onclick="window.execCatRichText('justifyLeft','ec')"><i class="fas fa-align-left"></i></button><button type="button" onclick="window.execCatRichText('justifyCenter','ec')"><i class="fas fa-align-center"></i></button><button type="button" onclick="window.execCatRichText('justifyRight','ec')"><i class="fas fa-align-right"></i></button><button type="button" onclick="window.execCatRichText('justifyFull','ec')"><i class="fas fa-align-justify"></i></button></div></div><div id="ec-obs-editor" class="cat-rich-editor" contenteditable="true" onfocus="window.focusCatEditor('ec')"></div><textarea id="ec-obs" rows="2" style="display:none;"></textarea></div>
 
@@ -13227,7 +13227,7 @@ html body #t-orcamentos > .buttons-area { display: flex; justify-content: flex-e
 #modal-editor-tema .tema-sub-rotulo { font-family: 'Basic Choice', cursive; color: var(--favu-rust); font-size: 0.9rem; text-transform: uppercase; margin: 14px 0 6px; }
 </style>
 
-<script type="module" src="./admin.js?v=20261209-rd31"></script>
+<script type="module" src="./admin.js?v=20261209-rd32"></script>
 
 
     <div id="modal-gasto-item" class="modal">
@@ -13725,6 +13725,6 @@ html body #summary-estoque-orc:empty { display: none; }
     .est-rec-linha select { grid-area: sel; } .est-rec-linha .est-vinc-qtd { grid-area: qtd; } .est-rec-linha .est-vinc-x { grid-area: x; }
 }
 </style>
-<link rel="stylesheet" href="./painel.css?v=20261209-rd31">
+<link rel="stylesheet" href="./painel.css?v=20261209-rd32">
 </body>
 </html>

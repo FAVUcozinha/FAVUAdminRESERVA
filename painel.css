@@ -2817,3 +2817,137 @@ html:is(:root, #rdA#rdB#rdC) body.rd #admin-panel button.rd-nota { border: 0; ba
 html:is(:root, #rdA#rdB#rdC) body.rd #modal-gastos-lote .gasto-lote-row:has(.rd-val-vazio) .rd-gl-cab span::after { content: ' · revisar'; color: var(--rd-red); font-weight: 700; font-size: 12px; }
 html:is(:root, #rdA#rdB#rdC) body.rd #modal-gastos-lote .gasto-lote-row:has(.rd-val-conf):not(:has(.rd-val-vazio)) .rd-gl-cab span::after { content: ' · conferir'; color: #9A6412; font-weight: 700; font-size: 12px; }
 html:is(:root, #rdA#rdB#rdC) body.rd .rd-vchip { width: fit-content; justify-self: start; align-self: flex-start; }
+
+/* ===== rd32 · Lançar gastos: botão de importar, anexos em linha própria, rodapé fixo ===== */
+html:is(:root, #rdA#rdB#rdC) body.rd #modal-gastos-lote .gastos-lote-campos-unicos.rd-com-imp { grid-template-columns: 44px minmax(0, 1.2fr) minmax(0, 1.6fr) 80px minmax(0, 1.1fr) minmax(0, 1fr) !important; }
+html:is(:root, #rdA#rdB#rdC) body.rd #modal-gastos-lote .rd-nt-icwrap { display: flex; flex-direction: column; }
+html:is(:root, #rdA#rdB#rdC) body.rd #modal-gastos-lote .rd-nt-ic { width: 44px !important; height: 40px !important; min-height: 40px !important; padding: 0 !important; border-radius: 11px !important; background: var(--rd-ink) !important; color: #fff !important; border: 0 !important; display: inline-flex !important; align-items: center; justify-content: center; }
+html:is(:root, #rdA#rdB#rdC) body.rd #modal-gastos-lote .rd-nt-ic i { color: #fff !important; font-size: 15px; }
+html:is(:root, #rdA#rdB#rdC) body.rd #modal-gastos-lote .rd-nt-rodape { grid-column: 1 / -1 !important; display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; }
+html:is(:root, #rdA#rdB#rdC) body.rd #modal-gastos-lote .rd-nt-rodape:not(:has(.rd-nt-in-res:not(:empty))):not(:has(.rd-anx-lista:not(.vazio))) { display: none; }
+html:is(:root, #rdA#rdB#rdC) body.rd #modal-gastos-lote .rd-nt-rodape .rd-anx-lista { margin: 0; }
+html:is(:root, #rdA#rdB#rdC) body.rd #modal-gastos-lote .gasto-nota-wrap { display: flex !important; gap: 6px; align-items: center; }
+html:is(:root, #rdA#rdB#rdC) body.rd #modal-gastos-lote .gasto-nota-wrap > input { flex: 1 1 auto; min-width: 0; }
+html:is(:root, #rdA#rdB#rdC) body.rd #modal-gastos-lote .gasto-nota-wrap > .gastos-icon-btn { flex: 0 0 40px; width: 40px !important; height: 40px !important; }
+@media (max-width: 1100px) {
+  html:is(:root, #rdA#rdB#rdC) body.rd div#modal-gastos-lote.modal .modal-body .gastos-lote-campos-unicos.rd-com-imp { grid-template-columns: 44px repeat(2, minmax(0, 1fr)) !important; }
+  html:is(:root, #rdA#rdB#rdC) body.rd div#modal-gastos-lote.modal .modal-body .gastos-lote-campos-unicos.rd-com-imp > div:nth-child(2) { grid-column: 2 / -1 !important; }
+  html:is(:root, #rdA#rdB#rdC) body.rd div#modal-gastos-lote.modal .modal-body .gastos-lote-campos-unicos.rd-com-imp > div:nth-child(3) { grid-column: 1 / -1 !important; }
+  html:is(:root, #rdA#rdB#rdC) body.rd div#modal-gastos-lote.modal .modal-body .gastos-lote-campos-unicos.rd-com-imp > div:nth-child(4) { grid-column: 1 / 3 !important; }
+  html:is(:root, #rdA#rdB#rdC) body.rd div#modal-gastos-lote.modal .modal-body .gastos-lote-campos-unicos.rd-com-imp > div:nth-child(5) { grid-column: 3 / 4 !important; }
+  html:is(:root, #rdA#rdB#rdC) body.rd div#modal-gastos-lote.modal .modal-body .gastos-lote-campos-unicos.rd-com-imp > div:nth-child(6) { grid-column: 1 / -1 !important; }
+}
+html:is(:root, #rdA#rdB#rdC) body.rd #modal-gastos-lote .rd-gl-rodape { position: sticky; bottom: 0; z-index: 5; background: var(--rd-bg, #F7F0E3); padding: 10px 0 2px; margin-top: 8px; box-shadow: 0 -10px 14px -10px rgba(29,40,20,.18); }
+html:is(:root, #rdA#rdB#rdC) body.rd #modal-gastos-lote .rd-gl-rodape > div:last-child { margin-top: 10px !important; }
+/* janela de importar */
+html:is(:root, #rdA#rdB#rdC) body.rd #rd-modal-imp .modal-content { max-width: 560px !important; }
+html:is(:root, #rdA#rdB#rdC) body.rd #rd-modal-imp .rd-imp-dica { font-size: 13.5px; color: var(--rd-ink2); margin: 0 0 12px; line-height: 1.5; }
+html:is(:root, #rdA#rdB#rdC) body.rd #rd-modal-imp .rd-imp-ja { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
+html:is(:root, #rdA#rdB#rdC) body.rd #rd-modal-imp .rd-imp-ops { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+html:is(:root, #rdA#rdB#rdC) body.rd #rd-modal-imp .rd-imp-op { display: flex !important; flex-direction: column; align-items: center; justify-content: center; gap: 4px; min-height: 108px !important; height: auto !important; padding: 14px 8px !important; border: 1px solid #ECDFC8 !important; border-radius: 14px !important; background: #fff !important; cursor: pointer; text-align: center; box-shadow: none !important; margin: 0 !important; font-family: var(--rd-ui) !important; color: var(--rd-ink) !important; }
+html:is(:root, #rdA#rdB#rdC) body.rd #rd-modal-imp .rd-imp-op:hover { border-color: var(--rd-rust) !important; background: var(--rd-rust-bg) !important; }
+html:is(:root, #rdA#rdB#rdC) body.rd #rd-modal-imp .rd-imp-op i { font-size: 22px; color: var(--rd-rust-d); margin-bottom: 4px; }
+html:is(:root, #rdA#rdB#rdC) body.rd #rd-modal-imp .rd-imp-op b { font-size: 14px; }
+html:is(:root, #rdA#rdB#rdC) body.rd #rd-modal-imp .rd-imp-op small { font-size: 12px; color: var(--rd-mute); font-weight: 500; }
+html:is(:root, #rdA#rdB#rdC) body.rd #rd-modal-imp .rd-nt-in-texto { margin-top: 12px; }
+@media (max-width: 640px) { html:is(:root, #rdA#rdB#rdC) body.rd #rd-modal-imp .rd-imp-ops { grid-template-columns: 1fr; } html:is(:root, #rdA#rdB#rdC) body.rd #rd-modal-imp .rd-imp-op { flex-direction: row; min-height: 60px !important; justify-content: flex-start; gap: 12px; padding: 10px 16px !important; text-align: left; } html:is(:root, #rdA#rdB#rdC) body.rd #rd-modal-imp .rd-imp-op i { margin: 0; width: 26px; } html:is(:root, #rdA#rdB#rdC) body.rd #rd-modal-imp .rd-imp-op small { margin-left: auto; } }
+html:is(:root, #rdA#rdB#rdC) body.rd #modal-gastos-lote .rd-gl-rodape { bottom: -22px !important; background: rgb(251, 246, 236) !important; padding: 12px 0 22px !important; margin-bottom: -22px !important; }
+html:is(:root, #rdA#rdB#rdC) body.rd #modal-gastos-lote .gastos-lote-campos-unicos.rd-com-imp { align-items: start !important; }
+
+/* ===== rd32 · Layout: botões dos temas ocupam a largura e ficam na mesma altura ===== */
+html:is(:root, #rdA#rdB#rdC) body.rd #admin-panel #t-tema .tema-card { display: flex !important; flex-direction: column !important; height: 100%; box-sizing: border-box; }
+html:is(:root, #rdA#rdB#rdC) body.rd #admin-panel #t-tema .tema-card-acoes { margin-top: auto !important; display: grid !important; grid-auto-flow: column !important; grid-auto-columns: minmax(0, 1fr) !important; gap: 8px !important; width: 100% !important; }
+html:is(:root, #rdA#rdB#rdC) body.rd #admin-panel #t-tema .tema-card-acoes .btn-action { width: 100% !important; min-width: 0 !important; height: 40px !important; }
+
+/* ===== rd32 · buscar: o mesmo campo em todo o painel ===== */
+html:is(:root, #rdA#rdB#rdC) body.rd .rd-bp { position: relative; display: flex; align-items: center; width: 100%; min-width: 0; flex: 1 1 auto; }
+html:is(:root, #rdA#rdB#rdC) body.rd .rd-bp > input, html:is(:root, #rdA#rdB#rdC) body.rd .rd-bp > input.search-bar { width: 100% !important; max-width: none !important; height: 44px !important; min-height: 44px !important; margin: 0 !important; padding: 0 40px 0 40px !important; border-radius: 12px !important; border: 1px solid #ECDFC8 !important; background: #fff !important; background-image: none !important; font: 400 14px var(--rd-ui) !important; color: var(--rd-ink) !important; box-shadow: none !important; box-sizing: border-box !important; }
+html:is(:root, #rdA#rdB#rdC) body.rd .rd-bp > input:focus { border-color: var(--rd-rust) !important; outline: none !important; box-shadow: 0 0 0 3px rgba(224,159,65,.18) !important; }
+html:is(:root, #rdA#rdB#rdC) body.rd .rd-bp > input::-webkit-search-cancel-button { display: none; }
+html:is(:root, #rdA#rdB#rdC) body.rd .rd-bp > .rd-bp-lupa { position: absolute; left: 15px; color: var(--rd-mute); font-size: 13px; pointer-events: none; z-index: 1; }
+html:is(:root, #rdA#rdB#rdC) body.rd .rd-bp > .rd-bp-x { position: absolute; right: 6px; width: 32px !important; height: 32px !important; min-height: 32px !important; min-width: 0 !important; padding: 0 !important; border: 0 !important; border-radius: 9px !important; background: #F4ECDD !important; color: var(--rd-ink2) !important; display: none !important; align-items: center; justify-content: center; cursor: pointer; box-shadow: none !important; font-size: 13px !important; z-index: 1; }
+html:is(:root, #rdA#rdB#rdC) body.rd .rd-bp.tem > .rd-bp-x { display: inline-flex !important; }
+
+/* ===== rd32 · Clientes ===== */
+@media (min-width: 1101px) {
+  html:is(:root, #rdA#rdB#rdC) body.rd #admin-panel .rd-cli-letras { display: flex !important; flex-wrap: nowrap !important; gap: 6px !important; width: 100% !important; margin: 0 0 18px !important; }
+  html:is(:root, #rdA#rdB#rdC) body.rd #admin-panel .rd-cli-letras > button { flex: 1 1 0 !important; min-width: 0 !important; width: auto !important; padding: 0 !important; }
+  html:is(:root, #rdA#rdB#rdC) body.rd #admin-panel .rd-cli-letras > button:first-child { flex: 1.8 1 0 !important; }
+}
+html:is(:root, #rdA#rdB#rdC) body.rd .rd-cli-btns { display: flex !important; flex-direction: row !important; gap: 8px !important; align-items: center; }
+html:is(:root, #rdA#rdB#rdC) body.rd .rd-cli-btns > .rd-ib { width: 40px !important; height: 40px !important; min-height: 40px !important; padding: 0 !important; border-radius: 11px !important; display: inline-flex !important; align-items: center; justify-content: center; font-size: 16px !important; text-decoration: none !important; }
+html:is(:root, #rdA#rdB#rdC) body.rd .rd-cli-btns > .rd-cli-wa { background: #DDF2E5 !important; color: #17803F !important; }
+@media (max-width: 640px) {
+  html:is(:root, #rdA#rdB#rdC) body.rd #admin-panel #cli-lista .rd-cli-row:not(.rd-cli-h) > .rd-cli-c:not(.rd-cli-tel) { display: none !important; }
+  html:is(:root, #rdA#rdB#rdC) body.rd #admin-panel #cli-lista .rd-cli-row:not(.rd-cli-h) { gap: 4px !important; padding: 12px 14px !important; }
+  html:is(:root, #rdA#rdB#rdC) body.rd #admin-panel #cli-lista .rd-cli-row .rd-cli-tel::before { display: none !important; }
+}
+
+/* ===== rd32 · Orçamento ===== */
+html:is(:root, #rdA#rdB#rdC) body.rd #admin-panel #t-orcamentos .orc-categorias-nav-wrapper { border-top: 1px solid #EBDCC4; padding-top: 18px !important; margin-top: 4px !important; }
+@media (min-width: 641px) {
+  html:is(:root, #rdA#rdB#rdC) body.rd #admin-panel #t-orcamentos #orc-cats-nav { flex-wrap: wrap !important; overflow: visible !important; mask-image: none !important; -webkit-mask-image: none !important; height: auto !important; row-gap: 4px; }
+  html:is(:root, #rdA#rdB#rdC) body.rd #admin-panel #t-orcamentos .orc-categorias-nav-wrapper { overflow: visible !important; mask-image: none !important; -webkit-mask-image: none !important; }
+  html:is(:root, #rdA#rdB#rdC) body.rd #admin-panel #t-orcamentos .orc-categorias-nav-wrapper::before, html:is(:root, #rdA#rdB#rdC) body.rd #admin-panel #t-orcamentos .orc-categorias-nav-wrapper::after { display: none !important; }
+}
+@media (min-width: 1101px) { html:is(:root, #rdA#rdB#rdC) body.rd #admin-panel #t-orcamentos .categoria-title-orc { font-size: 32px !important; margin: 18px 0 16px !important; } }
+
+/* ===== rd32 · celular: caixas que abrem/fecham (Histórico, Categorias, Comunicados) ===== */
+html:is(:root, #rdA#rdB#rdC) body.rd .rd-acc-ic { display: none; }
+@media (max-width: 640px) {
+  html:is(:root, #rdA#rdB#rdC) body.rd #admin-panel [data-acc] > .rd-acc-cab { cursor: pointer; user-select: none; }
+  html:is(:root, #rdA#rdB#rdC) body.rd #admin-panel [data-acc] .rd-acc-ic { display: inline-block; margin-left: auto; color: var(--rd-mute); font-size: 13px; transition: transform .2s; }
+  html:is(:root, #rdA#rdB#rdC) body.rd #admin-panel [data-acc].aberto .rd-acc-ic { transform: rotate(180deg); }
+  html:is(:root, #rdA#rdB#rdC) body.rd #admin-panel [data-acc]:not(.aberto) > :not(.rd-acc-cab) { display: none !important; }
+  html:is(:root, #rdA#rdB#rdC) body.rd #admin-panel [data-acc]:not(.aberto) > .rd-acc-cab { border-bottom: 0 !important; padding-bottom: 2px !important; }
+  html:is(:root, #rdA#rdB#rdC) body.rd #admin-panel .rd-hx-box:not(.aberto) { gap: 0 !important; }
+  html:is(:root, #rdA#rdB#rdC) body.rd #admin-panel .rd-cgrp:not(.aberto) { gap: 0 !important; }
+  html:is(:root, #rdA#rdB#rdC) body.rd #admin-panel .rd-cgrp-cab .rd-cgrp-n { margin-left: 0; }
+}
+
+/* ===== rd32 · Cupons ===== */
+html:is(:root, #rdA#rdB#rdC) body.rd #admin-panel .rd-cup-cod { white-space: nowrap !important; overflow: hidden; text-overflow: ellipsis; max-width: 100%; display: inline-block; font-size: clamp(15px, 1.4vw, 20px) !important; letter-spacing: .02em; }
+html:is(:root, #rdA#rdB#rdC) body.rd #admin-panel .rd-cup { flex-wrap: wrap !important; }
+html:is(:root, #rdA#rdB#rdC) body.rd #admin-panel .rd-cup-top { min-width: 0; }
+html:is(:root, #rdA#rdB#rdC) body.rd #admin-panel .rd-cup-venc { font-size: 11.5px; color: var(--rd-red); font-weight: 700; }
+html:is(:root, #rdA#rdB#rdC) body.rd #admin-panel .rd-cup-usos { flex: 1 1 100%; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; border-top: 1px dashed var(--rd-line); margin-top: 12px; padding-top: 10px; font-size: 13px; }
+html:is(:root, #rdA#rdB#rdC) body.rd #admin-panel .rd-cup-usos-t { font-size: 11.5px; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; color: var(--rd-mute); margin-right: 4px; }
+html:is(:root, #rdA#rdB#rdC) body.rd #admin-panel .rd-cup-usos .rd-cup-ped { display: inline-flex; align-items: center; gap: 6px; background: var(--rd-rust-bg) !important; border: 1px solid #F2D7AE !important; border-radius: 999px !important; padding: 3px 11px !important; height: auto !important; min-height: 0 !important; font: 600 12.5px var(--rd-ui) !important; color: var(--rd-ink) !important; cursor: pointer; }
+html:is(:root, #rdA#rdB#rdC) body.rd #admin-panel .rd-cup-usos .rd-cup-ped small { color: var(--rd-mute); font-weight: 500; }
+html:is(:root, #rdA#rdB#rdC) body.rd #admin-panel .rd-cup-nada { color: var(--rd-mute); }
+@media (min-width: 1101px) { html:is(:root, #rdA#rdB#rdC) body.rd #admin-panel .rd-cup-top { width: 250px !important; flex: 0 0 250px !important; } }
+
+/* ===== rd32 · etiquetas de situação mais fortes ===== */
+html:is(:root, #rdA#rdB#rdC) body.rd .rd-pill.g, html:is(:root, #rdA#rdB#rdC) body.rd .rd-cli-pill.ok, html:is(:root, #rdA#rdB#rdC) body.rd .rd-si-st.on, html:is(:root, #rdA#rdB#rdC) body.rd .badge.ativo, html:is(:root, #rdA#rdB#rdC) body.rd .rd-vchip.ok { background: #CDEBD8 !important; color: #12602F !important; }
+html:is(:root, #rdA#rdB#rdC) body.rd .rd-pill.n, html:is(:root, #rdA#rdB#rdC) body.rd .rd-si-st.off, html:is(:root, #rdA#rdB#rdC) body.rd .badge.inativo { background: #DED6C6 !important; color: #4E4839 !important; }
+html:is(:root, #rdA#rdB#rdC) body.rd .rd-pill.o, html:is(:root, #rdA#rdB#rdC) body.rd .rd-cli-pill.orc, html:is(:root, #rdA#rdB#rdC) body.rd .rd-cli-pill.meio { background: #F7D9A9 !important; color: #84500B !important; }
+html:is(:root, #rdA#rdB#rdC) body.rd .rd-pill.r, html:is(:root, #rdA#rdB#rdC) body.rd .rd-cli-pill.can, html:is(:root, #rdA#rdB#rdC) body.rd .rd-cli-pill.pend { background: #F6CDC7 !important; color: #9C2218 !important; }
+html:is(:root, #rdA#rdB#rdC) body.rd .rd-pill.b, html:is(:root, #rdA#rdB#rdC) body.rd .rd-cli-pill.and { background: #D2E1F6 !important; color: #1C4A8A !important; }
+html:is(:root, #rdA#rdB#rdC) body.rd #admin-panel #t-tema .tema-tag.off { background: #DED6C6 !important; color: #4E4839 !important; }
+
+/* ===== rd32 · Estoque ===== */
+html:is(:root, #rdA#rdB#rdC) body.rd #admin-panel .rd-ep-dados { border-top: 1px solid #EBDCC4; padding-top: 18px; margin-top: 4px; }
+html:is(:root, #rdA#rdB#rdC) body.rd #admin-panel .rd-ebx-ped :is(.rd-eb-h, .rd-eb) { grid-template-columns: minmax(0, 1.7fr) 160px 140px 190px !important; }
+@media (max-width: 640px) { html:is(:root, #rdA#rdB#rdC) body.rd #admin-panel .rd-ebx-ped .rd-eb { grid-template-columns: repeat(3, minmax(0, 1fr)) !important; } }
+html:is(:root, #rdA#rdB#rdC) body.rd .est-calc.um-pra-um .big { display: none !important; }
+html:is(:root, #rdA#rdB#rdC) body.rd .rd-obs-exp { margin-top: 12px; }
+html:is(:root, #rdA#rdB#rdC) body.rd .rd-obs-exp > summary { cursor: pointer; list-style: none; font: 600 13.5px var(--rd-ui); color: var(--rd-rust-d); display: inline-flex; align-items: center; gap: 6px; padding: 6px 0; }
+html:is(:root, #rdA#rdB#rdC) body.rd .rd-obs-exp > summary::-webkit-details-marker { display: none; }
+html:is(:root, #rdA#rdB#rdC) body.rd .rd-obs-exp[open] > summary i { transform: rotate(45deg); }
+html:is(:root, #rdA#rdB#rdC) body.rd .rd-obs-exp > textarea { width: 100% !important; min-height: 44px; resize: vertical; overflow: hidden; border-radius: 12px !important; border: 1px solid #ECDFC8 !important; padding: 10px 12px !important; font: 14px var(--rd-ui) !important; margin-top: 6px; box-sizing: border-box; }
+
+/* ===== rd32 · botões "+" de incluir ===== */
+html:is(:root, #rdA#rdB#rdC) body.rd .rd-mais-ic { width: 36px !important; min-width: 36px !important; height: 36px !important; min-height: 36px !important; padding: 0 !important; display: inline-flex !important; align-items: center; justify-content: center; border-radius: 10px !important; }
+html:is(:root, #rdA#rdB#rdC) body.rd .rd-mais-ic i { margin: 0 !important; font-size: 14px; }
+
+/* ===== rd32 · Gastos no celular: engrenagem com Marcas, Itens, Local e Exportar ===== */
+html:is(:root, #rdA#rdB#rdC) body.rd #admin-panel #t-gastos .rd-gas-cfg { display: none !important; }
+@media (max-width: 640px) {
+  html:is(:root, #rdA#rdB#rdC) body.rd #admin-panel #t-gastos .rd-gas-cfg { display: inline-flex !important; width: 44px !important; min-width: 44px !important; height: 44px !important; padding: 0 !important; align-items: center; justify-content: center; border-radius: 12px !important; }
+  html:is(:root, #rdA#rdB#rdC) body.rd #admin-panel #t-gastos .rd-gastos-ger { display: none !important; }
+  html:is(:root, #rdA#rdB#rdC) body.rd #admin-panel #t-gastos .rd-topo-acoes { display: flex !important; gap: 8px; }
+}
+html:is(:root, #rdA#rdB#rdC) body.rd #rd-modal-gascfg .rd-cfg-ops { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+html:is(:root, #rdA#rdB#rdC) body.rd #rd-modal-gascfg .rd-cfg-op { display: flex !important; flex-direction: column; align-items: center; justify-content: center; gap: 8px; min-height: 84px !important; height: auto !important; border: 1px solid #ECDFC8 !important; border-radius: 14px !important; background: #fff !important; font: 600 14px var(--rd-ui) !important; color: var(--rd-ink) !important; box-shadow: none !important; margin: 0 !important; cursor: pointer; }
+html:is(:root, #rdA#rdB#rdC) body.rd #rd-modal-gascfg .rd-cfg-op i { font-size: 20px; color: var(--rd-rust-d); }
+@media (max-width: 1100px) { html:is(:root, #rdA#rdB#rdC) body.rd div#modal-gastos-lote.modal .modal-body .gastos-lote-campos-unicos.rd-com-imp > div.rd-nt-icwrap { grid-column: 1 / 2 !important; grid-row: 1 !important; } html:is(:root, #rdA#rdB#rdC) body.rd div#modal-gastos-lote.modal .modal-body .gastos-lote-campos-unicos.rd-com-imp > div:nth-child(2) { grid-row: 1 !important; } }
