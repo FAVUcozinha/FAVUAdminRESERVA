@@ -2970,3 +2970,19 @@ html:is(:root, #rdA#rdB#rdC) body.rd .gasto-novo-cadastro > input { flex: 1 1 0 
 html:is(:root, #rdA#rdB#rdC) body.rd .gasto-novo-cadastro > .btn { width: auto !important; min-width: 0 !important; padding: 0 18px !important; white-space: nowrap; }
 html:is(:root, #rdA#rdB#rdC) body.rd .gasto-busca-linha { display: flex !important; }
 html:is(:root, #rdA#rdB#rdC) body.rd .gasto-busca-linha > .rd-bp { flex: 1 1 100% !important; max-width: none !important; }
+
+/* ===== rd34 ===== */
+html:is(:root, #rdA#rdB#rdC) body.rd #admin-panel .rd-ep-sec { display: flex; align-items: center; gap: 16px; margin: 30px 0 16px; }
+html:is(:root, #rdA#rdB#rdC) body.rd #admin-panel .rd-ep-sec::before, html:is(:root, #rdA#rdB#rdC) body.rd #admin-panel .rd-ep-sec::after { content: ''; flex: 1; height: 1px; background: #E6D3B3; }
+html:is(:root, #rdA#rdB#rdC) body.rd #admin-panel .rd-ep-sec > span { font: 700 15px var(--rd-ui); letter-spacing: .08em; text-transform: uppercase; color: var(--rd-ink); background: #FBF1E2; border: 1px solid #EFDCBF; border-radius: 999px; padding: 6px 18px; }
+html:is(:root, #rdA#rdB#rdC) body.rd #admin-panel .rd-ep-dados .rd-ep-kpis { margin-bottom: 0 !important; }
+html:is(:root, #rdA#rdB#rdC) body.rd #admin-panel .rd-ep-dados .rd-op-g { margin-bottom: 0 !important; }
+html:is(:root, #rdA#rdB#rdC) body.rd .rd-obs-auto { min-height: 84px !important; resize: vertical !important; overflow: auto !important; line-height: 1.45; }
+#rd-ocr-prog { position: fixed; inset: 0; z-index: 100000; background: rgba(29, 40, 20, .45); display: flex; align-items: center; justify-content: center; padding: 20px; }
+#rd-ocr-prog .rd-ocr-c { background: #fff; border-radius: 20px; padding: 24px 22px; width: min(380px, 100%); display: flex; flex-direction: column; align-items: center; gap: 8px; text-align: center; font-family: var(--rd-ui, system-ui); box-shadow: 0 20px 50px rgba(0,0,0,.25); }
+#rd-ocr-prog .rd-ocr-c > i { font-size: 26px; color: #C9862A; }
+#rd-ocr-prog .rd-ocr-c b { font-size: 16px; color: #1d2814; }
+#rd-ocr-prog .rd-ocr-t { font-size: 13.5px; color: #4a4a3c; min-height: 18px; }
+#rd-ocr-prog .rd-ocr-bar { width: 100%; height: 8px; background: #F1E7D6; border-radius: 99px; overflow: hidden; margin-top: 4px; }
+#rd-ocr-prog .rd-ocr-bar i { display: block; height: 100%; width: 2%; background: #E09F41; border-radius: 99px; transition: width .3s; }
+#rd-ocr-prog small { font-size: 12px; color: #8a8270; }

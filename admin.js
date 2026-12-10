@@ -16435,7 +16435,7 @@ function formLancamentoEst({ itemId, data, qtd, obs, tipo }) {
         <div class="est-linha2"><input type="text" inputmode="decimal" id="est-l-qtd" placeholder="0" value="${qtd != null ? String(qtd).replace('.', ',') : ''}" oninput="window.atualizarLancarProducao()"><select id="est-l-un" onchange="window.atualizarLancarProducao()"></select></div>
         <div class="est-calc" id="est-l-calc"></div>
         <label>Observação (opcional)</label>
-        <textarea id="est-l-obs" class="rd-obs-auto" rows="1" placeholder="Ex.: lote da manhã" oninput="this.style.height='auto'; this.style.height=this.scrollHeight+'px'">${escEst(obs || '')}</textarea>`;
+        <textarea id="est-l-obs" class="rd-obs-auto" rows="3" placeholder="Ex.: lote da manhã" oninput="this.style.height='auto'; this.style.height=this.scrollHeight+'px'">${escEst(obs || '')}</textarea>`;
 }
 window.abrirLancarProducao = function(itemId = '') {
     const itens = window.__estItens; if (!itens.length) return window.showToast('Cadastre um item do estoque primeiro.', true);
@@ -17393,7 +17393,7 @@ window.renderCupons = function() {
         return `<div class="rd-cup">
             <div class="rd-cup-top"><span class="rd-cup-cod" title="${escapeHtmlPedido(c.codigo || c.id)}">${escapeHtmlPedido(c.codigo || c.id)}</span><span class="rd-pill ${ok ? 'g' : venceu ? 'r' : 'n'}">${ok ? 'Ativo' : venceu ? 'Expirado' : 'Pausado'}</span></div>
             <div class="rd-cup-dl"><div><span>Uso</span><b>${getCupomUsosAtuais(c)}/${max || '∞'}</b></div><div><span>Validade</span><b>${formatarDataCupomBR(c.dataValidade)}</b></div><div><span>Desconto</span><b>${formatarTipoValorCupom(c)}</b></div><div><span>Pedido mínimo</span><b>R$ ${formatarNumeroMoedaPedido(c.valorMinimo || 0)}</b></div>${c.pedidoId ? (() => { const p = (window.todosPedidos || []).find(x => x.ID_do_Pedido === c.pedidoId); return `<div><span>Cliente</span><b><button type="button" class="rd-cup-ped" onclick="window.rdVerPedidoCupom('${escapeHtmlPedido(c.pedidoId)}')"><i class="fas fa-receipt"></i> ${escapeHtmlPedido(p ? (p.Nome_Cliente || c.pedidoId) : c.pedidoId)}</button></b></div>`; })() : ''}</div>
-            <div class="rd-acts"><button type="button" class="rd-ib ed" title="Editar" aria-label="Editar" onclick="window.editarCupom('${c.id}')"><i class="fas fa-pen"></i></button><button type="button" class="rd-ib cp" title="Copiar" aria-label="Copiar" onclick="window.copiarCupom('${c.id}')"><i class="fas fa-copy"></i></button>${ativo ? `<button type="button" class="rd-ib vis" title="Ativo — clique para pausar" aria-label="Pausar" onclick="window.definirStatusCupom('${c.id}', 'inativo')"><i class="fas fa-check"></i></button>` : `<button type="button" class="rd-ib del" title="Pausado — clique para ativar" aria-label="Ativar" onclick="window.definirStatusCupom('${c.id}', 'ativo')"><i class="fas fa-pause"></i></button>`}<button type="button" class="rd-ib del" title="Excluir" aria-label="Excluir" onclick="window.excluirCupom('${c.id}')"><i class="fas fa-trash"></i></button></div>
+            <div class="rd-acts"><button type="button" class="rd-ib ed" title="Editar" aria-label="Editar" onclick="window.editarCupom('${c.id}')"><i class="fas fa-pen"></i></button><button type="button" class="rd-ib cp" title="Copiar" aria-label="Copiar" onclick="window.copiarCupom('${c.id}')"><i class="fas fa-copy"></i></button>${venceu ? `<button type="button" class="rd-ib del" title="Expirado — clique para ativar (mude a validade antes)" aria-label="Ativar" onclick="window.definirStatusCupom('${c.id}', 'ativo')"><i class="fas fa-stop"></i></button>` : ativo ? `<button type="button" class="rd-ib vis" title="Ativo — clique para pausar" aria-label="Pausar" onclick="window.definirStatusCupom('${c.id}', 'inativo')"><i class="fas fa-check"></i></button>` : `<button type="button" class="rd-ib del" title="Pausado — clique para ativar" aria-label="Ativar" onclick="window.definirStatusCupom('${c.id}', 'ativo')"><i class="fas fa-pause"></i></button>`}<button type="button" class="rd-ib del" title="Excluir" aria-label="Excluir" onclick="window.excluirCupom('${c.id}')"><i class="fas fa-trash"></i></button></div>
             ${usos.length ? `<div class="rd-cup-usos"><span class="rd-cup-usos-t">Usado por</span>${usados}</div>` : ''}
         </div>`;
     }).join('');
@@ -19687,8 +19687,9 @@ function rdPedidosEstAba(lista) {
     lista.innerHTML = `
         <div class="rd-ep-dados">
         <div class="rd-kpis rd-ep-kpis">${kpi('Pedidos', ordem.length)}${kpi('Itens nos pedidos', `${fmtEst(totUn)} un`)}${kpi('Materiais para repor', repor, repor ? 'neg' : 'pos')}${kpi('Pedidos com falta', comFalta, comFalta ? 'neg' : 'pos')}</div>
-        <div class="rd-sub-tit rd-ep-tit">Pedidos <small>por data e horário · o estoque é usado na ordem das entregas</small></div>
+        <div class="rd-ep-sec"><span>Pedidos</span></div>
         <div class="rd-op-g">${ordem.map(cartao).join('')}</div>
+        <div class="rd-ep-sec"><span>Materiais</span></div>
         <div class="rd-boxes rd-ebx rd-ebx-ped"><div class="rd-bxh rd-eb-h"><span>Material</span><span>Precisa</span><span>Em estoque</span><span>Situação</span></div>${linhas.map(linha).join('')}</div>
         </div>`;
 }
@@ -20218,7 +20219,8 @@ window.ajustarMolduraPrevia = function() {
     };
     async function carregarTesseract() {
         if (window.Tesseract) return window.Tesseract;
-        await new Promise((ok, erro) => { const sc = document.createElement('script'); sc.src = 'https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js'; sc.onload = ok; sc.onerror = erro; document.head.appendChild(sc); });
+        await new Promise((ok, erro) => { const sc = document.createElement('script'); sc.src = 'https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js'; sc.onload = ok; sc.onerror = () => erro(new Error('O leitor de fotos não carregou (verifique a internet).')); setTimeout(() => erro(new Error('O leitor de fotos não carregou (verifique a internet).')), 45000); document.head.appendChild(sc); });
+        if (!window.Tesseract) throw new Error('O leitor de fotos não carregou (verifique a internet).');
         return window.Tesseract;
     }
     // Melhora a foto para a leitura: tons de cinza, mais contraste, tamanho bom.
@@ -20380,10 +20382,13 @@ window.ajustarMolduraPrevia = function() {
         const url = URL.createObjectURL(f);
         const img = await new Promise((ok, erro) => { const im = new Image(); im.onload = () => ok(im); im.onerror = erro; im.src = url; });
         const P = await prepararFoto(f);
-        const w = await T.createWorker('por', 1, { logger: m => { if (m.status === 'recognizing text' && aviso) aviso(Math.round((m.progress || 0) * 100)); } });
+        const prog = (t, p) => { try { aviso && aviso(t, p); } catch (e) {} };
+        prog('Preparando o leitor…', 2);
+        const tempo = (pr, ms, msg) => Promise.race([pr, new Promise((_, er) => setTimeout(() => er(new Error(msg)), ms))]);
+        const w = await tempo(T.createWorker('por', 1, { logger: m => { if (m.status === 'recognizing text') prog('Lendo a foto inteira…', 5 + Math.round((m.progress || 0) * 20)); } }), 60000, 'O leitor de fotos não carregou (verifique a internet).');
         try {
             await w.setParameters({ tessedit_pageseg_mode: '6', preserve_interword_spaces: '1' });
-            const r = await w.recognize(P, {}, { text: true, blocks: true });
+            const r = await tempo(w.recognize(P, {}, { text: true, blocks: true }), 120000, 'A leitura da foto demorou demais.');
             const txt = r.data.text || ''; window.__rdNotaOcr = txt;
             const L = linhasOcr(r), words0 = L.flatMap(l => l.words);
             // Endireita: a coluna de valores é alinhada à direita, então a borda direita
@@ -20450,12 +20455,14 @@ window.ajustarMolduraPrevia = function() {
             cols.tot.forEach((l, i) => { alturas.push(l.y); const nx = cols.tot[i + 1]; if (nx) { const n = Math.round((nx.y - l.y) / passo) - 1; for (let k = 1; k <= n && n <= 3; k++) alturas.push(l.y + (nx.y - l.y) * k / (n + 1)); } });
             const xMin = Math.min(...words.map(x => x.x0)), xMax = Math.max(...words.map(x => x.x1));
             const xTot = Math.min(...tot.map(x => x.x0));
-            for (const y of alturas) {
+            const linhaToda = {};
+            for (const [ia, y] of alturas.entries()) {
                 const l = { y };
+                prog(`Lendo as linhas do cupom (${ia + 1} de ${alturas.length})…`, 30 + Math.round(ia / alturas.length * 35));
                 const ls = await banda(xMin - 10 * k0, xTot - 5 * k0, '', l.y - hl, l.y + hl, '7');
                 for (const ln of ls) for (const wd of (ln.words || [])) {
                     const t = normTok(wd.t); if (!tokMed(t)) continue;
-                    const m = medDaColuna(t); if (m) { cols.med.push({ t, y: l.y, fonte: 'linha-toda' }); achados.push(wd); break; }
+                    const m = medDaColuna(t); if (m) { cols.med.push({ t, y: l.y, fonte: 'linha-toda' }); achados.push(wd); linhaToda[y] = m.v + m.u; break; }
                 }
             }
             // 2) a coluna das medidas: onde ficaram as medidas achadas (na foto inteira e linha a linha)
@@ -20464,15 +20471,20 @@ window.ajustarMolduraPrevia = function() {
                 const mx0 = q(base.map(x => x.x0), .2) - 70 * k0, mx1 = q(base.map(x => x.x1), .8) + 12 * k0, WL = '0123456789XKGLMNDUBJx,';
                 const banda1 = await banda(mx0, mx1, WL);
                 banda1.forEach(b => cols.med.push({ t: b.t, y: b.y, fonte: 'coluna' }));
-                for (const y of alturas) {
+                for (const [ia, y] of alturas.entries()) {
                     const l = { y };
+                    prog(`Conferindo as medidas (${ia + 1} de ${alturas.length})…`, 65 + Math.round(ia / alturas.length * 33));
                     // centro da faixa: a linha da coluna de medidas mais perto (o papel curva), senão a do valor
                     const viz = banda1.filter(b => Math.abs(b.y - l.y) < passo * 0.5).sort((a, b) => Math.abs(a.y - l.y) - Math.abs(b.y - l.y))[0];
                     const yc = viz ? viz.y : l.y;
                     const ls = await banda(mx0, mx1, WL, yc - hl, yc + hl, '7');
                     if (ls[0]) cols.med.push({ t: ls[0].t, y: l.y, fonte: 'celula' });
-                    const ls2 = await banda(mx0, mx1, WL, yc - hl, yc + hl, '7', 1.5); // de novo, mais ampliada
-                    if (ls2[0]) cols.med.push({ t: ls2[0].t, y: l.y, fonte: 'celula' });
+                    // só lê de novo (mais ampliada) quando a célula e a linha inteira não concordam
+                    const m1 = ls[0] && medDaColuna(ls[0].t);
+                    if (!(m1 && linhaToda[y] === m1.v + m1.u)) {
+                        const ls2 = await banda(mx0, mx1, WL, yc - hl, yc + hl, '7', 1.5);
+                        if (ls2[0]) cols.med.push({ t: ls2[0].t, y: l.y, fonte: 'celula' });
+                    }
                 }
             }
             return { txt, cols };
@@ -21451,6 +21463,14 @@ window.rdMenuArrastar = function(ev) {
         if (f) p.push(nota?.foto?.sozinha ? `foto: ${nota.itens.length} itens` : `foto: ${nota?.foto?.med || 0} medida(s), ${nota?.itens?.filter(i => i.descFoto).length || 0} desconto(s)`);
         return p.join(' · ');
     }
+    // Janela de andamento da leitura da foto (no lugar do "Sincronizando")
+    function rdOcrProg(txt, pct) {
+        let el = document.getElementById('rd-ocr-prog');
+        if (txt == null) { el?.remove(); return; }
+        if (!el) { el = document.createElement('div'); el.id = 'rd-ocr-prog'; el.innerHTML = '<div class="rd-ocr-c"><i class="fas fa-camera"></i><b>Lendo a foto do cupom</b><span class="rd-ocr-t"></span><div class="rd-ocr-bar"><i></i></div><small>Pode levar até 1 minuto. Não feche esta janela.</small></div>'; document.body.appendChild(el); }
+        el.querySelector('.rd-ocr-t').textContent = txt;
+        el.querySelector('.rd-ocr-bar i').style.width = Math.max(2, Math.min(100, pct || 0)) + '%';
+    }
     window.rdNotaEntrada = async function(inp) {
         const files = [...(inp.files || [])]; inp.value = '';
         if (!files.length) return;
@@ -21474,9 +21494,10 @@ window.rdMenuArrastar = function(ev) {
                     window.mostrarLoading?.(false);
                     const f = await window.rdEditorImagem(f0, { titulo: 'Deixe o cupom reto e recorte só ele' });
                     if (!f) continue;
+                    rdOcrProg('Lendo a foto do cupom…', 1);
+                    try { window.__rdNotaFotoDados.push(await t.fotoColunas(f, rdOcrProg)); }
+                    finally { rdOcrProg(null); }
                     window.mostrarLoading?.(true);
-                    window.showToast('Lendo a foto do cupom… pode levar alguns segundos.');
-                    window.__rdNotaFotoDados.push(await t.fotoColunas(f));
                 }
             }
             const nota = notaComFotos();
@@ -21488,7 +21509,7 @@ window.rdMenuArrastar = function(ev) {
             else if (fotos.length && !window.__rdNotaBase) window.showToast('Itens lidos só da foto. Envie também o PDF ou o XML para conferir os valores.');
         } catch (e) {
             console.warn(e);
-            window.showToast(etapa === 'foto' ? 'Não consegui ler essa foto. Tente uma foto mais reta, perto e com boa luz, recortando só o cupom.' : 'Não consegui ler esse arquivo. Envie o PDF ou o XML da nota.', true);
+            window.showToast(etapa === 'foto' ? (/leitor|demorou/.test(e?.message || '') ? e.message : 'Não consegui ler essa foto. Tente uma foto mais reta, perto e com boa luz.') : 'Não consegui ler esse arquivo. Envie o PDF ou o XML da nota.', true);
         }
         window.mostrarLoading?.(false);
     };
@@ -21629,3 +21650,13 @@ window.rdMenuArrastar = function(ev) {
     const nav = document.getElementById('orc-cats-nav'); if (!nav || nav.__rdRoda) return; nav.__rdRoda = true;
     nav.addEventListener('wheel', e => { if (Math.abs(e.deltaY) > Math.abs(e.deltaX) && nav.scrollWidth > nav.clientWidth) { nav.scrollLeft += e.deltaY; e.preventDefault(); } }, { passive: false });
 })();
+
+// rd34: Marcas, Itens e Locais — a janela mantém a altura enquanto se busca
+document.addEventListener('input', e => {
+    const linha = e.target.closest?.('.gasto-busca-linha'); if (!linha) return;
+    const mc = linha.closest('.modal-content'); if (!mc) return;
+    const h = mc.getBoundingClientRect().height;
+    if (!mc.dataset.rdAltura || h > Number(mc.dataset.rdAltura)) { mc.dataset.rdAltura = h; }
+    mc.style.minHeight = mc.dataset.rdAltura + 'px';
+}, true);
+document.addEventListener('click', e => { if (e.target.closest?.('.close-modal')) { const mc = e.target.closest('.modal-content'); if (mc) { mc.removeAttribute('data-rd-altura'); mc.style.minHeight = ''; } } }, true);
