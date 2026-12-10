@@ -12157,6 +12157,7 @@ window.salvarGastosLote = async function() {
                 comprador,
                 dataCompra,
                 notaFiscalUrl,
+                ...(window.__rdAnexosSalvar && window.__rdAnexosSalvar.length ? { notaAnexos: window.__rdAnexosSalvar } : {}),
                 observacao,
                 ano: anoLote,
                 mes: mesLote,
@@ -13572,9 +13573,10 @@ function htmlCampoImgTema([campo, label, ajuda]) {
         <div class="tema-item-visual tema-img-visual"><img id="tema-prev-${campo}" src="" style="display:none;"><span class="tema-img-vazio">${semImagem ? '<i class="fas fa-ban"></i> Sem imagem' : '<i class="fas fa-image"></i> Imagem padrão'}</span></div>
         <small class="tema-img-alerta" id="tema-alerta-${campo}"></small>
         <div class="tema-item-acoes">
-            <label class="tema-item-btn tema-item-btn-principal"><i class="fas fa-image"></i> Escolher<input type="file" accept="image/*" hidden onchange="window.selecionarImagemTema('${campo}', this)"></label>
-            <button type="button" class="tema-item-btn" ${semImagem ? 'disabled' : ''} onclick="window.semImagemTema('${campo}')"><i class="fas fa-ban"></i> Sem imagem</button>
-            <button type="button" class="tema-item-btn" ${temPropria ? '' : 'disabled'} onclick="window.limparImagemTema('${campo}')"><i class="fas fa-undo"></i> Retomar padrão</button>
+            <label class="tema-item-btn tema-item-btn-principal" title="Escolher imagem" aria-label="Escolher imagem"><i class="fas fa-image"></i> Escolher<input type="file" accept="image/*" hidden onchange="window.selecionarImagemTema('${campo}', this)"></label>
+            <button type="button" class="tema-item-btn rd-ajustar-img" title="Ajustar (zoom, girar, centralizar)" aria-label="Ajustar imagem" ${semImagem ? 'disabled' : ''} onclick="event.stopPropagation(); window.rdAjustarImgTema('${campo}')"><i class="fas fa-crop-simple"></i> Ajustar</button>
+            <button type="button" class="tema-item-btn" title="Sem imagem" aria-label="Sem imagem" ${semImagem ? 'disabled' : ''} onclick="window.semImagemTema('${campo}')"><i class="fas fa-ban"></i> Sem imagem</button>
+            <button type="button" class="tema-item-btn" title="Retomar padrão" aria-label="Retomar padrão" ${temPropria ? '' : 'disabled'} onclick="window.limparImagemTema('${campo}')"><i class="fas fa-undo"></i> Retomar padrão</button>
         </div>
     </div>`;
 }
@@ -15271,6 +15273,12 @@ async function carregarCardapios() {
         window.__cardapios.forEach(c => { if (c.id !== 'padrao' && !c.marca) c.marca = ++maior; });
     } catch (e) { console.warn('Cardápios:', e); }
     renderSeletoresCardapio();
+    // Os nomes dos cardápios só chegam agora: refaz as listas que já mostravam "Padrão".
+    try { window.renderCatsTable?.(); } catch (e) {}
+    try { window.renderProdsTable?.(); } catch (e) {}
+    try { window.renderAvisosTable?.(); } catch (e) {}
+    try { window.renderizarExcecoesAgendaLista?.(); } catch (e) {}
+    try { window.renderOrcamentoMenu?.(); } catch (e) {}
 }
 window.carregarCardapios = carregarCardapios;
 async function salvarCardapios() {
@@ -15293,6 +15301,7 @@ function renderSeletoresCardapio() {
         </div>`;
     });
     renderCardapiosCategoria('ac', [window.__cardapioAdmin === 'todos' ? 'padrao' : window.__cardapioAdmin]);
+    try { window.rdBarraAtualizarCards?.(); } catch (e) {}
 }
 window.escolherCardapioAdmin = function(id) {
     window.__cardapioAdmin = id;
@@ -17564,7 +17573,9 @@ window.renderGastosLancamentosLista = function() {
     const cel = (rot, val, cls = '') => `<div class="rd-gl-c ${cls}"><span class="rd-rl">${rot}</span><span class="rd-gl-v">${val}</span></div>`;
     const linhas = lista.map(l => {
         const t = Number(l.valorTotal) || 0; total += t;
-        const nota = l.notaFiscalUrl ? `<a href="${/^https?:\/\//i.test(l.notaFiscalUrl) || /^data:/i.test(l.notaFiscalUrl) ? escapeHTMLGasto(l.notaFiscalUrl) : 'https://' + escapeHTMLGasto(l.notaFiscalUrl)}" target="_blank" rel="noopener" class="rd-nota" onclick="event.stopPropagation();"><i class="fas fa-paperclip"></i> abrir</a>` : '—';
+        let nota = l.notaFiscalUrl ? `<a href="${/^https?:\/\//i.test(l.notaFiscalUrl) || /^data:/i.test(l.notaFiscalUrl) ? escapeHTMLGasto(l.notaFiscalUrl) : 'https://' + escapeHTMLGasto(l.notaFiscalUrl)}" target="_blank" rel="noopener" class="rd-nota" onclick="event.stopPropagation();">${/^data:/i.test(l.notaFiscalUrl) ? '<i class="fas fa-image"></i> foto' : '<i class="fas fa-link"></i> link'}</a>` : '';
+        const anx = Array.isArray(l.notaAnexos) ? l.notaAnexos.map((x, i) => `<button type="button" class="rd-nota" title="${escapeHTMLGasto(x.nome || 'anexo')}" onclick="event.stopPropagation(); window.rdAbrirAnexoSalvo('${l.id}', ${i})"><i class="fas fa-${/pdf/i.test(x.tipo || x.nome || '') ? 'file-pdf' : /xml/i.test(x.tipo || x.nome || '') ? 'file-code' : 'image'}"></i> ${/pdf/i.test(x.tipo || x.nome || '') ? 'PDF' : /xml/i.test(x.tipo || x.nome || '') ? 'XML' : 'foto'}</button>`).join('') : '';
+        nota = (nota + anx) || '—';
         return `<div class="rd-gl" data-lanc-id="${l.id}">
             <div class="rd-gl-item"><b>${escapeHTMLGasto(l.itemNome || '')}</b></div>
             ${cel('Marca', escapeHTMLGasto(l.marca || l.nome || '—'))}
@@ -18675,7 +18686,8 @@ document.addEventListener('change', e => {
     const row = sel.closest('.gasto-lote-row'); const un = row?.querySelector('.gasto-lote-un'); if (!un) return;
     const it = (allGastosItens || []).find(x => x.id === sel.value);
     const med = it?.medida || 'Misto';
-    un.innerHTML = rdOpcoesUnGasto(med, (UN_GASTO[med] || [])[0]);
+    const temMedida = !!String(row.querySelector('.gasto-lote-med-v')?.value || '').trim();
+    un.innerHTML = rdOpcoesUnGasto(med, temMedida && UN_GASTO.Misto.includes(un.value) ? un.value : (UN_GASTO[med] || [])[0]);
     rdTituloLinhaGasto(row);
 });
 (function() {
@@ -18705,7 +18717,7 @@ function rdTituloLinhaGasto(row) {
     const cab = row?.querySelector('.rd-gl-cab'); if (!cab) return;
     const sel = row.querySelector('.gasto-lote-item');
     const op = sel && sel.selectedOptions && sel.selectedOptions[0];
-    const nome = sel && sel.value && op && sel.value !== window.SENTINELA_ADICIONAR_GASTO ? op.textContent : 'Novo item';
+    const nome = sel && sel.value && op && sel.value !== window.SENTINELA_ADICIONAR_GASTO ? op.textContent : (row.dataset.ntDesc ? rdNomeProprio(row.dataset.ntDesc) : 'Novo item');
     const tot = Number(row.querySelector('.gasto-lote-total')?.value || 0);
     cab.querySelector('span').textContent = nome;
     cab.querySelector('b').textContent = `R$ ${tot.toFixed(2).replace('.', ',')}`;
@@ -20017,8 +20029,7 @@ window.ajustarMolduraPrevia = function() {
         });
         const loc = casarLocal(nota.local || '');
         window.__rdNota = { nota, linhas, local: loc.local, localNovo: false, localNovoNome: titulo(nota.local || ''), stLocal: loc.st, localOriginal: nota.local, data: nota.data, nf: nota.url || (nota.chave ? `Chave ${nota.chave}` : '') };
-        rdRenderRevisao();
-        window.openModal('rd-modal-nota');
+        window.rdNotaNoLancamento();
     }
     const chip = st => ({
         ok: '<span class="rd-nt-st ok"><i class="fas fa-check"></i> Confere</span>',
@@ -20296,7 +20307,7 @@ window.ajustarMolduraPrevia = function() {
         try { const nota = lerTexto(t); window.closeModal('rd-modal-nota-in'); montarRevisao(nota); }
         catch (e) { window.showToast('Não encontrei os itens nesse texto. Tente o XML da nota.', true); }
     };
-    window.__rdNotaTeste = { lerXml, lerTexto, montarRevisao, textoDoPdf, lerFoto, mesclarFoto, notaSoDaFoto };
+    window.__rdNotaTeste = { lerXml, lerTexto, montarRevisao, textoDoPdf, lerFoto, mesclarFoto, notaSoDaFoto, textoDaFoto, lerMapa, gravarMapa, norm };
     // Botão no "Lançar gastos"
     const campos = document.querySelector('#modal-gastos-lote .gastos-lote-campos-unicos');
     if (campos && !document.getElementById('rd-nt-btn')) campos.insertAdjacentHTML('beforebegin', `<div class="rd-nt-barra"><button type="button" id="rd-nt-btn" class="btn btn-outline" onclick="window.rdImportarNota()"><i class="fas fa-file-import"></i> Importar nota fiscal</button><small>Preenche os itens a partir do PDF, do XML ou do texto da nota. Você revisa antes de salvar.</small></div>`);
@@ -20653,3 +20664,642 @@ function rdTagOnde(txt) {
     else if (!/^padr[aã]o/i.test(card)) i = 1 + ((i - (lista.findIndex(x => /^padr/i.test(x)) < i ? 1 : 0)) % 6 + 6) % 6;
     return `<span class="rd-onde c${i}">${escapeHtmlPedido(t)}</span>`;
 }
+
+// =====================================================================
+// rd30 (2026-12-09 noite)
+// Barra padrão em cada aba: abas | cardápio (campo de seleção) | buscar à
+// direita. Categorias e Comunicados agrupados por cardápio, em caixas.
+// Datas específicas com dias, dias da semana e situação. Celular: 3 atalhos
+// + "Mais", na ordem que cada admin escolher.
+// =====================================================================
+function rdNomeCardCurto(c) { if (!c) return ''; if (c.id === 'padrao') return 'Padrão'; return String(c.nome || c.id).replace(/^Card[aá]pio\s*[-–—:·]?\s*/i, '').trim() || String(c.nome || c.id); }
+function rdOpcoesCardBarra(semTodos) {
+    const cards = window.__cardapios || [];
+    let atual = window.__cardapioAdmin || 'padrao';
+    if (semTodos && atual === 'todos') atual = 'padrao';
+    const ops = cards.map(c => `<option value="${c.id}" ${c.id === atual ? 'selected' : ''}>${escapeHtmlPedido(rdNomeCardCurto(c))}${c.ativo === false ? ' (pausado)' : ''}</option>`);
+    if (!semTodos) ops.push(`<option value="todos" ${atual === 'todos' ? 'selected' : ''}>Todos os cardápios</option>`);
+    return ops.join('');
+}
+window.rdBarraAtualizarCards = function() {
+    const varios = (window.__cardapios || []).length > 1;
+    document.querySelectorAll('.rd-barra-card').forEach(l => {
+        l.classList.toggle('rd-oculto-r30', !varios);
+        const s = l.querySelector('select'); if (!s) return;
+        const html = rdOpcoesCardBarra(l.dataset.semTodos === '1');
+        if (s.__rdHtml !== html) { s.innerHTML = html; s.__rdHtml = html; }
+    });
+};
+window.rdBarraBusca = function(inp) { inp?.closest('.rd-barra-busca')?.classList.toggle('tem', !!inp.value); };
+window.rdBarraLimpar = function(btn) {
+    const inp = btn.closest('.rd-barra-busca')?.querySelector('input'); if (!inp) return;
+    inp.value = '';
+    ['input', 'keyup', 'change'].forEach(t => inp.dispatchEvent(new Event(t, { bubbles: true })));
+    window.rdBarraBusca(inp);
+};
+function rdMontarBarra(abaId, { seg, card, semTodos, busca, esconder }) {
+    const aba = document.getElementById(abaId); if (!aba || aba.querySelector(':scope > .rd-barra')) return;
+    const barra = document.createElement('div'); barra.className = 'rd-barra' + (seg ? ' com-seg' : '') + (card ? ' com-card' : '') + (busca ? ' com-busca' : '');
+    const topo = aba.querySelector(':scope > .rd-topo');
+    if (topo) topo.after(barra); else aba.prepend(barra);
+    if (seg) barra.appendChild(seg);
+    if (card) barra.insertAdjacentHTML('beforeend', `<label class="rd-barra-card" data-sem-todos="${semTodos ? 1 : 0}" title="Cardápio"><i class="fas fa-book-open"></i><select aria-label="Cardápio" onchange="window.escolherCardapioAdmin(this.value)"></select></label>`);
+    if (busca) {
+        const w = document.createElement('div'); w.className = 'rd-barra-busca';
+        w.innerHTML = '<i class="fas fa-search rd-barra-lupa"></i><button type="button" class="rd-barra-x" aria-label="Limpar busca" title="Limpar busca" onclick="window.rdBarraLimpar(this)"><i class="fas fa-xmark"></i></button>';
+        w.insertBefore(busca, w.lastElementChild);
+        busca.addEventListener('input', () => window.rdBarraBusca(busca));
+        busca.setAttribute('autocomplete', 'off');
+        barra.appendChild(w);
+    }
+    const oculto = document.createElement('div'); oculto.className = 'rd-barra-oculto'; oculto.hidden = true;
+    barra.after(oculto);
+    (esconder || []).filter(Boolean).forEach(el => { el.classList.remove('rd-fc-auto'); oculto.appendChild(el); });
+    return barra;
+}
+(function() {
+    const q = s => document.querySelector(s);
+    const bo = q('#search-orcamento'); if (bo) bo.placeholder = 'Buscar item...';
+    rdMontarBarra('t-orcamentos', { card: true, semTodos: true, busca: q('#search-orcamento'), esconder: [q('#t-orcamentos > .rd-fc-auto'), q('#t-orcamentos > .seletor-cardapio-admin'), q('#t-orcamentos > .orcamento-header-panel')] });
+    rdMontarBarra('t-prods', { seg: q('#t-prods > .rd-seg'), busca: q('#search-prod'), esconder: [q('#t-prods > .rd-filtros-card'), q('#t-prods > .seletor-cardapio-admin')] });
+    rdMontarBarra('t-cats', { seg: q('#t-cats > .rd-seg'), busca: q('#search-cat'), esconder: [q('#t-cats > .rd-filtros-card'), q('#t-cats > .seletor-cardapio-admin')] });
+    rdMontarBarra('t-cupons', { seg: q('#t-cupons > .rd-seg'), busca: q('#search-cupom'), esconder: [q('#t-cupons > .rd-filtros-card')] });
+    rdMontarBarra('t-avisos', { seg: q('#t-avisos > .rd-seg'), busca: q('#search-aviso'), esconder: [q('#t-avisos > .rd-filtros-card'), q('#t-avisos > .seletor-cardapio-admin')] });
+    rdMontarBarra('t-horarios', { seg: q('#t-horarios .horarios-tabs'), card: true, esconder: [q('#t-horarios > .rd-fc-auto'), q('#t-horarios > .seletor-cardapio-admin')] });
+    window.rdBarraAtualizarCards();
+    const esc = window.escolherCardapioAdmin;
+    window.escolherCardapioAdmin = function() { const r = esc.apply(this, arguments); try { window.rdBarraAtualizarCards(); } catch (e) {} return r; };
+})();
+
+// ---------- Agrupar por cardápio (Categorias e Comunicados) ----------
+function rdAgruparPorCardapio(box, selLinha, cardDe, palavras, buscando) {
+    if (!box) return;
+    const cards = window.__cardapios || [];
+    box.classList.remove('rd-agrupado');
+    if (cards.length <= 1) return;
+    const cab = box.querySelector(':scope > .rd-bxh'); if (!cab) return;
+    const linhas = [...box.querySelectorAll(':scope > ' + selLinha)];
+    const grupos = new Map(cards.map(c => [c.id, []]));
+    linhas.forEach(l => { let id = cardDe(l) || 'padrao'; if (!grupos.has(id)) grupos.set(id, []); grupos.get(id).push(l); });
+    const frag = document.createDocumentFragment();
+    grupos.forEach((ls, id) => {
+        if (!ls.length && buscando) return;
+        const c = cards.find(x => x.id === id) || { id, nome: id };
+        const g = document.createElement('div'); g.className = 'rd-cgrp'; g.dataset.cardapio = id;
+        g.innerHTML = `<div class="rd-cgrp-cab">${rdTagOnde(rdNomeCardCurto(c))}<span class="rd-cgrp-n">${ls.length} ${ls.length === 1 ? palavras[0] : palavras[1]}</span>${c.ativo === false ? '<span class="rd-pill n">Pausado no site</span>' : ''}</div>`;
+        if (ls.length) { g.appendChild(cab.cloneNode(true)); ls.forEach(l => g.appendChild(l)); }
+        else g.insertAdjacentHTML('beforeend', `<div class="rd-cgrp-vazio">Nenhum${palavras[2] || ''} ${palavras[0]} neste cardápio.</div>`);
+        frag.appendChild(g);
+    });
+    box.innerHTML = ''; box.appendChild(frag); box.classList.add('rd-agrupado');
+}
+(function() {
+    const orig = window.renderCatsTable;
+    window.renderCatsTable = function() {
+        window.__catCard = '';
+        const r = orig.apply(this, arguments);
+        try {
+            rdAgruparPorCardapio(document.getElementById('tbl-categorias'), '.rd-catr', l => { const c = globalCategories.find(x => x.id === l.dataset.catId); return c ? cardapioDaCategoriaAdmin(c) : 'padrao'; }, ['categoria', 'categorias', 'a'], !!(document.getElementById('search-cat')?.value || '').trim());
+        } catch (e) { console.warn('Categorias por cardápio:', e); }
+        return r;
+    };
+})();
+// Arrastar: só dentro da caixa do cardápio; a ordem salva segue a lista toda.
+window.rdCatArrastar = function(ev, id) {
+    if (ev.pointerType === 'mouse' && ev.button !== 0) return;
+    ev.preventDefault();
+    const row = ev.currentTarget.closest('.rd-catr'); const box = row?.parentElement; if (!row || !box) return;
+    let mexeu = false;
+    row.classList.add('rd-arrastando'); document.body.style.userSelect = 'none';
+    const mover = e => {
+        e.preventDefault(); mexeu = true;
+        const outras = [...box.querySelectorAll(':scope > .rd-catr')].filter(r => r !== row);
+        for (const r of outras) { const rc = r.getBoundingClientRect(); if (e.clientY < rc.top + rc.height / 2) { if (row.nextElementSibling !== r) box.insertBefore(row, r); return; } }
+        const ult = outras[outras.length - 1]; if (ult && ult.nextElementSibling !== row) ult.after(row);
+    };
+    const soltar = async () => {
+        document.removeEventListener('pointermove', mover, true); document.removeEventListener('pointerup', soltar, true); document.removeEventListener('pointercancel', soltar, true);
+        row.classList.remove('rd-arrastando'); document.body.style.userSelect = '';
+        if (!mexeu) return;
+        const ids = [...document.querySelectorAll('#tbl-categorias .rd-catr')].map(r => r.dataset.catId);
+        const mudaram = [];
+        ids.forEach((cid, i) => { const c = globalCategories.find(x => x.id === cid); if (c && c.ordem !== i) { c.ordem = i; mudaram.push([cid, i]); } });
+        try { await Promise.all(mudaram.map(([cid, i]) => updateDoc(doc(db, 'categorias', cid), { ordem: i }))); }
+        catch (e) { console.error(e); customAlert('Não foi possível salvar a nova ordem das categorias.', 'Atenção'); syncCats(); }
+    };
+    document.addEventListener('pointermove', mover, true); document.addEventListener('pointerup', soltar, true); document.addEventListener('pointercancel', soltar, true);
+};
+(function() {
+    const orig = window.renderAvisosTable;
+    window.renderAvisosTable = function() {
+        window.__avisoCard = '';
+        const r = orig.apply(this, arguments);
+        try {
+            const box = document.getElementById('tbl-avisos');
+            // Caixa de seleção à esquerda, no meio da altura da linha
+            box?.querySelectorAll('.rd-avr > .rd-av-camp').forEach(camp => {
+                const ck = camp.querySelector('input.row-checkbox'); if (!ck || camp.querySelector(':scope > .rd-av-sel')) return;
+                const sel = document.createElement('label'); sel.className = 'rd-av-sel'; sel.appendChild(ck);
+                const corpo = document.createElement('div'); corpo.className = 'rd-av-corpo';
+                [...camp.childNodes].forEach(n => corpo.appendChild(n));
+                camp.append(sel, corpo);
+                corpo.querySelectorAll('.rd-av-ck').forEach(l => { if (!l.textContent.trim()) l.remove(); });
+            });
+            rdAgruparPorCardapio(box, '.rd-avr', l => ((allAvisos || []).find(a => a.id === l.dataset.avisoId) || {}).cardapio || 'padrao', ['comunicado', 'comunicados', ''], !!(document.getElementById('search-aviso')?.value || '').trim());
+        } catch (e) { console.warn('Comunicados por cardápio:', e); }
+        return r;
+    };
+})();
+
+// ---------- Datas específicas: quantos dias, dias da semana e situação ----------
+(function() {
+    const SEM = ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb'];
+    const dia = iso => new Date(`${iso}T12:00:00`);
+    const extras = () => {
+        const grupos = window.__gruposExcecao || []; const hoje = dataHojeAgendaKey();
+        document.querySelectorAll('#t-horarios .rd-exc').forEach(card => {
+            if (card.querySelector('.rd-exc-info')) return;
+            const b = card.querySelector('[onclick*="deletarGrupoExcecao("]'); const m = b && b.getAttribute('onclick').match(/\((\d+)\)/); if (!m) return;
+            const g = grupos[+m[1]]; if (!g) return;
+            const d0 = dia(g.ini), d1 = dia(g.fim), dh = dia(hoje);
+            const n = Math.round((d1 - d0) / 864e5) + 1;
+            const sem = n === 1 ? SEM[d0.getDay()] : (n < 7 ? `${SEM[d0.getDay()]} a ${SEM[d1.getDay()]}` : 'todos os dias da semana');
+            let st;
+            if (g.fim < hoje) st = '<span class="rd-pill n">Encerrada</span>';
+            else if (g.ini <= hoje) { const r = Math.round((d1 - dh) / 864e5); st = n === 1 || r === 0 ? '<span class="rd-pill g">Hoje</span>' : `<span class="rd-pill g">Em andamento · ${r === 1 ? 'termina amanhã' : `faltam ${r + 1} dias`}</span>`; }
+            else { const f = Math.round((d0 - dh) / 864e5); st = `<span class="rd-pill b">${f === 1 ? 'Começa amanhã' : `Começa em ${f} dias`}</span>`; }
+            card.querySelector('.rd-exc-tit')?.insertAdjacentHTML('afterend', `<div class="rd-exc-info"><span class="rd-exc-qd"><i class="far fa-calendar"></i> ${n} ${n === 1 ? 'dia' : 'dias'} · ${sem}</span>${st}</div>`);
+            const vale = card.querySelector('.rd-exc-vale');
+            if (vale) {
+                const c = (window.__cardapios || []).find(x => x.id === g.cardapio) || { id: g.cardapio, nome: g.cardapio };
+                const partes = vale.textContent.split(' · '); const resto = partes.slice(1).join(' · ').trim();
+                vale.innerHTML = `${rdTagOnde(rdNomeCardCurto(c))}<span class="rd-exc-cats2">${escapeHtmlPedido(resto)}</span>`;
+            }
+        });
+    };
+    const orig = window.renderizarExcecoesAgendaLista;
+    window.renderizarExcecoesAgendaLista = function() { const r = orig.apply(this, arguments); try { extras(); } catch (e) { console.warn(e); } return r; };
+})();
+
+// ---------- Celular: 3 atalhos + "Mais", na ordem de cada admin ----------
+const RD_MENUS = [
+    ['t-pedidos', 'Pedidos', 'fa-clipboard-list', 'pedidos'], ['t-orcamentos', 'Orçamentos', 'fa-calculator'], ['t-clientes', 'Clientes', 'fa-users'],
+    ['t-estoque-prod', 'Estoque', 'fa-boxes-stacked', 'estoque'], ['t-prods', 'Produtos', 'fa-cookie-bite'], ['t-cupons', 'Cupons', 'fa-ticket-alt'],
+    ['t-avisos', 'Comunicados', 'fa-bullhorn'], ['t-horarios', 'Horários', 'fa-clock'], ['t-tema', 'Layout', 'fa-palette'],
+    ['t-gastos', 'Gastos', 'fa-receipt'], ['t-fechamento', 'Fechamento', 'fa-scale-balanced']
+];
+function rdMenuChave() { try { const u = auth.currentUser; return String((u && (u.email || u.uid)) || 'admin').toLowerCase(); } catch (e) { return 'admin'; } }
+function rdMenuOrdem() {
+    let o = window.__rdMenuOrdem;
+    if (!o) { try { o = JSON.parse(localStorage.getItem('favu_menu_ordem::' + rdMenuChave()) || 'null'); } catch (e) { o = null; } }
+    const ids = RD_MENUS.map(m => m[0]);
+    o = (Array.isArray(o) ? o : []).filter((id, i, a) => ids.includes(id) && a.indexOf(id) === i);
+    ids.forEach(id => { if (!o.includes(id)) o.push(id); });
+    return o;
+}
+async function rdMenuSalvar(o) {
+    window.__rdMenuOrdem = o;
+    try { localStorage.setItem('favu_menu_ordem::' + rdMenuChave(), JSON.stringify(o)); } catch (e) {}
+    rdMenuMontar();
+    try { await setDoc(doc(db, 'config', 'menus_admin'), { [rdMenuChave().replace(/[.#$/[\]~*]/g, '_')]: o, atualizadoEm: Date.now() }, { merge: true }); } catch (e) { console.warn('Ordem dos menus:', e); }
+}
+async function rdMenuCarregar() {
+    try {
+        const s = await getDoc(doc(db, 'config', 'menus_admin'));
+        const v = s.exists() ? s.data()[rdMenuChave().replace(/[.#$/[\]~*]/g, '_')] : null;
+        if (Array.isArray(v) && !document.querySelector('#rd-mais .rd-sheet.editando')) {
+            window.__rdMenuOrdem = v;
+            try { localStorage.setItem('favu_menu_ordem::' + rdMenuChave(), JSON.stringify(v)); } catch (e) {}
+            rdMenuMontar();
+        }
+    } catch (e) {}
+}
+function rdMenuBadges() {
+    const val = k => Number(document.querySelector(`#rd-side [data-rd-n="${k}"]`)?.textContent) || 0;
+    const naBarra = rdMenuOrdem().slice(0, 3);
+    const fora = RD_MENUS.filter(m => m[3] && !naBarra.includes(m[0])).reduce((s, m) => s + val(m[3]), 0);
+    document.querySelectorAll('[data-rd-n="mais"]').forEach(b => { b.textContent = fora || ''; });
+}
+function rdMenuMontar() {
+    const o = rdMenuOrdem();
+    const info = id => RD_MENUS.find(m => m[0] === id);
+    const nav = document.getElementById('rd-bnav');
+    if (nav) {
+        const v = k => document.querySelector(`#rd-side [data-rd-n="${k}"]`)?.textContent || '';
+        nav.innerHTML = o.slice(0, 3).map(id => { const [t, n, ic, bd] = info(id); return `<a class="rd-blink" data-tab="${t}" onclick="window.rdIr('${t}')"><span class="rd-bic"><i class="fas ${ic}"></i>${bd ? `<b class="rd-n" data-rd-n="${bd}">${v(bd)}</b>` : ''}</span><span class="rd-bl">${n}</span></a>`; }).join('')
+            + '<a class="rd-blink rd-blink-mais" data-mais="1" onclick="window.rdMais(true)"><span class="rd-bic"><i class="fas fa-ellipsis"></i><b class="rd-n" data-rd-n="mais"></b></span><span class="rd-bl">Mais</span></a>';
+        nav.classList.add('rd-bnav4');
+    }
+    const grade = document.querySelector('#rd-mais .rd-mais-grade');
+    if (grade) {
+        const sair = grade.querySelector('.sair');
+        const links = [...grade.querySelectorAll('a[data-tab]')];
+        o.forEach(id => { const a = links.find(x => x.dataset.tab === id); if (a) grade.insertBefore(a, sair); });
+    }
+    rdMenuBadges();
+    try { rdMarcarAba(document.querySelector('#admin-panel .tab-pane.active')?.id || 't-pedidos'); } catch (e) {}
+}
+(function() {
+    const cab = document.querySelector('#rd-mais .rd-sheet-cab');
+    if (cab && !cab.querySelector('.rd-mais-ed')) {
+        const tit = cab.querySelector('b'); if (tit) tit.textContent = 'Menus';
+        const x = cab.querySelector('.rd-x');
+        const grupo = document.createElement('div'); grupo.className = 'rd-sheet-btns';
+        grupo.innerHTML = '<button type="button" class="rd-x rd-mais-ed" onclick="window.rdMenuEditar()" title="Organizar os menus" aria-label="Organizar os menus"><i class="fas fa-pen"></i></button>';
+        x.before(grupo); grupo.appendChild(x);
+        x.setAttribute('onclick', 'window.rdMenuEditar(false); window.rdMais(false)');
+    }
+    const side = document.getElementById('rd-side');
+    if (side) new MutationObserver(rdMenuBadges).observe(side, { subtree: true, childList: true, characterData: true });
+    rdMenuMontar();
+    onAuthStateChanged(auth, u => { if (u) { window.__rdMenuOrdem = null; rdMenuMontar(); rdMenuCarregar(); } });
+})();
+function rdMoMarcar(lista) {
+    const its = [...lista.querySelectorAll('.rd-mo-it')];
+    its.forEach((it, i) => { it.querySelector('.rd-mo-n').textContent = i + 1; it.classList.toggle('na-barra', i < 3); });
+    const sep = lista.querySelector('.rd-mo-sep');
+    if (sep && its[2] && its[2].nextElementSibling !== sep) its[2].after(sep);
+}
+window.rdMenuEditar = function(abrir) {
+    const sheet = document.querySelector('#rd-mais .rd-sheet'); if (!sheet) return;
+    const editando = sheet.classList.contains('editando');
+    if (abrir === false || (abrir === undefined && editando)) {
+        if (editando && abrir === undefined) { // ✓ salvar
+            const o = [...sheet.querySelectorAll('.rd-mo-it')].map(it => it.dataset.tab);
+            rdMenuSalvar(o);
+            window.showToast?.('Ordem dos menus salva.');
+        }
+        sheet.classList.remove('editando');
+        sheet.querySelector('.rd-mais-org')?.remove();
+        const ed = sheet.querySelector('.rd-mais-ed'); if (ed) { ed.innerHTML = '<i class="fas fa-pen"></i>'; ed.title = 'Organizar os menus'; ed.classList.remove('salvar'); }
+        return;
+    }
+    const o = rdMenuOrdem();
+    const org = document.createElement('div'); org.className = 'rd-mais-org';
+    org.innerHTML = `<p class="rd-mo-dica">Arraste pela alça para mudar a ordem. Os <b>3 primeiros</b> ficam na barra de baixo; os outros, no botão <b>Mais</b>.</p>
+        <div class="rd-mo-lista">${o.map(id => { const [t, n, ic] = RD_MENUS.find(m => m[0] === id); return `<div class="rd-mo-it" data-tab="${t}"><span class="rd-mo-n"></span><i class="fas ${ic} rd-mo-ic"></i><span class="rd-mo-nome">${n}</span><span class="rd-mo-onde"><span class="b">Na barra</span><span class="m">No Mais</span></span><button type="button" class="rd-mo-grip" aria-label="Arrastar ${n}" onpointerdown="window.rdMenuArrastar(event)"><i class="fas fa-grip-vertical"></i></button></div>`; }).join('')}<div class="rd-mo-sep"><span>No botão Mais</span></div></div>
+        <div class="rd-mo-acoes"><button type="button" class="btn btn-outline" onclick="window.rdMenuPadrao()">Ordem padrão</button><button type="button" class="btn btn-primary" onclick="window.rdMenuEditar()"><i class="fas fa-check"></i> Salvar</button></div>`;
+    sheet.querySelector('.rd-mais-grade').after(org);
+    rdMoMarcar(org.querySelector('.rd-mo-lista'));
+    sheet.classList.add('editando');
+    const ed = sheet.querySelector('.rd-mais-ed'); if (ed) { ed.innerHTML = '<i class="fas fa-check"></i>'; ed.title = 'Salvar a ordem'; ed.classList.add('salvar'); }
+};
+window.rdMenuPadrao = function() {
+    const lista = document.querySelector('#rd-mais .rd-mo-lista'); if (!lista) return;
+    const sep = lista.querySelector('.rd-mo-sep');
+    RD_MENUS.forEach(m => { const it = lista.querySelector(`.rd-mo-it[data-tab="${m[0]}"]`); if (it) lista.insertBefore(it, sep); });
+    rdMoMarcar(lista);
+};
+window.rdMenuArrastar = function(ev) {
+    if (ev.pointerType === 'mouse' && ev.button !== 0) return;
+    ev.preventDefault();
+    const it = ev.currentTarget.closest('.rd-mo-it'); const lista = it?.parentElement; if (!it || !lista) return;
+    it.classList.add('arrastando');
+    const sheet = lista.closest('.rd-sheet');
+    const mover = e => {
+        e.preventDefault();
+        const outras = [...lista.querySelectorAll('.rd-mo-it')].filter(x => x !== it);
+        let antes = null;
+        for (const r of outras) { const rc = r.getBoundingClientRect(); if (e.clientY < rc.top + rc.height / 2) { antes = r; break; } }
+        if (antes) { if (it.nextElementSibling !== antes) lista.insertBefore(it, antes); }
+        else { const ult = outras[outras.length - 1]; if (ult && ult.nextElementSibling !== it) ult.after(it); }
+        rdMoMarcar(lista);
+        // rola a janela perto das bordas
+        if (sheet) { const sr = sheet.getBoundingClientRect(); if (e.clientY < sr.top + 50) sheet.scrollTop -= 8; else if (e.clientY > sr.bottom - 50) sheet.scrollTop += 8; }
+    };
+    const soltar = () => {
+        document.removeEventListener('pointermove', mover, true); document.removeEventListener('pointerup', soltar, true); document.removeEventListener('pointercancel', soltar, true);
+        it.classList.remove('arrastando'); rdMoMarcar(lista);
+    };
+    document.addEventListener('pointermove', mover, { capture: true, passive: false }); document.addEventListener('pointerup', soltar, true); document.addEventListener('pointercancel', soltar, true);
+};
+(function() {
+    const mais = window.rdMais;
+    window.rdMais = function(abrir) { if (!abrir) { try { window.rdMenuEditar(false); } catch (e) {} } return mais.apply(this, arguments); };
+})();
+
+// =====================================================================
+// rd31 (2026-12-09 noite) · Nota fiscal direto no "Lançar gastos"
+//  · Escolher o PDF/XML, a foto do cupom ou colar o texto preenche as
+//    linhas na hora — sem janela de prévia. O que precisa de atenção fica
+//    marcado na própria linha: "Confira" (amarelo, o app acha que é esse)
+//    e "Escolha" (vermelho, não achou no cadastro). Ao escolher, a marca some.
+//  · Os arquivos usados ficam anexados à nota (junto com o link), e dá para
+//    anexar outros. Tudo é salvo ao clicar em "Salvar todos".
+// =====================================================================
+(function() {
+    const T = () => window.__rdNotaTeste || {};
+    const esc = s => escapeHtmlPedido(String(s ?? ''));
+    const ehImg = f => /^image\//.test(f.type || '') || /\.(jpe?g|png|webp|heic)$/i.test(f.name || '');
+    const ehDoc = f => !ehImg(f);
+    const normU = u => { const x = String(u || '').trim(); if (!x) return 'un'; const l = x.toLowerCase(); return l === 'l' || l === 'lt' ? 'L' : l === 'gr' ? 'g' : l; };
+    window.__rdLoteAnexos = [];
+    window.__rdNotaBase = null;
+
+    // ---------- Anexos ----------
+    const iconeAnexo = a => /pdf/i.test(a.tipo || a.nome || '') ? 'fa-file-pdf' : /xml/i.test(a.tipo || a.nome || '') ? 'fa-file-code' : 'fa-image';
+    function chipsAnexos(lista, onde) {
+        return lista.map((a, i) => `<span class="rd-anx" title="${esc(a.nome)}"><button type="button" class="rd-anx-abrir" onclick="window.rdAbrirAnexo('${onde}', ${i})"><i class="fas ${iconeAnexo(a)}"></i><span>${esc(a.nome)}</span></button><button type="button" class="rd-anx-x" aria-label="Tirar anexo" title="Tirar anexo" onclick="window.rdTirarAnexo('${onde}', ${i})"><i class="fas fa-xmark"></i></button></span>`).join('');
+    }
+    const listaDe = onde => onde === 'edit' ? (window.__rdEditAnexos = window.__rdEditAnexos || []) : window.__rdLoteAnexos;
+    window.rdRenderAnexos = function(onde) {
+        const box = document.getElementById(onde === 'edit' ? 'rd-anx-edit' : 'rd-anx-lote'); if (!box) return;
+        const l = listaDe(onde);
+        box.innerHTML = l.length ? chipsAnexos(l, onde) : '';
+        box.classList.toggle('vazio', !l.length);
+    };
+    window.rdAddAnexos = function(onde, files) {
+        const l = listaDe(onde);
+        [...files].forEach(f => { if (!l.some(a => a.file && a.file.name === f.name && a.file.size === f.size)) l.push({ file: f, nome: f.name || 'anexo', tipo: f.type || '' }); });
+        window.rdRenderAnexos(onde);
+        if (onde === 'edit') window.__rdEditAnexosMudou = true;
+    };
+    window.rdAnexarInput = function(onde, inp) { window.rdAddAnexos(onde, inp.files || []); inp.value = ''; };
+    window.rdTirarAnexo = function(onde, i) { listaDe(onde).splice(i, 1); if (onde === 'edit') window.__rdEditAnexosMudou = true; window.rdRenderAnexos(onde); };
+    window.rdAbrirAnexo = async function(onde, i, lista) {
+        const a = lista || listaDe(onde)[i]; if (!a) return;
+        const w = window.open('', '_blank');
+        try {
+            let url = a.url;
+            if (a.file) url = URL.createObjectURL(a.file);
+            else if (!url && a.id) {
+                const s = await getDoc(doc(db, 'gastos_anexos', a.id));
+                const dados = s.exists() ? s.data().dados : '';
+                if (dados) { const b = await (await fetch(dados)).blob(); url = URL.createObjectURL(b); }
+            }
+            if (!url) { if (w) w.close(); return window.showToast('Não encontrei esse anexo.', true); }
+            if (w) w.location.href = url; else window.open(url, '_blank');
+        } catch (e) { if (w) w.close(); window.showToast('Não foi possível abrir o anexo.', true); }
+    };
+    window.rdAbrirAnexoSalvo = function(lancId, i) {
+        const l = (allGastosLancamentos || []).find(x => x.id === lancId);
+        const a = l && Array.isArray(l.notaAnexos) ? l.notaAnexos[i] : null;
+        if (a) window.rdAbrirAnexo('', 0, a);
+    };
+    // Sobe um arquivo: Storage; se não der, guarda numa coleção própria (não pesa no lançamento).
+    async function subirAnexo(a) {
+        if (!a.file) return { nome: a.nome, tipo: a.tipo, ...(a.url ? { url: a.url } : {}), ...(a.id ? { id: a.id } : {}) };
+        let f = a.file;
+        if (ehImg(f)) { try { f = await window.compressImage(f, 1800, 1800, 0.8); } catch (e) {} }
+        const nome = String(a.nome || f.name || 'anexo').replace(/[^\w.\-]+/g, '_');
+        if (!window.__storageIndisponivel) {
+            try {
+                const r = ref(storage, `notas/${Date.now()}_${nome}`);
+                const tempo = (p, ms) => Promise.race([p, new Promise((_, er) => setTimeout(() => er(new Error('tempo')), ms))]);
+                const snap = await tempo(uploadBytes(r, f, { contentType: f.type || a.tipo || 'application/octet-stream' }), 25000);
+                const url = await tempo(getDownloadURL(snap.ref), 10000);
+                if (!url) throw new Error('sem endereço');
+                return { nome: a.nome, tipo: f.type || a.tipo || '', url };
+            } catch (e) { window.__storageIndisponivel = true; console.warn('Storage (anexo):', e); }
+        }
+        const dados = await window.fileToDataURL(f);
+        if (dados.length > 950000) throw new Error(`O arquivo "${a.nome}" é grande demais para anexar (máx. ~700 KB sem o Storage).`);
+        const d = await addDoc(collection(db, 'gastos_anexos'), { nome: a.nome, tipo: f.type || a.tipo || '', dados, criadoEm: Date.now() });
+        return { nome: a.nome, tipo: f.type || a.tipo || '', id: d.id };
+    }
+    async function subirTodos(lista) { const out = []; for (const a of lista) out.push(await subirAnexo(a)); return out; }
+
+    // ---------- Montagem no "Lançar gastos" ----------
+    function montarUI() {
+        const modal = document.getElementById('modal-gastos-lote'); if (!modal) return;
+        modal.querySelector('.rd-nt-barra')?.remove();
+        const campos = modal.querySelector('.gastos-lote-campos-unicos');
+        if (campos && !document.getElementById('rd-nt-inline')) campos.insertAdjacentHTML('beforebegin', `<div id="rd-nt-inline" class="rd-nt-inline">
+            <div class="rd-nt-in-tit"><i class="fas fa-file-import"></i><div><b>Importar nota fiscal</b><small>Os itens entram direto aqui embaixo. Confira o que vier marcado e clique em Salvar todos.</small></div></div>
+            <div class="rd-nt-in-bts">
+                <label class="btn btn-outline"><i class="fas fa-file-pdf"></i> PDF ou XML<input type="file" accept=".pdf,application/pdf,.xml,text/xml,application/xml" multiple hidden onchange="window.rdNotaEntrada(this)"></label>
+                <label class="btn btn-outline"><i class="fas fa-camera"></i> Foto do cupom<input type="file" accept="image/*" multiple hidden onchange="window.rdNotaEntrada(this)"></label>
+                <button type="button" class="btn btn-outline" onclick="document.getElementById('rd-nt-in-texto').classList.toggle('aberto')"><i class="fas fa-paste"></i> Colar texto</button>
+            </div>
+            <div id="rd-nt-in-texto" class="rd-nt-in-texto"><textarea rows="5" placeholder="Abra o QR code da nota no celular, selecione tudo, copie e cole aqui."></textarea><button type="button" class="btn btn-primary" onclick="window.rdNotaEntradaTexto()"><i class="fas fa-wand-magic-sparkles"></i> Ler texto</button></div>
+            <div id="rd-nt-in-res" class="rd-nt-in-res"></div>
+        </div>`);
+        const wrap = document.querySelector('#gasto-lote-nota-unica')?.closest('.gasto-nota-wrap');
+        if (wrap) {
+            wrap.querySelector('.rd-nota-anexo')?.remove();
+            if (!wrap.querySelector('.rd-anx-bt')) wrap.insertAdjacentHTML('beforeend', `<label class="gastos-icon-btn rd-anx-bt" title="Anexar foto ou PDF da nota"><i class="fas fa-paperclip"></i><input type="file" accept="image/*,.pdf,application/pdf,.xml" multiple hidden onchange="window.rdAnexarInput('lote', this)"></label>`);
+            if (!document.getElementById('rd-anx-lote')) wrap.insertAdjacentHTML('afterend', '<div id="rd-anx-lote" class="rd-anx-lista vazio"></div>');
+        }
+        const ed = document.querySelector('#edit-lanc-nota')?.closest('.gasto-nota-wrap');
+        if (ed) {
+            if (!ed.querySelector('.rd-anx-bt')) ed.insertAdjacentHTML('beforeend', `<label class="gastos-icon-btn rd-anx-bt" title="Anexar foto ou PDF da nota"><i class="fas fa-paperclip"></i><input type="file" accept="image/*,.pdf,application/pdf,.xml" multiple hidden onchange="window.rdAnexarInput('edit', this)"></label>`);
+            if (!document.getElementById('rd-anx-edit')) ed.insertAdjacentHTML('afterend', '<div id="rd-anx-edit" class="rd-anx-lista vazio"></div>');
+        }
+        const pl = document.getElementById('gasto-lote-nota-unica'); if (pl) pl.placeholder = 'Link da nota (opcional)';
+    }
+    montarUI();
+
+    // ---------- Marcas de conferência nas linhas ----------
+    const CHIP = { conf: '<span class="rd-vchip conf"><i class="fas fa-circle-question"></i> Confira</span>', vazio: '<span class="rd-vchip vazio"><i class="fas fa-triangle-exclamation"></i> Escolha</span>', foto: '<span class="rd-vchip conf"><i class="fas fa-camera"></i> da foto</span>', cupom: '<span class="rd-vchip vazio"><i class="fas fa-receipt"></i> tem no cupom</span>' };
+    function marcar(td, tipo, chip) {
+        if (!td) return;
+        td.classList.remove('rd-val-conf', 'rd-val-vazio'); td.querySelector(':scope > .rd-vchip')?.remove();
+        if (!tipo) return;
+        td.classList.add(tipo === 'vazio' ? 'rd-val-vazio' : 'rd-val-conf');
+        td.insertAdjacentHTML('beforeend', CHIP[chip || tipo]);
+    }
+    const tdDe = (row, sel) => row.querySelector(sel)?.closest('td');
+    // Mexeu no campo marcado → tira a marca.
+    ['change', 'input'].forEach(t => document.addEventListener(t, e => {
+        const td = e.target.closest?.('#modal-gastos-lote .rd-val-conf, #modal-gastos-lote .rd-val-vazio, #modal-gastos-lote .rd-val-campo.rd-val-conf, #modal-gastos-lote .rd-val-campo.rd-val-vazio');
+        if (td) marcar(td, null);
+        if (e.target.closest?.('#modal-gastos-lote')) atualizarResumo();
+    }, true));
+    function atualizarResumo() {
+        const box = document.getElementById('rd-nt-in-res'); if (!box) return;
+        const m = document.getElementById('modal-gastos-lote');
+        const nV = m.querySelectorAll('.rd-val-vazio').length, nC = m.querySelectorAll('.rd-val-conf').length;
+        if (!window.__rdNotaFonte) { box.innerHTML = ''; return; }
+        box.innerHTML = `<span class="rd-nt-fonte"><i class="fas fa-circle-check"></i> ${esc(window.__rdNotaFonte)}</span>${nV ? `<span class="rd-vchip vazio">${nV} para escolher</span>` : ''}${nC ? `<span class="rd-vchip conf">${nC} para conferir</span>` : ''}${!nV && !nC ? '<span class="rd-vchip ok"><i class="fas fa-check"></i> Tudo confere</span>' : ''}`;
+    }
+    window.rdNotaResumo = atualizarResumo;
+
+    // Preenche as linhas com window.__rdNota (montado pelo leitor da nota).
+    window.rdNotaNoLancamento = function() {
+        const st = window.__rdNota; if (!st) return;
+        const tbody = document.getElementById('gastos-lote-rows'); if (!tbody) return;
+        // escolhas já feitas nas linhas da nota anterior (ao juntar a foto depois do PDF)
+        const antes = {};
+        tbody.querySelectorAll('.gasto-lote-row[data-nt-desc]').forEach(r => {
+            const it = r.querySelector('.gasto-lote-item')?.value, mc = r.querySelector('.gasto-lote-marca-select')?.value;
+            antes[r.dataset.ntDesc] = { itemId: it && it !== window.SENTINELA_ADICIONAR_GASTO ? it : '', marca: mc && mc !== window.SENTINELA_ADICIONAR_GASTO ? mc : '', comprador: r.querySelector('.gasto-lote-comprador')?.value, obs: r.querySelector('.gasto-lote-obs')?.value };
+            r.remove();
+        });
+        [...tbody.querySelectorAll('.gasto-lote-row')].filter(r => !r.querySelector('.gasto-lote-item')?.value && !Number(r.querySelector('.gasto-lote-unit')?.value)).forEach(r => r.remove());
+        const ini = tbody.querySelectorAll('.gasto-lote-row').length;
+        window.definirQtdLinhasGastoLote(ini + st.linhas.length);
+        const rows = [...tbody.querySelectorAll('.gasto-lote-row')].slice(ini);
+        window.atualizarTodosSelectsItemGasto?.('', null);
+        const nm = T().norm || (s => String(s || '').toLowerCase());
+        st.linhas.forEach((l, i) => {
+            const r = rows[i]; if (!r) return;
+            const ja = antes[l.desc] || {};
+            r.dataset.ntDesc = l.desc;
+            const itemId = ja.itemId || l.itemId || '';
+            const stItem = ja.itemId ? 'ok' : (l.itemId ? l.stItem : 'vazio');
+            const si = r.querySelector('.gasto-lote-item');
+            if (si) { si.innerHTML = window.montarOptionsItensGasto(itemId); if (![...si.options].some(o => o.value === '')) si.insertAdjacentHTML('afterbegin', '<option value="">Selecione o item...</option>'); si.value = itemId; window.atualizarBotaoExcluirItemGastoSelect?.(si); }
+            const marca = ja.marca || l.marca || '';
+            const stMarca = ja.marca ? 'ok' : (l.marca ? l.stMarca : 'vazio');
+            const sm = r.querySelector('.gasto-lote-marca-select');
+            if (sm) { sm.innerHTML = window.renderOptionsMarcaGasto(marca); if (marca) sm.value = [...sm.options].find(o => nm(o.value) === nm(marca))?.value || ''; window.atualizarBotaoExcluirMarcaGasto?.(sm); }
+            // unidade da medida: monta as opções do item e só então coloca a medida da nota
+            const un = r.querySelector('.gasto-lote-un');
+            const set = (sel, v) => { const e = r.querySelector(sel); if (e) e.value = v; };
+            if (un) un.innerHTML = window.rdOpcoesUnGasto('Misto', normU(l.medUn));
+            set('.gasto-lote-qtd', l.qtd); set('.gasto-lote-med-v', l.medV || ''); set('.gasto-lote-un', normU(l.medUn)); set('.gasto-lote-unit', l.vUn); set('.gasto-lote-desc', l.desconto || '');
+            if (ja.comprador) set('.gasto-lote-comprador', ja.comprador);
+            if (ja.obs) set('.gasto-lote-obs', ja.obs);
+            const u = r.querySelector('.gasto-lote-unit'); if (u) window.atualizarTotalGastoLote(u);
+            // nome como está na nota, embaixo do item
+            const tdItem = tdDe(r, '.gasto-lote-item');
+            tdItem?.querySelector('.rd-nt-na-nota')?.remove();
+            tdItem?.insertAdjacentHTML('beforeend', `<small class="rd-nt-na-nota" title="Como está escrito na nota">Na nota: ${esc(l.desc)}</small>`);
+            marcar(tdItem, stItem === 'ok' ? null : (stItem === 'conferir' ? 'conf' : 'vazio'));
+            marcar(tdDe(r, '.gasto-lote-marca-select'), stMarca === 'ok' ? null : (stMarca === 'conferir' ? 'conf' : 'vazio'));
+            marcar(tdDe(r, '.gasto-lote-med-v'), l.medFoto ? 'conf' : null, 'foto');
+            marcar(tdDe(r, '.gasto-lote-desc'), l.descPend ? 'vazio' : (l.descFoto ? 'conf' : null), l.descPend ? 'cupom' : 'foto');
+            if (r.querySelector('.rd-val-conf, .rd-val-vazio')) r.classList.remove('rd-fechada');
+            try { rdTituloLinhaGasto(r); } catch (e) {}
+        });
+        // local, data e link
+        const loc = document.getElementById('gasto-lote-local-unico');
+        if (loc) {
+            window.atualizarTodosSelectsLocalGasto?.(st.local || '', loc);
+            const op = st.local ? [...loc.options].find(o => nm(o.value) === nm(st.local)) : null;
+            loc.value = op ? op.value : '';
+            const tdL = loc.closest('.gastos-lote-campos-unicos > div'); tdL?.classList.add('rd-val-campo');
+            marcar(tdL, op ? (st.stLocal === 'conferir' ? 'conf' : null) : 'vazio');
+            if (tdL && st.localOriginal) { tdL.querySelector('.rd-nt-na-nota')?.remove(); tdL.insertAdjacentHTML('beforeend', `<small class="rd-nt-na-nota">Na nota: ${esc(st.localOriginal)}</small>`); }
+        }
+        const dt = document.getElementById('gasto-lote-data-unica'); if (dt && st.data) dt.value = st.data;
+        const nf = document.getElementById('gasto-lote-nota-unica'); if (nf && st.nf && !nf.value) nf.value = st.nf;
+        window.atualizarTotalGeralGastoLote?.();
+        atualizarResumo();
+        document.getElementById('rd-nt-inline')?.scrollIntoView({ block: 'start', behavior: 'smooth' });
+    };
+
+    // ---------- Entrada dos arquivos ----------
+    window.rdNotaEntrada = async function(inp) {
+        const files = [...(inp.files || [])]; inp.value = '';
+        if (!files.length) return;
+        const t = T();
+        const docs = files.filter(ehDoc), fotos = files.filter(ehImg);
+        window.rdAddAnexos('lote', files);
+        window.mostrarLoading?.(true);
+        let fonte = [];
+        try {
+            let nota = null;
+            const d = docs[0];
+            if (d) { nota = /pdf$/i.test(d.type) || /\.pdf$/i.test(d.name) ? t.lerTexto(await t.textoDoPdf(d)) : t.lerXml(await d.text()); window.__rdNotaBase = JSON.parse(JSON.stringify(nota)); fonte.push(`${/\.xml$/i.test(d.name) || /xml/.test(d.type) ? 'XML' : 'PDF'}: ${nota.itens.length} itens`); }
+            else if (window.__rdNotaBase) nota = JSON.parse(JSON.stringify(window.__rdNotaBase));
+            if (fotos.length) {
+                window.showToast('Lendo a foto do cupom… pode levar alguns segundos.');
+                let txt = '';
+                for (const f0 of fotos) {
+                    window.mostrarLoading?.(false);
+                    const f = await window.rdEditorImagem(f0, { titulo: 'Deixe o cupom reto e recorte só ele' });
+                    window.mostrarLoading?.(true);
+                    if (f) txt += '\n' + await t.textoDaFoto(f);
+                }
+                const recs = t.lerFoto(txt);
+                nota = nota ? t.mesclarFoto(nota, recs) : t.notaSoDaFoto(recs, txt);
+                fonte.push(nota.foto?.sozinha ? `foto: ${nota.itens.length} itens` : `foto: ${nota.foto?.med || 0} medida(s)`);
+            }
+            if (!nota) throw new Error('nada');
+            window.__rdNotaFonte = (window.__rdNotaFonte && !d ? window.__rdNotaFonte + ' · ' : '') + fonte.join(' · ');
+            t.montarRevisao(nota); // → rdNotaNoLancamento
+            const pend = nota.foto?.pend;
+            if (pend) window.showToast(`${pend} item(ns) com desconto no cupom que não deu para ler: preencha os marcados.`, true);
+        } catch (e) {
+            console.warn(e);
+            window.showToast(fotos.length && !docs.length && !window.__rdNotaBase ? 'Não consegui ler os itens nessa foto. Tente uma foto mais reta e nítida, ou envie o PDF junto.' : 'Não consegui ler esse arquivo. Envie o PDF ou o XML da nota.', true);
+        }
+        window.mostrarLoading?.(false);
+    };
+    window.rdNotaEntradaTexto = function() {
+        const ta = document.querySelector('#rd-nt-in-texto textarea'); const txt = ta?.value || '';
+        try {
+            const nota = T().lerTexto(txt);
+            window.__rdNotaBase = JSON.parse(JSON.stringify(nota));
+            window.__rdNotaFonte = `Texto: ${nota.itens.length} itens`;
+            T().montarRevisao(nota);
+            ta.value = ''; document.getElementById('rd-nt-in-texto')?.classList.remove('aberto');
+        } catch (e) { window.showToast('Não encontrei os itens nesse texto. Tente o PDF ou o XML da nota.', true); }
+    };
+    // compatibilidade: o botão antigo agora só rola até a área de importar
+    window.rdImportarNota = function() { document.getElementById('rd-nt-inline')?.scrollIntoView({ block: 'start', behavior: 'smooth' }); };
+
+    // ---------- Abrir / salvar ----------
+    const abrir = window.abrirModalGastosLote;
+    window.abrirModalGastosLote = function() {
+        window.__rdLoteAnexos = []; window.__rdNotaBase = null; window.__rdNotaFonte = ''; window.__rdNota = null;
+        const r = abrir.apply(this, arguments);
+        montarUI();
+        window.rdRenderAnexos('lote');
+        document.querySelectorAll('#modal-gastos-lote .rd-val-campo').forEach(td => marcar(td, null));
+        document.querySelectorAll('#modal-gastos-lote .rd-nt-na-nota').forEach(x => x.remove());
+        document.getElementById('rd-nt-in-texto')?.classList.remove('aberto');
+        atualizarResumo();
+        return r;
+    };
+    const salvar = window.salvarGastosLote;
+    window.salvarGastosLote = async function() {
+        const m = document.getElementById('modal-gastos-lote');
+        const vaz = m?.querySelector('.rd-val-vazio');
+        if (vaz) {
+            vaz.closest('.gasto-lote-row')?.classList.remove('rd-fechada');
+            vaz.scrollIntoView({ block: 'center', behavior: 'smooth' });
+            return window.showToast('Preencha os campos marcados em vermelho (Escolha / tem no cupom).', true);
+        }
+        if (m?.querySelector('.rd-val-conf') && !window.__rdLoteConfirmou) {
+            return window.customConfirm('Há campos marcados com "Confira" (o app acha que são esses). Salvar assim mesmo?', () => { window.__rdLoteConfirmou = true; window.salvarGastosLote(); });
+        }
+        window.__rdLoteConfirmou = false;
+        // lembra item e marca escolhidos para cada nome da nota
+        try {
+            const t = T(); const mapa = t.lerMapa ? t.lerMapa() : {};
+            m.querySelectorAll('.gasto-lote-row[data-nt-desc]').forEach(r => { const it = r.querySelector('.gasto-lote-item')?.value; if (it && it !== window.SENTINELA_ADICIONAR_GASTO) mapa[t.norm(r.dataset.ntDesc)] = { itemId: it, marca: r.querySelector('.gasto-lote-marca-select')?.value || '' }; });
+            t.gravarMapa?.(mapa);
+        } catch (e) {}
+        window.__rdAnexosSalvar = [];
+        if (window.__rdLoteAnexos.length) {
+            window.mostrarLoading?.(true);
+            try { window.__rdAnexosSalvar = await subirTodos(window.__rdLoteAnexos); }
+            catch (e) { window.mostrarLoading?.(false); console.error(e); return window.customAlert(e.message || 'Não foi possível enviar os anexos da nota.', 'Atenção'); }
+            window.mostrarLoading?.(false);
+            window.__rdLoteAnexos = window.__rdAnexosSalvar.slice(); // não sobe de novo se der erro em alguma linha
+        }
+        try { return await salvar.apply(this, arguments); }
+        finally { window.__rdAnexosSalvar = []; }
+    };
+    // Edição de um lançamento: anexos junto com o link
+    const abrirEd = window.abrirEdicaoLancamentoGasto;
+    window.abrirEdicaoLancamentoGasto = function(lancId) {
+        const r = abrirEd.apply(this, arguments);
+        montarUI();
+        const l = (allGastosLancamentos || []).find(x => x.id === lancId);
+        window.__rdEditAnexos = l && Array.isArray(l.notaAnexos) ? l.notaAnexos.map(a => ({ ...a })) : [];
+        window.__rdEditAnexosMudou = false;
+        window.rdRenderAnexos('edit');
+        return r;
+    };
+    const salvarEd = window.salvarEdicaoLancamentoGasto;
+    window.salvarEdicaoLancamentoGasto = async function() {
+        const lancId = document.getElementById('edit-lanc-id')?.value;
+        const mudou = window.__rdEditAnexosMudou;
+        let anexos = null;
+        if (mudou) {
+            window.mostrarLoading?.(true);
+            try { anexos = await subirTodos(window.__rdEditAnexos || []); }
+            catch (e) { window.mostrarLoading?.(false); return window.customAlert(e.message || 'Não foi possível enviar os anexos.', 'Atenção'); }
+            window.mostrarLoading?.(false);
+        }
+        const r = await salvarEd.apply(this, arguments);
+        if (mudou && lancId && anexos) {
+            try { await updateDoc(doc(db, 'gastos_lancamentos', lancId), { notaAnexos: anexos }); const l = (allGastosLancamentos || []).find(x => x.id === lancId); if (l) l.notaAnexos = anexos; window.__rdEditAnexosMudou = false; window.renderGastosLancamentosLista?.(); }
+            catch (e) { console.error(e); window.showToast('Erro ao salvar os anexos.', true); }
+        }
+        return r;
+    };
+})();
