@@ -7803,8 +7803,8 @@ function isCupomFuncionando(cupom) {
 
 function getCupomStatusTexto(cupom) {
     const statusOperacional = getStatusOperacionalCupom(cupom);
+    if (isCupomVencido(cupom)) return 'Expirado';
     if (statusOperacional === 'inativo') return 'Pausado';
-    if (isCupomVencido(cupom)) return 'Pausado';
     if (isCupomEsgotado(cupom)) return 'Esgotado';
     return 'Ativo';
 }
@@ -13015,7 +13015,7 @@ window.abrirModalMarcasGasto = function() {
                 <div class="modal-header"><h3 style="color:var(--favu-rust);">Marcas</h3><button class="close-modal" onclick="window.closeModal('modal-marcas-gasto')">&times;</button></div>
                 <div class="modal-body">
                     <div class="gasto-novo-cadastro"><input type="text" id="nova-marca-gasto" placeholder="Nova marca" onkeydown="if(event.key==='Enter'){event.preventDefault(); window.cadastrarMarcaGastoModal();}"><button type="button" class="btn btn-primary" onclick="window.cadastrarMarcaGastoModal()"><i class="fas fa-plus"></i> Cadastrar</button></div>
-                    <div class="gasto-busca-linha"><input type="text" id="busca-marcas-gasto" class="search-bar" placeholder="Buscar marca..." oninput="window.renderListaMarcasGasto()" style="margin:0;"><button type="button" class="btn btn-outline btn-clear-filter" onclick="document.getElementById('busca-marcas-gasto').value=''; window.renderListaMarcasGasto()"><i class="fas fa-eraser"></i> Limpar filtros</button></div>
+                    <div class="gasto-busca-linha"><input type="text" id="busca-marcas-gasto" class="search-bar" placeholder="Buscar marca..." oninput="window.renderListaMarcasGasto()" style="margin:0;"></div>
                     <div id="lista-marcas-gasto" class="marcas-gasto-lista"></div>
                 </div>
             </div>`;
@@ -14276,7 +14276,7 @@ window.abrirModalProdutosGasto = function() {
                 <div class="modal-header"><h3 style="color:var(--favu-rust);">Itens</h3><button class="close-modal" onclick="window.closeModal('modal-produtos-gasto')">&times;</button></div>
                 <div class="modal-body">
                     <div class="gasto-novo-cadastro"><input type="text" id="novo-produto-gasto" placeholder="Novo item" onkeydown="if(event.key==='Enter'){event.preventDefault(); window.cadastrarProdutoGastoModal();}"><button type="button" class="btn btn-primary" onclick="window.cadastrarProdutoGastoModal()"><i class="fas fa-plus"></i> Cadastrar</button></div>
-                    <div class="gasto-busca-linha"><input type="text" id="busca-produtos-gasto" class="search-bar" placeholder="Buscar item..." oninput="window.renderListaProdutosGasto()" style="margin:0;"><button type="button" class="btn btn-outline btn-clear-filter" onclick="document.getElementById('busca-produtos-gasto').value=''; window.renderListaProdutosGasto()"><i class="fas fa-eraser"></i> Limpar filtros</button></div>
+                    <div class="gasto-busca-linha"><input type="text" id="busca-produtos-gasto" class="search-bar" placeholder="Buscar item..." oninput="window.renderListaProdutosGasto()" style="margin:0;"></div>
                     <div id="lista-produtos-gasto" class="marcas-gasto-lista"></div>
                 </div>
             </div>`;
@@ -15052,7 +15052,7 @@ window.abrirModalLocaisGasto = function() {
                 <div class="modal-header"><h3 style="color:var(--favu-rust);">Local</h3><button class="close-modal" onclick="window.closeModal('modal-locais-gasto')">&times;</button></div>
                 <div class="modal-body">
                     <div class="gasto-novo-cadastro"><input type="text" id="novo-local-gasto" placeholder="Novo local" onkeydown="if(event.key==='Enter'){event.preventDefault(); window.cadastrarLocalGastoModal();}"><button type="button" class="btn btn-primary" onclick="window.cadastrarLocalGastoModal()"><i class="fas fa-plus"></i> Cadastrar</button></div>
-                    <div class="gasto-busca-linha"><input type="text" id="busca-locais-gasto" class="search-bar" placeholder="Buscar local..." oninput="window.renderListaLocaisGasto()" style="margin:0;"><button type="button" class="btn btn-outline btn-clear-filter" onclick="document.getElementById('busca-locais-gasto').value=''; window.renderListaLocaisGasto()"><i class="fas fa-eraser"></i> Limpar filtros</button></div>
+                    <div class="gasto-busca-linha"><input type="text" id="busca-locais-gasto" class="search-bar" placeholder="Buscar local..." oninput="window.renderListaLocaisGasto()" style="margin:0;"></div>
                     <div id="lista-locais-gasto" class="marcas-gasto-lista"></div>
                 </div>
             </div>`;
@@ -16434,8 +16434,8 @@ function formLancamentoEst({ itemId, data, qtd, obs, tipo }) {
         <label>${tipo === 'ajuste' ? 'Correção (use − para tirar)' : 'Quanto foi feito'}</label>
         <div class="est-linha2"><input type="text" inputmode="decimal" id="est-l-qtd" placeholder="0" value="${qtd != null ? String(qtd).replace('.', ',') : ''}" oninput="window.atualizarLancarProducao()"><select id="est-l-un" onchange="window.atualizarLancarProducao()"></select></div>
         <div class="est-calc" id="est-l-calc"></div>
-        <details class="rd-obs-exp" ${obs ? 'open' : ''}><summary><i class="fas fa-plus"></i> Observação (opcional)</summary>
-        <textarea id="est-l-obs" rows="2" placeholder="Ex.: lote da manhã" oninput="this.style.height='auto'; this.style.height=this.scrollHeight+'px'">${escEst(obs || '')}</textarea></details>`;
+        <label>Observação (opcional)</label>
+        <textarea id="est-l-obs" class="rd-obs-auto" rows="1" placeholder="Ex.: lote da manhã" oninput="this.style.height='auto'; this.style.height=this.scrollHeight+'px'">${escEst(obs || '')}</textarea>`;
 }
 window.abrirLancarProducao = function(itemId = '') {
     const itens = window.__estItens; if (!itens.length) return window.showToast('Cadastre um item do estoque primeiro.', true);
@@ -17389,12 +17389,12 @@ window.renderCupons = function() {
         const cod = String(c.codigo || c.id || '').trim().toUpperCase();
         const usos = (window.todosPedidos || []).filter(p => !isPedidoExcluidoPainel(p) && extrairCodigoCupomPedido(p.Cupom || '') === cod);
         const venceu = isCupomVencido(c);
-        const usados = usos.length ? usos.map(p => `<button type="button" class="rd-cup-ped" onclick="window.rdVerPedidoCupom('${escapeHtmlPedido(p.ID_do_Pedido)}')"><i class="fas fa-receipt"></i> ${escapeHtmlPedido(rdNomeProprio(p.Nome_Cliente || 'Cliente'))} <small>nº ${escapeHtmlPedido(String(extrairNumeroIdPedido(p.ID_do_Pedido)).slice(-6))}${p.Data_Entrega ? ` · ${escapeHtmlPedido(p.Data_Entrega)}` : ''}</small></button>`).join('') : (getCupomUsosAtuais(c) > 0 ? `<span class="rd-cup-nada">Usado ${getCupomUsosAtuais(c)}× — esses pedidos não estão mais na lista.</span>` : '<span class="rd-cup-nada">Ainda não foi usado.</span>');
+        const usados = usos.length ? usos.map(p => `<button type="button" class="rd-cup-ped rd-cup-uso" onclick="window.rdVerPedidoCupom('${escapeHtmlPedido(p.ID_do_Pedido)}')"><i class="fas fa-receipt"></i> ${escapeHtmlPedido(rdNomeProprio(p.Nome_Cliente || 'Cliente'))} <small>nº ${escapeHtmlPedido(String(extrairNumeroIdPedido(p.ID_do_Pedido)).slice(-6))}${p.Data_Entrega ? ` · ${escapeHtmlPedido(p.Data_Entrega)}` : ''}</small></button>`).join('') : (getCupomUsosAtuais(c) > 0 ? `<span class="rd-cup-nada">Usado ${getCupomUsosAtuais(c)}× — esses pedidos não estão mais na lista.</span>` : '<span class="rd-cup-nada">Ainda não foi usado.</span>');
         return `<div class="rd-cup">
-            <div class="rd-cup-top"><span class="rd-cup-cod" title="${escapeHtmlPedido(c.codigo || c.id)}">${escapeHtmlPedido(c.codigo || c.id)}</span><span class="rd-pill ${ok ? 'g' : 'n'}">${ok ? 'Ativo' : 'Pausado'}</span>${venceu ? '<small class="rd-cup-venc">venceu</small>' : ''}</div>
+            <div class="rd-cup-top"><span class="rd-cup-cod" title="${escapeHtmlPedido(c.codigo || c.id)}">${escapeHtmlPedido(c.codigo || c.id)}</span><span class="rd-pill ${ok ? 'g' : venceu ? 'r' : 'n'}">${ok ? 'Ativo' : venceu ? 'Expirado' : 'Pausado'}</span></div>
             <div class="rd-cup-dl"><div><span>Uso</span><b>${getCupomUsosAtuais(c)}/${max || '∞'}</b></div><div><span>Validade</span><b>${formatarDataCupomBR(c.dataValidade)}</b></div><div><span>Desconto</span><b>${formatarTipoValorCupom(c)}</b></div><div><span>Pedido mínimo</span><b>R$ ${formatarNumeroMoedaPedido(c.valorMinimo || 0)}</b></div>${c.pedidoId ? (() => { const p = (window.todosPedidos || []).find(x => x.ID_do_Pedido === c.pedidoId); return `<div><span>Cliente</span><b><button type="button" class="rd-cup-ped" onclick="window.rdVerPedidoCupom('${escapeHtmlPedido(c.pedidoId)}')"><i class="fas fa-receipt"></i> ${escapeHtmlPedido(p ? (p.Nome_Cliente || c.pedidoId) : c.pedidoId)}</button></b></div>`; })() : ''}</div>
             <div class="rd-acts"><button type="button" class="rd-ib ed" title="Editar" aria-label="Editar" onclick="window.editarCupom('${c.id}')"><i class="fas fa-pen"></i></button><button type="button" class="rd-ib cp" title="Copiar" aria-label="Copiar" onclick="window.copiarCupom('${c.id}')"><i class="fas fa-copy"></i></button>${ativo ? `<button type="button" class="rd-ib vis" title="Ativo — clique para pausar" aria-label="Pausar" onclick="window.definirStatusCupom('${c.id}', 'inativo')"><i class="fas fa-check"></i></button>` : `<button type="button" class="rd-ib del" title="Pausado — clique para ativar" aria-label="Ativar" onclick="window.definirStatusCupom('${c.id}', 'ativo')"><i class="fas fa-pause"></i></button>`}<button type="button" class="rd-ib del" title="Excluir" aria-label="Excluir" onclick="window.excluirCupom('${c.id}')"><i class="fas fa-trash"></i></button></div>
-            <div class="rd-cup-usos"><span class="rd-cup-usos-t">Usado por</span>${usados}</div>
+            ${usos.length ? `<div class="rd-cup-usos"><span class="rd-cup-usos-t">Usado por</span>${usados}</div>` : ''}
         </div>`;
     }).join('');
 };
@@ -19637,7 +19637,7 @@ function rdPedidosEstAba(lista) {
             <div class="rd-eb-nome"><div class="rd-eb-tit" role="button" tabindex="0" title="Ver os pedidos" onclick="window.rdPedidosItemEst('${it.id}')">${escEst(it.nome)}</div><div class="rd-eb-prods">${its}</div></div>
             <div class="rd-eb-v"><span class="rd-eb-rot">Precisa</span><b class="rd-eb-ped" role="button" tabindex="0" onclick="window.rdPedidosItemEst('${it.id}')">${qtdEst(it, uso.total)}</b><small class="rd-eb-un">${it.tipo === 'peso' ? `${fmtEst(uso.porItem.reduce((a, p) => a + (Number(p.un) || 0), 0))} un · ` : ''}${uso.peds.length} pedido${uso.peds.length === 1 ? '' : 's'}</small></div>
             <div class="rd-eb-v"><span class="rd-eb-rot">Em estoque</span><b>${qtdEst(it, fisico)}</b></div>
-            <div class="rd-eb-v"><span class="rd-eb-rot">Situação</span><b class="rd-eb-st">${pend ? `Falta ${qtdEst(it, falta)}` : 'Tem'}</b><span class="rd-eb-stl">${pend ? 'Repor antes das entregas' : 'O estoque cobre'}</span></div>
+            <div class="rd-eb-v"><span class="rd-eb-rot">Situação</span><b class="rd-eb-st">${pend ? `Falta ${qtdEst(it, falta)}${(() => { if (it.tipo !== 'peso') return ''; const un = uso.porItem.reduce((a, p) => a + (Number(p.un) || 0), 0); return un > 0 && uso.total > 0 ? ` / ${fmtEst(Math.ceil(falta / (uso.total / un) - 1e-9))} un` : ''; })()}` : 'Tem'}</b><span class="rd-eb-stl">${pend ? 'Repor antes das entregas' : 'O estoque cobre'}</span></div>
         </div>`;
     };
     // ---- Pedidos, um a um, por data e horário; o estoque é usado na ordem das entregas ----
@@ -19665,6 +19665,13 @@ function rdPedidosEstAba(lista) {
     const totUn = ordem.reduce((a, o) => a + [...o.itens.values()].reduce((x, y) => x + y, 0), 0);
     const comFalta = ordem.filter(o => o.faltas.size).length;
     const clsSt = st => st === 'Cancelado' ? 'can' : st === 'Entregue' ? 'ok' : st === 'Pedidos Orçados' ? 'orc' : 'and';
+    // em peso: quantas unidades dos itens do pedido a falta representa
+    const unDaFalta = (o, f) => {
+        if (f.it.tipo !== 'peso') return '';
+        const us = o.usos.filter(u => u.it.id === f.it.id); const g = us.reduce((a, u) => a + u.uso, 0);
+        const un = us.reduce((a, u) => a + (o.itens.get(u.nome) || 0), 0);
+        return g > 0 && un > 0 ? ` / ${fmtEst(Math.ceil(f.falta / (g / un) - 1e-9))} un` : '';
+    };
     const cartao = o => {
         const p = o.p, st = normalizarStatusPedidoFluxo(p.Status_do_Pedido || '');
         const itemFalta = nome => [...o.faltas.values()].some(f => f.nomes.has(nome));
@@ -19673,7 +19680,7 @@ function rdPedidosEstAba(lista) {
             <div class="rd-op-c"><div class="rd-op-q"><b>${rdDataHoraPedido(p)}</b>${atrasado ? '<span class="rd-op-atr">antes do período</span>' : ''}</div><span class="rd-cli-pill ${clsSt(st)}">${escEst(st === 'Pedidos Orçados' ? 'Orçamento' : st)}</span></div>
             <div class="rd-op-cli" role="button" tabindex="0" onclick="window.rdVerPedidoCupom('${escEst(p.ID_do_Pedido)}')"><b>${escEst(p.Nome_Cliente || 'Cliente')}</b><small>nº ${escEst(String(extrairNumeroIdPedido(p.ID_do_Pedido)).slice(-6))}</small></div>
             <ul class="rd-op-its">${[...o.itens.entries()].map(([n, q]) => `<li class="${itemFalta(n) ? 'f' : ''}"><b>${fmtEst(q)} un</b><span>${escEst(n)}</span><i class="fas fa-${itemFalta(n) ? 'triangle-exclamation' : 'check'}"></i></li>`).join('')}</ul>
-            <div class="rd-op-rod">${o.faltas.size ? [...o.faltas.values()].map(f => `<span class="rd-op-f">Falta ${escEst(f.it.nome)}: <b>${qtdEst(f.it, f.falta)}</b></span>`).join('') : '<span class="rd-op-okt"><i class="fas fa-circle-check"></i> O estoque cobre este pedido</span>'}</div>
+            <div class="rd-op-rod">${o.faltas.size ? [...o.faltas.values()].map(f => `<span class="rd-op-f">Falta ${escEst(f.it.nome)}: <b>${qtdEst(f.it, f.falta)}${unDaFalta(o, f)}</b></span>`).join('') : '<span class="rd-op-okt"><i class="fas fa-circle-check"></i> O estoque cobre este pedido</span>'}</div>
         </div>`;
     };
     const kpi = (t, v, cls = '') => `<div class="rd-kpi ${cls}"><span>${t}</span><b>${v}</b></div>`;
@@ -19682,7 +19689,6 @@ function rdPedidosEstAba(lista) {
         <div class="rd-kpis rd-ep-kpis">${kpi('Pedidos', ordem.length)}${kpi('Itens nos pedidos', `${fmtEst(totUn)} un`)}${kpi('Materiais para repor', repor, repor ? 'neg' : 'pos')}${kpi('Pedidos com falta', comFalta, comFalta ? 'neg' : 'pos')}</div>
         <div class="rd-sub-tit rd-ep-tit">Pedidos <small>por data e horário · o estoque é usado na ordem das entregas</small></div>
         <div class="rd-op-g">${ordem.map(cartao).join('')}</div>
-        <div class="rd-sub-tit rd-ep-tit">Total do período <small>quanto os pedidos precisam × o que tem em estoque</small></div>
         <div class="rd-boxes rd-ebx rd-ebx-ped"><div class="rd-bxh rd-eb-h"><span>Material</span><span>Precisa</span><span>Em estoque</span><span>Situação</span></div>${linhas.map(linha).join('')}</div>
         </div>`;
 }
@@ -20347,7 +20353,7 @@ window.ajustarMolduraPrevia = function() {
         return null;
     }
     function medDaColuna1(t) {
-        const s = String(t || '').toUpperCase().replace(/[^0-9XKGLMNDUBJ,]/g, '').replace(/(6G|G6|8G|G8|86|68)$/, 'G');
+        const s = String(t || '').toUpperCase().replace(/[^0-9XKGLMNDUBJ,]/g, '').replace(/(6G|G6|8G|G8|86|68)$/, 'G').replace(/8DJ$/, 'BDJ');
         if (s.length < 2) return null;
         const UN = [['UND', 'un'], ['ND', 'un'], ['BDJ', 'un'], ['DJ', 'un'], ['KG', 'kg'], ['K6', 'kg'], ['K9', 'kg'], ['K3', 'kg'], ['KJ', 'kg'], ['K', 'kg'], ['ML', 'ml'], ['M', 'ml'], ['L', 'L'], ['G', 'g'], ['6', 'g'], ['8', 'g']];
         for (const pre of ['1X', '14', '1K', '18', '15', 'X', '4', '1', '']) {
@@ -20360,8 +20366,10 @@ window.ajustarMolduraPrevia = function() {
                 let v = Number(n.replace(',', '.')), uu = un;
                 if (uu === 'L' && v >= 20) uu = 'ml';
                 if (uu === 'kg' && v >= 50) uu = 'g';
-                const ok = { g: v >= 5 && v <= 5000, kg: v > 0 && v <= 30, ml: v >= 50 && v <= 5000, L: v > 0 && v <= 20, un: v >= 1 && v <= 500 }[uu];
-                const redondo = !(uu === 'g' || uu === 'ml') || v < 50 || v % 5 === 0; // embalagens: 50, 140, 250, 1500…
+                // no papel o 0 do meio costuma sair como 6 ou 9 (100 → 160/190, 200 → 290)
+                if ((uu === 'g' || uu === 'ml') && /^[1-9][69]0$/.test(String(v))) v = Math.floor(v / 100) * 100;
+                const ok = { g: v >= 20 && v <= 5000, kg: v > 0 && v <= 30, ml: v >= 50 && v <= 5000, L: v > 0 && v <= 20, un: v >= 1 && v <= 500 }[uu];
+                const redondo = !(uu === 'g' || uu === 'ml') || v < 50 || (v % 5 === 0 && (v < 1000 || v % 100 === 0) && (v <= 2000 || [2500, 3000, 5000].includes(v))); // embalagens: 50, 140, 250, 1500…
                 if (ok && redondo) return { v, u: uu };
             }
         }
@@ -20396,18 +20404,18 @@ window.ajustarMolduraPrevia = function() {
             if (din.length < 3) return { txt, cols };
             const k0 = P.width / 2000; // margens pensadas para 2000 px de largura
             const hMed = q(din.map(x => x.y1 - x.y0), .5) || 30;
-            const esc = Math.min(4, Math.max(1.2, 46 / hMed));
+            const esc0 = Math.min(4, Math.max(1.2, 46 / hMed));
             const maxX = q(din.map(x => x.x1), .9);
             const tot = din.filter(x => x.x1 > maxX - 80 * k0);
             const cab = words.find(x => /descri|qtde/i.test(x.t));
             const fim = L.find(l => /total\s*(de|fs)\b|qtde\.?\s*total|valor\s*(total|a\s*pagar)|^\W*forma\s/i.test(l.t) && (!cab || l.y0 > cab.y1 + 100) && l.y0 > Math.max(...din.map(x => x.y1)) - 2 * hMed);
             const y0 = cab ? cab.y0 - 4 : Math.min(...tot.map(x => x.y0)) - 50 * k0;
             const y1 = Math.min(P.height, fim ? fim.y0 - 2 : Math.max(...din.map(x => x.y1)) + 6 * hMed);
-            const banda = async (x0, x1, wl, ya = y0, yb = y1, psm = '6') => {
+            const banda = async (x0, x1, wl, ya = y0, yb = y1, psm = '6', zoom = 1) => {
                 const y0 = Math.max(0, ya), y1 = Math.min(P.height, yb);
                 x0 = Math.max(0, x0); x1 = Math.min(P.width, x1);
                 if (x1 - x0 < 20 || y1 - y0 < 8) return [];
-                const s0 = img.width / P.width;
+                const s0 = img.width / P.width, esc = esc0 * zoom;
                 const c = document.createElement('canvas'); c.width = Math.round((x1 - x0) * esc); c.height = Math.round((y1 - y0) * esc);
                 const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.imageSmoothingQuality = 'high';
                 g.save(); g.scale(esc, esc); g.translate(-x0, -y0); g.transform(1, 0, -incl, 1, incl * cy, 0); g.scale(1 / s0, 1 / s0); g.drawImage(img, 0, 0); g.restore();
@@ -20427,23 +20435,44 @@ window.ajustarMolduraPrevia = function() {
                 if (window.__rdDebugBandas) window.__rdDebugBandas.push(c.toDataURL('image/png'));
                 await w.setParameters({ tessedit_pageseg_mode: psm, tessedit_char_whitelist: wl });
                 const rr = await w.recognize(c, {}, { text: true, blocks: true });
-                return linhasOcr(rr).filter(l => l.t).map(l => ({ t: l.t, y: y0 + l.y / esc }));
+                return linhasOcr(rr).filter(l => l.t).map(l => ({ t: l.t, y: y0 + l.y / esc, words: l.words.map(wd => ({ t: wd.t, x0: x0 + wd.x0 / esc, x1: x0 + wd.x1 / esc })) }));
             };
             cols.tot = await banda(Math.min(...tot.map(x => x.x0)) - 25 * k0, Math.max(...tot.map(x => x.x1)) + 30 * k0, '0123456789,');
-            if (ms.length >= 3) {
-                const mx0 = q(ms.map(x => x.x0), .25) - 70 * k0, mx1 = q(ms.map(x => x.x1), .75) + 12 * k0, WL = '0123456789XKGLMNDUBJx,';
-                cols.med = await banda(mx0, mx1, WL);
-                // e, linha a linha, na altura de cada valor lido (mais firme que a coluna inteira)
-                const hl = hMed * 0.95;
-                const ys = cols.tot.map(l => l.y), difs = ys.slice(1).map((y, i) => y - ys[i]).sort((a, b) => a - b);
-                const passo = difs[Math.floor(difs.length / 2)] || hMed * 1.4;
-                const banda1 = cols.med.slice();
-                for (const l of cols.tot) {
+            // 1) cada linha do cupom inteira (na altura de cada valor lido): acha a medida no meio do texto
+            const hl = hMed * 0.95;
+            const ysT = cols.tot.map(l => l.y), difs = ysT.slice(1).map((y, i) => y - ysT[i]).sort((a, b) => a - b);
+            const passo = difs[Math.floor(difs.length / 2)] || hMed * 1.4;
+            const tokMed = t => /[XxK×%]/.test(t) || /^\d+(G|KG|ML|L|UND)$/i.test(t);
+            const normTok = t => String(t).replace(/[Oo]/g, '0').replace(/[Il|]/g, '1');
+            const achados = [];
+            // linhas sem valor lido (buraco entre dois valores): também são lidas, no meio do buraco
+            const alturas = [];
+            cols.tot.forEach((l, i) => { alturas.push(l.y); const nx = cols.tot[i + 1]; if (nx) { const n = Math.round((nx.y - l.y) / passo) - 1; for (let k = 1; k <= n && n <= 3; k++) alturas.push(l.y + (nx.y - l.y) * k / (n + 1)); } });
+            const xMin = Math.min(...words.map(x => x.x0)), xMax = Math.max(...words.map(x => x.x1));
+            const xTot = Math.min(...tot.map(x => x.x0));
+            for (const y of alturas) {
+                const l = { y };
+                const ls = await banda(xMin - 10 * k0, xTot - 5 * k0, '', l.y - hl, l.y + hl, '7');
+                for (const ln of ls) for (const wd of (ln.words || [])) {
+                    const t = normTok(wd.t); if (!tokMed(t)) continue;
+                    const m = medDaColuna(t); if (m) { cols.med.push({ t, y: l.y, fonte: 'linha-toda' }); achados.push(wd); break; }
+                }
+            }
+            // 2) a coluna das medidas: onde ficaram as medidas achadas (na foto inteira e linha a linha)
+            const base = [...ms, ...achados];
+            if (base.length >= 3) {
+                const mx0 = q(base.map(x => x.x0), .2) - 70 * k0, mx1 = q(base.map(x => x.x1), .8) + 12 * k0, WL = '0123456789XKGLMNDUBJx,';
+                const banda1 = await banda(mx0, mx1, WL);
+                banda1.forEach(b => cols.med.push({ t: b.t, y: b.y, fonte: 'coluna' }));
+                for (const y of alturas) {
+                    const l = { y };
                     // centro da faixa: a linha da coluna de medidas mais perto (o papel curva), senão a do valor
                     const viz = banda1.filter(b => Math.abs(b.y - l.y) < passo * 0.5).sort((a, b) => Math.abs(a.y - l.y) - Math.abs(b.y - l.y))[0];
                     const yc = viz ? viz.y : l.y;
                     const ls = await banda(mx0, mx1, WL, yc - hl, yc + hl, '7');
-                    if (ls[0]) cols.med.push({ t: ls[0].t, y: l.y, linha: true });
+                    if (ls[0]) cols.med.push({ t: ls[0].t, y: l.y, fonte: 'celula' });
+                    const ls2 = await banda(mx0, mx1, WL, yc - hl, yc + hl, '7', 1.5); // de novo, mais ampliada
+                    if (ls2[0]) cols.med.push({ t: ls2[0].t, y: l.y, fonte: 'celula' });
                 }
             }
             return { txt, cols };
@@ -20485,15 +20514,18 @@ window.ajustarMolduraPrevia = function() {
             let bi = -1; its.forEach((it, i) => { const y = yDe(i); if (y < dy && dy - y < esp * 1.6) bi = i; });
             if (bi >= 0 && !its[bi].descFoto && !its[bi].desconto) its[bi].descPend = true;
         });
-        // medidas: a linha da coluna na mesma altura do item
-        const melhor = {};
+        // medidas: a leitura na mesma altura do item; cada fonte vota (célula > linha inteira > coluna)
+        const PESO = { celula: 2, 'linha-toda': 1.6, coluna: 1 };
+        const votos = {};
         (cols.med || []).forEach(l => {
             const m = medDaColuna(l.t); if (!m) return;
             let bi = -1, bd = 1e9; its.forEach((it, i) => { const dd = Math.abs(yDe(i) - l.y); if (dd < bd) { bd = dd; bi = i; } });
             if (bi < 0 || bd > esp * 0.6) return;
-            const dd = bd - (l.linha ? esp * 0.3 : 0);
-            if (!melhor[bi] || dd < melhor[bi].dd) melhor[bi] = { m, dd };
+            const k = m.v + m.u; const vv = (votos[bi] = votos[bi] || {});
+            vv[k] = vv[k] || { m, p: 0 }; vv[k].p += (PESO[l.fonte] || (l.linha ? 2 : 1)) - bd / esp * 0.5;
         });
+        const melhor = {};
+        Object.entries(votos).forEach(([i, vv]) => { const top = Object.values(vv).sort((a, b) => b.p - a.p)[0]; if (top) melhor[i] = top; });
         Object.entries(melhor).forEach(([i, x]) => { const it = its[+i]; if (/^(KG|G|L|ML)$/i.test(it.uCom || '') || medidaDe(it.desc).v) return; it.medFoto = x.m; });
         nota.foto = Object.assign(nota.foto || {}, { med: its.filter(it => it.medFoto).length, desc: Math.round(its.reduce((a, it) => a + (it.descFoto || 0), 0) * 100) / 100, pend: its.filter(it => it.descPend).length });
         return nota;
@@ -21005,7 +21037,7 @@ window.rdCatArrastar = function(ev, id) {
                 camp.append(sel, corpo);
                 corpo.querySelectorAll('.rd-av-ck').forEach(l => { if (!l.textContent.trim()) l.remove(); });
             });
-            rdAgruparPorCardapio(box, '.rd-avr', l => ((allAvisos || []).find(a => a.id === l.dataset.avisoId) || {}).cardapio || 'padrao', ['comunicado', 'comunicados', ''], !!(document.getElementById('search-aviso')?.value || '').trim(), id => !(allAvisos || []).some(a => (a.cardapio || 'padrao') === id));
+            rdAgruparPorCardapio(box, '.rd-avr', l => ((allAvisos || []).find(a => a.id === l.dataset.avisoId) || {}).cardapio || 'padrao', ['comunicado', 'comunicados', ''], !!(document.getElementById('search-aviso')?.value || '').trim(), true);
         } catch (e) { console.warn('Comunicados por cardápio:', e); }
         return r;
     };
@@ -21590,4 +21622,10 @@ window.rdMenuArrastar = function(ev) {
         if (vazia && fila.length) requestAnimationFrame(() => { const f = fila; fila = []; f.forEach(n => { if (n.isConnected) varrer(n); }); });
     }).observe(document.body, { childList: true, subtree: true });
     window.rdPadronizarBusca = padronizar;
+})();
+
+// rd33: categorias do orçamento numa linha só que desliza (rodinha do mouse e arrastar)
+(function() {
+    const nav = document.getElementById('orc-cats-nav'); if (!nav || nav.__rdRoda) return; nav.__rdRoda = true;
+    nav.addEventListener('wheel', e => { if (Math.abs(e.deltaY) > Math.abs(e.deltaX) && nav.scrollWidth > nav.clientWidth) { nav.scrollLeft += e.deltaY; e.preventDefault(); } }, { passive: false });
 })();

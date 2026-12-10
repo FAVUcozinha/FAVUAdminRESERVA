@@ -2884,12 +2884,12 @@ html:is(:root, #rdA#rdB#rdC) body.rd .rd-cli-btns > .rd-cli-wa { background: #DD
 }
 
 /* ===== rd32 · Orçamento ===== */
-html:is(:root, #rdA#rdB#rdC) body.rd #admin-panel #t-orcamentos .orc-categorias-nav-wrapper { border-top: 1px solid #EBDCC4; padding-top: 18px !important; margin-top: 4px !important; }
-@media (min-width: 641px) {
-  html:is(:root, #rdA#rdB#rdC) body.rd #admin-panel #t-orcamentos #orc-cats-nav { flex-wrap: wrap !important; overflow: visible !important; mask-image: none !important; -webkit-mask-image: none !important; height: auto !important; row-gap: 4px; }
-  html:is(:root, #rdA#rdB#rdC) body.rd #admin-panel #t-orcamentos .orc-categorias-nav-wrapper { overflow: visible !important; mask-image: none !important; -webkit-mask-image: none !important; }
-  html:is(:root, #rdA#rdB#rdC) body.rd #admin-panel #t-orcamentos .orc-categorias-nav-wrapper::before, html:is(:root, #rdA#rdB#rdC) body.rd #admin-panel #t-orcamentos .orc-categorias-nav-wrapper::after { display: none !important; }
-}
+html:is(:root, #rdA#rdB#rdC) body.rd #admin-panel #t-orcamentos > .rd-barra { padding-bottom: 18px !important; border-bottom: 1px solid #EBDCC4; margin-bottom: 18px !important; }
+/* categorias numa linha só; se não couberem, a faixa desliza (como no site) */
+html:is(:root, #rdA#rdB#rdC) body.rd #admin-panel #t-orcamentos .orc-categorias-nav-wrapper { overflow: hidden !important; mask-image: none !important; -webkit-mask-image: none !important; display: block !important; width: 100% !important; box-sizing: border-box; }
+html:is(:root, #rdA#rdB#rdC) body.rd #admin-panel #t-orcamentos .orc-categorias-nav-wrapper::before, html:is(:root, #rdA#rdB#rdC) body.rd #admin-panel #t-orcamentos .orc-categorias-nav-wrapper::after { display: none !important; }
+html:is(:root, #rdA#rdB#rdC) body.rd #admin-panel #t-orcamentos #orc-cats-nav { flex-wrap: nowrap !important; overflow-x: auto !important; overflow-y: hidden !important; width: 100% !important; max-width: 100% !important; box-sizing: border-box !important; mask-image: none !important; -webkit-mask-image: none !important; scroll-behavior: smooth; -webkit-overflow-scrolling: touch; }
+html:is(:root, #rdA#rdB#rdC) body.rd #admin-panel #t-orcamentos #orc-cats-nav > * { flex: 0 0 auto !important; }
 @media (min-width: 1101px) { html:is(:root, #rdA#rdB#rdC) body.rd #admin-panel #t-orcamentos .categoria-title-orc { font-size: 32px !important; margin: 18px 0 16px !important; } }
 
 /* ===== rd32 · celular: caixas que abrem/fecham (Histórico, Categorias, Comunicados) ===== */
@@ -2930,6 +2930,7 @@ html:is(:root, #rdA#rdB#rdC) body.rd #admin-panel .rd-ep-dados { border-top: 1px
 html:is(:root, #rdA#rdB#rdC) body.rd #admin-panel .rd-ebx-ped :is(.rd-eb-h, .rd-eb) { grid-template-columns: minmax(0, 1.7fr) 160px 140px 190px !important; }
 @media (max-width: 640px) { html:is(:root, #rdA#rdB#rdC) body.rd #admin-panel .rd-ebx-ped .rd-eb { grid-template-columns: repeat(3, minmax(0, 1fr)) !important; } }
 html:is(:root, #rdA#rdB#rdC) body.rd .est-calc.um-pra-um .big { display: none !important; }
+html:is(:root, #rdA#rdB#rdC) body.rd .rd-obs-auto { width: 100% !important; min-height: 44px; resize: none; overflow: hidden; border-radius: 12px !important; border: 1px solid #ECDFC8 !important; padding: 11px 12px !important; font: 14px var(--rd-ui) !important; box-sizing: border-box; display: block; }
 html:is(:root, #rdA#rdB#rdC) body.rd .rd-obs-exp { margin-top: 12px; }
 html:is(:root, #rdA#rdB#rdC) body.rd .rd-obs-exp > summary { cursor: pointer; list-style: none; font: 600 13.5px var(--rd-ui); color: var(--rd-rust-d); display: inline-flex; align-items: center; gap: 6px; padding: 6px 0; }
 html:is(:root, #rdA#rdB#rdC) body.rd .rd-obs-exp > summary::-webkit-details-marker { display: none; }
@@ -2951,3 +2952,21 @@ html:is(:root, #rdA#rdB#rdC) body.rd #rd-modal-gascfg .rd-cfg-ops { display: gri
 html:is(:root, #rdA#rdB#rdC) body.rd #rd-modal-gascfg .rd-cfg-op { display: flex !important; flex-direction: column; align-items: center; justify-content: center; gap: 8px; min-height: 84px !important; height: auto !important; border: 1px solid #ECDFC8 !important; border-radius: 14px !important; background: #fff !important; font: 600 14px var(--rd-ui) !important; color: var(--rd-ink) !important; box-shadow: none !important; margin: 0 !important; cursor: pointer; }
 html:is(:root, #rdA#rdB#rdC) body.rd #rd-modal-gascfg .rd-cfg-op i { font-size: 20px; color: var(--rd-rust-d); }
 @media (max-width: 1100px) { html:is(:root, #rdA#rdB#rdC) body.rd div#modal-gastos-lote.modal .modal-body .gastos-lote-campos-unicos.rd-com-imp > div.rd-nt-icwrap { grid-column: 1 / 2 !important; grid-row: 1 !important; } html:is(:root, #rdA#rdB#rdC) body.rd div#modal-gastos-lote.modal .modal-body .gastos-lote-campos-unicos.rd-com-imp > div:nth-child(2) { grid-row: 1 !important; } }
+
+/* ===== rd33 ===== */
+html:is(:root, #rdA#rdB#rdC) body.rd #admin-panel .rd-cup-usos { flex-direction: column; align-items: flex-start !important; }
+html:is(:root, #rdA#rdB#rdC) body.rd #admin-panel .rd-cup-usos .rd-cup-uso { width: auto; }
+@media (max-width: 640px) {
+  html:is(:root, #rdA#rdB#rdC) body.rd #admin-panel .rd-ebx-ped .rd-eb-v { padding: 4px 8px !important; }
+  html:is(:root, #rdA#rdB#rdC) body.rd #admin-panel .rd-ebx-ped .rd-eb-st { font-size: 15px !important; line-height: 1.25; }
+  html:is(:root, #rdA#rdB#rdC) body.rd #admin-panel .rd-op-rod { padding: 8px 4px 2px !important; }
+}
+/* Marcas, Itens e Locais: sem fundo branco atrás dos campos; a busca ocupa a linha (o × limpa) */
+html:is(:root, #rdA#rdB#rdC) body.rd .gasto-novo-cadastro { background: transparent !important; border: 0 !important; padding: 0 !important; box-shadow: none !important; display: flex !important; gap: 10px !important; align-items: center; }
+html:is(:root, #rdA#rdB#rdC) body.rd .gasto-novo-cadastro > input { height: 44px !important; min-height: 44px !important; border-radius: 12px !important; border: 1px solid #ECDFC8 !important; padding: 0 14px !important; font: 14px var(--rd-ui) !important; flex: 1 1 auto; min-width: 0; margin: 0 !important; box-sizing: border-box; }
+html:is(:root, #rdA#rdB#rdC) body.rd .gasto-novo-cadastro > .btn { height: 44px !important; margin: 0 !important; flex: 0 0 auto; }
+html:is(:root, #rdA#rdB#rdC) body.rd .gasto-busca-linha { margin: 12px 0 !important; }
+html:is(:root, #rdA#rdB#rdC) body.rd .gasto-novo-cadastro > input { flex: 1 1 0 !important; width: auto !important; max-width: none !important; }
+html:is(:root, #rdA#rdB#rdC) body.rd .gasto-novo-cadastro > .btn { width: auto !important; min-width: 0 !important; padding: 0 18px !important; white-space: nowrap; }
+html:is(:root, #rdA#rdB#rdC) body.rd .gasto-busca-linha { display: flex !important; }
+html:is(:root, #rdA#rdB#rdC) body.rd .gasto-busca-linha > .rd-bp { flex: 1 1 100% !important; max-width: none !important; }
